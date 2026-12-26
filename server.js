@@ -19,6 +19,7 @@ loadEnvFile();
 const port = Number(process.env.PORT || 3000);
 const publicDir = path.join(__dirname, 'public');
 const games = new Map();
+const importedPlaylists = new Map();
 const spotifyAuth = { accessToken: null, refreshToken: null, expiresAt: 0, state: null, returnTo: '/' };
 const spotifyScopes = 'streaming user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private';
 
@@ -46,6 +47,10 @@ function readPlaylists() {
     });
 }
 
+function allPlaylists() {
+  return [...readPlaylists(), ...importedPlaylists.values()];
+}
+
 function playlistSummary(playlist) {
   const { songs, ...summary } = playlist;
   return summary;
@@ -64,7 +69,11 @@ function spotifyStatus() {
 }
 
 function spotifyPlaylistId(url) {
-  return String(url || '').match(/playlist\/([A-Za-z0-9]+)/)?.[1] || null;
+  const value = String(url || '').trim();
+  return value.match(/open\.spotify\.com\/(?:intl-[^/]+\/)?playlist\/([A-Za-z0-9]+)/)?.[1]
+    || value.match(/^spotify:playlist:([A-Za-z0-9]+)/)?.[1]
+    || value.match(/^([A-Za-z0-9]{10,})$/)?.[1]
+    || null;
 }
 
 function normalizeText(value) {
@@ -115,7 +124,45 @@ async function spotifyRequest(url, options = {}, retry = true) {
   try { return raw ? JSON.parse(raw) : {}; } catch { throw new Error(`Resposta invàlida de Spotify a ${new URL(url).pathname}`); }
 }
 
+async function loadSpotifyPlaylist(url) {
+  const playlistId = spotifyPlaylistId(url);
+  if (!playlistId) throw new Error('Introdueix una URL de playlist de Spotify vàlida');
+  const metadata = await spotifyRequest(`https://api.spotify.com/v1/playlists/${playlistId}`);
+  const songs = [];
+  let next = `https://api.spotify.com/v1/playlists/${playlistId}/items?limit=50`;
+  while (next) {
+    const page = await spotifyRequest(next);
+    for (const entry of page.items || []) {
+      const track = entry.item || entry.track;
+      if (!track?.uri || track.is_local || !track.name) continue;
+      songs.push({
+        number: songs.length + 1,
+        title: String(track.name).trim(),
+        artist: String(track.artists?.[0]?.name || '').trim(),
+        uri: track.uri,
+        spotifyId: track.id || null
+      });
+    }
+    next = page.next || null;
+  }
+  const uniqueSongs = songs.filter((song, index, list) => list.findIndex(item => item.uri === song.uri) === index)
+    .map((song, index) => ({ ...song, number: index + 1 }));
+  if (uniqueSongs.length < 25) throw new Error(`La playlist ha de tenir com a mínim 25 cançons disponibles (n’hi ha ${uniqueSongs.length})`);
+  const playlist = {
+    id: `spotify-${playlistId}`,
+    file: null,
+    name: String(metadata.name || `Playlist ${playlistId}`),
+    description: String(metadata.description || 'Playlist carregada des de Spotify'),
+    spotifyUrl: `https://open.spotify.com/playlist/${playlistId}`,
+    songCount: uniqueSongs.length,
+    songs: uniqueSongs
+  };
+  importedPlaylists.set(playlist.id, playlist);
+  return playlist;
+}
+
 async function spotifyTrackForSong(game, song) {
+  if (song.uri) return { uri: song.uri, name: song.title, artists: [{ name: song.artist }], album: { images: [] } };
   const playlistId = spotifyPlaylistId(game.playlist.spotifyUrl);
   if (!playlistId) throw new Error('La playlist no té una URL de Spotify vàlida');
   if (!game.spotifyTracks) {
@@ -244,14 +291,9 @@ function cardPattern() {
 function createCard(game, playerId) {
   const rows = cardPattern();
   const songByPosition = new Map();
-  for (let column = 0; column < 9; column++) {
-    const positions = rows.map((columns, row) => columns.includes(column) ? `${row}-${column}` : null).filter(Boolean);
-    const minNumber = column * 10 + 1;
-    const maxNumber = minNumber + 9;
-    const available = game.playlist.songs.filter(song => Number(song.number) >= minNumber && Number(song.number) <= maxNumber);
-    if (available.length < positions.length) throw new Error(`La playlist no té prou temes per a la columna ${column + 1}`);
-    [...available].sort(() => Math.random() - 0.5).slice(0, positions.length).forEach((song, index) => songByPosition.set(positions[index], song));
-  }
+  const positions = rows.flatMap((columns, row) => columns.map(column => `${row}-${column}`));
+  const selectedSongs = [...game.playlist.songs].sort(() => Math.random() - 0.5).slice(0, positions.length);
+  selectedSongs.forEach((song, index) => songByPosition.set(positions[index], song));
   const cells = [];
   for (let row = 0; row < 3; row++) {
     for (let column = 0; column < 9; column++) {
@@ -297,18 +339,25 @@ async function api(req, res, url) {
 
   if (req.method === 'POST' && segments[1] === 'spotify' && segments[2] === 'sync-playlist') {
     const data = await body(req);
-    const playlist = readPlaylists().find(item => item.id === String(data.playlistId || ''));
+    const playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
     if (!playlist) return send(res, 400, { error: 'Playlist no trobada' });
     return send(res, 200, await syncSpotifyPlaylist(playlist));
   }
 
   if (req.method === 'GET' && segments[1] === 'playlists' && segments.length === 2) {
-    return send(res, 200, readPlaylists().map(playlistSummary));
+    return send(res, 200, allPlaylists().map(playlistSummary));
+  }
+
+  if (req.method === 'POST' && segments[1] === 'playlists' && segments[2] === 'import') {
+    if (!spotifyAuth.accessToken && !spotifyAuth.refreshToken) return send(res, 401, { error: 'Connecta primer el compte de Spotify', code: 'spotify_auth_required' });
+    const data = await body(req);
+    const playlist = await loadSpotifyPlaylist(data.url);
+    return send(res, 201, playlistSummary(playlist));
   }
 
   if (req.method === 'POST' && segments[1] === 'games' && segments.length === 2) {
     const data = await body(req);
-    const playlist = readPlaylists().find(item => item.id === String(data.playlistId || ''));
+    const playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
     if (!playlist) return send(res, 400, { error: 'Selecciona una playlist vàlida' });
     if (playlist.songs.length < 25) return send(res, 400, { error: 'La playlist ha de tenir com a mínim 25 temes' });
     const id = crypto.randomBytes(3).toString('hex').toUpperCase();
@@ -357,7 +406,6 @@ async function api(req, res, url) {
       if (game.drawn.length >= game.maxSongs) return send(res, 400, { error: 'Ja s’han extret totes les cançons configurades' });
       const remaining = game.playlist.songs.filter(song => !game.drawn.some(d => d.title === song.title && d.artist === song.artist));
       const selected = remaining[Math.floor(Math.random() * remaining.length)];
-      await playSpotifySong(game, selected);
       const playback = await playSpotifySong(game, selected);
       const song = { number: game.drawn.length + 1, playlistNumber: selected.number, title: selected.title, artist: selected.artist, image: playback.image, spotifyUri: playback.uri, at: Date.now(), revealed: false };
       game.paused = false;

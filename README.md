@@ -27,6 +27,7 @@ http://127.0.0.1:3000/callback
 ## Flux implementat
 
 - Crear una partida seleccionant una playlist de `public/playlists` i indicant els noms dels jugadors.
+- Carregar una playlist directament des de la seva URL de Spotify; les playlists locals continuen disponibles.
 - Generar un codi de sala i un QR d’accés.
 - Seleccionar el jugador des del mòbil.
 - Mostrar les playlists disponibles en una taula amb nom, descripció i nombre de temes.
@@ -34,5 +35,7 @@ http://127.0.0.1:3000/callback
 - Extreure cançons des de la pantalla de control.
 - Actualitzar la cançó actual i la llista de jugadors connectats als dispositius.
 - Marcar manualment les caselles del cartró des del mòbil.
+
+Les playlists carregades des de Spotify es normalitzen amb els números 1..N segons l’ordre de la playlist. El cartró manté la graella 3×9 actual, però selecciona 15 cançons aleatòries de qualsevol playlist amb almenys 25 cançons disponibles.
 
 L’estat es manté en memòria del servidor i les vistes consulten els canvis periòdicament. És una base ideal per afegir persistència, autenticació o WebSockets en una següent iteració.

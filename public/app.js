@@ -10,13 +10,47 @@ const api = async (url, options) => { const response = await fetch(url, options)
 function brand() { return `<a class="brand" href="/"><span class="brand-mark">♫</span><span>Bingo <em>Musical</em></span></a>`; }
 
 async function home() {
-  const playlists = await api('/api/playlists');
+  let playlists;
+  const spotify = await api('/api/spotify/status');
+  playlists = await api('/api/playlists');
   app.innerHTML = `<main>
     <section class="hero"><div class="eyebrow">Una festa. Una playlist. Un guanyador.</div><h1>El teu bingo,<br><span>amb ritme.</span></h1><p>Tria una playlist, afegeix els jugadors i deixa que els cartrons es generin automàticament amb els seus temes.</p></section>
-    <section class="layout"><div class="panel"><h2>Prepara una nova partida</h2><p class="sub">Selecciona la playlist, els camps del cartró i els participants.</p><form id="new-game"><div class="form-grid"><div class="field full"><label>Playlist</label><div class="playlist-table-wrap"><table class="playlist-table"><thead><tr><th></th><th>Nom</th><th>Temes</th></tr></thead><tbody>${playlists.map((playlist, i) => `<tr class="playlist-row ${i === 0 ? 'selected' : ''}" data-playlist="${esc(playlist.id)}"><td><input type="radio" name="playlist" value="${esc(playlist.id)}" ${i === 0 ? 'checked' : ''} /></td><td><strong>${esc(playlist.name)}</strong><small>${esc(playlist.description)}</small></td><td>${playlist.songCount}</td></tr>`).join('')}</tbody></table></div></div><div class="field full"><label>Text visible al cartró</label><div class="card-fields"><label class="checkbox-option"><input type="checkbox" name="card-field" value="number" checked /><span>Numero</span></label><label class="checkbox-option"><input type="checkbox" name="card-field" value="title" checked /><span>Titol</span></label><label class="checkbox-option"><input type="checkbox" name="card-field" value="artist" checked /><span>Autor</span></label></div></div><div class="field full"><label for="player-count">Nombre de jugadors</label><input id="player-count" type="number" min="1" max="40" value="4" /></div><div class="field full"><label>Qui juga?</label><div class="players-input" id="players-input"></div></div></div><div class="form-actions"><button class="button primary">Crear partida</button></div></form></div><aside class="panel"><h2>Com funciona</h2><p class="sub">Tres passos i la sala ja està en marxa.</p><div class="feature-list"><div class="feature"><div class="feature-icon">01</div><div><strong>Tria la playlist</strong><p>Els temes de la playlist seran els del sorteig i els cartrons.</p></div></div><div class="feature"><div class="feature-icon">02</div><div><strong>Convida la colla</strong><p>Comparteix el QR perquè cadascú triï el seu nom.</p></div></div><div class="feature"><div class="feature-icon">03</div><div><strong>Fes sonar la música</strong><p>Prem el botó i deixa que els cartrons facin la resta.</p></div></div></div></aside></section>
+    <section class="layout"><div class="panel"><h2>Prepara una nova partida</h2><p class="sub">Selecciona la playlist, els camps del cartró i els participants.</p><form id="new-game"><div class="form-grid"><div class="field full"><label for="spotify-playlist-url">Carregar una playlist de Spotify</label><div class="inline-form"><input id="spotify-playlist-url" type="url" placeholder="https://open.spotify.com/playlist/..." /><button type="button" class="button secondary" id="import-playlist">Carregar</button><button type="button" class="button secondary" id="spotify-login-home">${spotify.authenticated ? 'Reconnectar Spotify' : 'Connectar Spotify'}</button></div><small id="playlist-import-status" class="form-hint">${spotify.authenticated ? 'Spotify està connectat.' : 'Connecta Spotify abans de carregar una playlist.'} També pots continuar seleccionant una playlist local.</small></div><div class="field full"><label>Playlist</label><div class="playlist-table-wrap"><table class="playlist-table"><thead><tr><th></th><th>Nom</th><th>Temes</th></tr></thead><tbody id="playlist-list">${playlists.map((playlist, i) => `<tr class="playlist-row ${i === 0 ? 'selected' : ''}" data-playlist="${esc(playlist.id)}"><td><input type="radio" name="playlist" value="${esc(playlist.id)}" ${i === 0 ? 'checked' : ''} /></td><td><strong>${esc(playlist.name)}</strong><small>${esc(playlist.description)}</small></td><td>${playlist.songCount}</td></tr>`).join('')}</tbody></table></div></div><div class="field full"><label>Text visible al cartró</label><div class="card-fields"><label class="checkbox-option"><input type="checkbox" name="card-field" value="number" checked /><span>Numero</span></label><label class="checkbox-option"><input type="checkbox" name="card-field" value="title" checked /><span>Titol</span></label><label class="checkbox-option"><input type="checkbox" name="card-field" value="artist" checked /><span>Autor</span></label></div></div><div class="field full"><label for="player-count">Nombre de jugadors</label><input id="player-count" type="number" min="1" max="40" value="4" /></div><div class="field full"><label>Qui juga?</label><div class="players-input" id="players-input"></div></div></div><div class="form-actions"><button class="button primary">Crear partida</button></div></form></div><aside class="panel"><h2>Com funciona</h2><p class="sub">Tres passos i la sala ja està en marxa.</p><div class="feature-list"><div class="feature"><div class="feature-icon">01</div><div><strong>Tria la playlist</strong><p>Els temes de la playlist seran els del sorteig i els cartrons.</p></div></div><div class="feature"><div class="feature-icon">02</div><div><strong>Convida la colla</strong><p>Comparteix el QR perquè cadascú triï el seu nom.</p></div></div><div class="feature"><div class="feature-icon">03</div><div><strong>Fes sonar la música</strong><p>Prem el botó i deixa que els cartrons facin la resta.</p></div></div></div></aside></section>
   </main>`;
-  if (!playlists.length) { document.querySelector('#new-game').innerHTML = '<div class="notice">No hi ha cap playlist disponible a /playlists.</div>'; return; }
-  document.querySelectorAll('.playlist-row').forEach(row => row.addEventListener('click', () => { document.querySelectorAll('.playlist-row').forEach(item => item.classList.remove('selected')); row.classList.add('selected'); row.querySelector('input').checked = true; }));
+  const selectPlaylist = row => { document.querySelectorAll('.playlist-row').forEach(item => item.classList.remove('selected')); row.classList.add('selected'); row.querySelector('input').checked = true; };
+  const bindPlaylistRows = () => document.querySelectorAll('.playlist-row').forEach(row => row.addEventListener('click', () => selectPlaylist(row)));
+  bindPlaylistRows();
+  document.querySelector('#spotify-login-home')?.addEventListener('click', () => { if (!spotify.configured) { document.querySelector('#playlist-import-status').textContent = 'Falta configurar Spotify al servidor.'; return; } location.href = '/api/spotify/login?returnTo=/'; });
+  document.querySelector('#import-playlist').addEventListener('click', async () => {
+    const button = document.querySelector('#import-playlist');
+    const status = document.querySelector('#playlist-import-status');
+    const url = document.querySelector('#spotify-playlist-url').value.trim();
+    if (!url) { status.textContent = 'Enganxa una URL de playlist de Spotify.'; return; }
+    if (!spotify.configured) { status.textContent = 'Falta configurar Spotify al servidor.'; return; }
+    if (!spotify.authenticated) {
+      sessionStorage.setItem('pending-spotify-playlist-url', url);
+      status.textContent = 'Cal connectar Spotify. Redirigint...';
+      location.href = '/api/spotify/login?returnTo=/';
+      return;
+    }
+    button.disabled = true; button.textContent = 'Carregant...'; status.textContent = 'Connectant amb Spotify i llegint les cançons...';
+    try {
+      const playlist = await api('/api/playlists/import', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({url}) });
+      playlists = playlists.filter(item => item.id !== playlist.id).concat(playlist);
+      document.querySelector('#playlist-list').insertAdjacentHTML('beforeend', `<tr class="playlist-row" data-playlist="${esc(playlist.id)}"><td><input type="radio" name="playlist" value="${esc(playlist.id)}" /></td><td><strong>${esc(playlist.name)}</strong><small>${esc(playlist.description)}</small></td><td>${playlist.songCount}</td></tr>`);
+      const row = document.querySelector(`.playlist-row[data-playlist="${CSS.escape(playlist.id)}"]`);
+      selectPlaylist(row); bindPlaylistRows();
+      status.textContent = `Playlist carregada: ${playlist.songCount} cançons disponibles.`;
+      button.textContent = 'Carregada ✓'; button.classList.add('feedback-success');
+    } catch (error) { status.textContent = error.message; button.textContent = 'Carregar'; }
+    button.disabled = false;
+  });
+  const pendingPlaylistUrl = sessionStorage.getItem('pending-spotify-playlist-url');
+  if (pendingPlaylistUrl && spotify.authenticated) {
+    sessionStorage.removeItem('pending-spotify-playlist-url');
+    document.querySelector('#spotify-playlist-url').value = pendingPlaylistUrl;
+    document.querySelector('#import-playlist').click();
+  }
   const count = document.querySelector('#player-count');
   const renderPlayers = () => { const n = Math.max(1, Math.min(40, Number(count.value) || 1)); document.querySelector('#players-input').innerHTML = Array.from({length:n}, (_, i) => `<div class="player-input"><span>${String(i+1).padStart(2,'0')}</span><input name="player" placeholder="Nom del jugador ${i+1}" required /></div>`).join(''); };
   count.addEventListener('input', renderPlayers); renderPlayers();
