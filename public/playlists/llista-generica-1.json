@@ -1,0 +1,458 @@
+{
+  "nom": "Llista genèrica 1",
+  "descripcio": "Llista genèrica de 90 temes musicals",
+  "numTemes": 90,
+  "playList": "https://open.spotify.com/playlist/68XGVZoTCsEwPQrcoQ0av4",
+  "temes": [
+    {
+      "numero": 1,
+      "cancion": "Mamma Maria",
+      "autor": "Ricchi E Poveri"
+    },
+    {
+      "numero": 2,
+      "cancion": "Sweet Child of Mine",
+      "autor": "Guns N' Roses"
+    },
+    {
+      "numero": 3,
+      "cancion": "Como Camarón",
+      "autor": "Estopa"
+    },
+    {
+      "numero": 4,
+      "cancion": "Un Beso y una Flor",
+      "autor": "Nino Bravo"
+    },
+    {
+      "numero": 5,
+      "cancion": "Boys Don't Cry",
+      "autor": "The Cure"
+    },
+    {
+      "numero": 6,
+      "cancion": "Despechá",
+      "autor": "ROSALÍA"
+    },
+    {
+      "numero": 7,
+      "cancion": "Here Comes Your Man",
+      "autor": "Pixies"
+    },
+    {
+      "numero": 8,
+      "cancion": "Start Me Up",
+      "autor": "The Rolling Stones"
+    },
+    {
+      "numero": 9,
+      "cancion": "Girls and Boys",
+      "autor": "Blur"
+    },
+    {
+      "numero": 10,
+      "cancion": "Faith",
+      "autor": "George Michael"
+    },
+    {
+      "numero": 11,
+      "cancion": "Don't Leave Me This Way",
+      "autor": "The Communards"
+    },
+    {
+      "numero": 12,
+      "cancion": "Burning Love",
+      "autor": "Elvis Presley"
+    },
+    {
+      "numero": 13,
+      "cancion": "Cuando tú vas",
+      "autor": "Chenoa"
+    },
+    {
+      "numero": 14,
+      "cancion": "Coti x Coti",
+      "autor": "The Tyets"
+    },
+    {
+      "numero": 15,
+      "cancion": "Si Antes Te Hubiera Conocido",
+      "autor": "KAROL G"
+    },
+    {
+      "numero": 16,
+      "cancion": "All Star",
+      "autor": "Smash Mouth"
+    },
+    {
+      "numero": 17,
+      "cancion": "Let's Get Loud",
+      "autor": "Jennifer Lopez"
+    },
+    {
+      "numero": 18,
+      "cancion": "So Lonely",
+      "autor": "The Police"
+    },
+    {
+      "numero": 19,
+      "cancion": "Déjame",
+      "autor": "Los Secretos"
+    },
+    {
+      "numero": 20,
+      "cancion": "Enjoy the Silence",
+      "autor": "Depeche Mode"
+    },
+    {
+      "numero": 21,
+      "cancion": "Try Everything",
+      "autor": "Shakira"
+    },
+    {
+      "numero": 22,
+      "cancion": "Walk on the Wild Side",
+      "autor": "Lou Reed"
+    },
+    {
+      "numero": 23,
+      "cancion": "Sunday Bloody Sunday",
+      "autor": "U2"
+    },
+    {
+      "numero": 24,
+      "cancion": "Benvolgut",
+      "autor": "Manel"
+    },
+    {
+      "numero": 25,
+      "cancion": "Born in the U.S.A.",
+      "autor": "Bruce Springsteen"
+    },
+    {
+      "numero": 26,
+      "cancion": "I Got You Babe",
+      "autor": "UB40"
+    },
+    {
+      "numero": 27,
+      "cancion": "Me Gustas Tú",
+      "autor": "Manu Chao"
+    },
+    {
+      "numero": 28,
+      "cancion": "Dreams",
+      "autor": "The Cranberries"
+    },
+    {
+      "numero": 29,
+      "cancion": "Dancing Queen",
+      "autor": "ABBA"
+    },
+    {
+      "numero": 30,
+      "cancion": "Volcans",
+      "autor": "Buhos"
+    },
+    {
+      "numero": 31,
+      "cancion": "Un Velero Llamado Libertad",
+      "autor": "José Luis Perales"
+    },
+    {
+      "numero": 32,
+      "cancion": "Ti Amo",
+      "autor": "Umberto Tozzi"
+    },
+    {
+      "numero": 33,
+      "cancion": "Ni Tú Ni Nadie",
+      "autor": "Alaska y Dinarama"
+    },
+    {
+      "numero": 34,
+      "cancion": "Here Comes the Sun",
+      "autor": "The Beatles"
+    },
+    {
+      "numero": 35,
+      "cancion": "Mediterráneo",
+      "autor": "Los Rebeldes"
+    },
+    {
+      "numero": 36,
+      "cancion": "Karma Chameleon",
+      "autor": "Culture Club"
+    },
+    {
+      "numero": 37,
+      "cancion": "La Gent Que Estimo",
+      "autor": "Oques Grasses"
+    },
+    {
+      "numero": 38,
+      "cancion": "Ay Mamá",
+      "autor": "Rigoberta Bandini"
+    },
+    {
+      "numero": 39,
+      "cancion": "La Playa",
+      "autor": "La Oreja de Van Gogh"
+    },
+    {
+      "numero": 40,
+      "cancion": "L'Estaca",
+      "autor": "Lluís Llach"
+    },
+    {
+      "numero": 41,
+      "cancion": "You Might Think",
+      "autor": "The Cars"
+    },
+    {
+      "numero": 42,
+      "cancion": "Don't Stop Me Now",
+      "autor": "Queen"
+    },
+    {
+      "numero": 43,
+      "cancion": "Walk of Life",
+      "autor": "Dire Straits"
+    },
+    {
+      "numero": 44,
+      "cancion": "With or Without You",
+      "autor": "U2"
+    },
+    {
+      "numero": 45,
+      "cancion": "Brown Eyed Girl",
+      "autor": "Van Morrison"
+    },
+    {
+      "numero": 46,
+      "cancion": "I'm On Fire",
+      "autor": "Bruce Springsteen"
+    },
+    {
+      "numero": 47,
+      "cancion": "Sweet Dreams",
+      "autor": "Eurythmics"
+    },
+    {
+      "numero": 48,
+      "cancion": "I Will Survive",
+      "autor": "Gloria Gaynor"
+    },
+    {
+      "numero": 49,
+      "cancion": "Eso Que Tú Me Das",
+      "autor": "Jarabe de Palo"
+    },
+    {
+      "numero": 50,
+      "cancion": "You're the One That I Want",
+      "autor": "Olivia Newton-John & John Travolta"
+    },
+    {
+      "numero": 51,
+      "cancion": "Devuélveme a mi chica",
+      "autor": "Hombres G"
+    },
+    {
+      "numero": 52,
+      "cancion": "Wake Me Up Before You Go",
+      "autor": "Wham"
+    },
+    {
+      "numero": 53,
+      "cancion": "A Quién Le Importa",
+      "autor": "Alaska y Los Pegamoides"
+    },
+    {
+      "numero": 54,
+      "cancion": "Sweet Caroline",
+      "autor": "Neil Diamond"
+    },
+    {
+      "numero": 55,
+      "cancion": "Una Luna a l'Aigua",
+      "autor": "Txarango"
+    },
+    {
+      "numero": 56,
+      "cancion": "Smells Like Teen Spirit",
+      "autor": "Nirvana"
+    },
+    {
+      "numero": 57,
+      "cancion": "(What a) Wonderful World",
+      "autor": "Sam Cooke"
+    },
+    {
+      "numero": 58,
+      "cancion": "The Look",
+      "autor": "Roxette"
+    },
+    {
+      "numero": 59,
+      "cancion": "Boig per tu",
+      "autor": "Sau"
+    },
+    {
+      "numero": 60,
+      "cancion": "Jenifer",
+      "autor": "Els Catarres"
+    },
+    {
+      "numero": 61,
+      "cancion": "Alegria",
+      "autor": "Antònia Font"
+    },
+    {
+      "numero": 62,
+      "cancion": "Mari Carmen",
+      "autor": "La Pegatina"
+    },
+    {
+      "numero": 63,
+      "cancion": "Sarandonga",
+      "autor": "Lolita"
+    },
+    {
+      "numero": 64,
+      "cancion": "All My Loving",
+      "autor": "Los Manolos"
+    },
+    {
+      "numero": 65,
+      "cancion": "Creep",
+      "autor": "Radiohead"
+    },
+    {
+      "numero": 66,
+      "cancion": "Tenía tanto que darte",
+      "autor": "Nena Daconte"
+    },
+    {
+      "numero": 67,
+      "cancion": "Escuela de Calor",
+      "autor": "Radio Futura"
+    },
+    {
+      "numero": 68,
+      "cancion": "Soldadito Marinero",
+      "autor": "Fito y Fitipaldis"
+    },
+    {
+      "numero": 69,
+      "cancion": "Heroes",
+      "autor": "David Bowie"
+    },
+    {
+      "numero": 70,
+      "cancion": "Daddy Cool",
+      "autor": "Boney M."
+    },
+    {
+      "numero": 71,
+      "cancion": "Y Nos Dieron las Diez",
+      "autor": "Joaquín Sabina"
+    },
+    {
+      "numero": 72,
+      "cancion": "I Get Around",
+      "autor": "The Beach Boys"
+    },
+    {
+      "numero": 73,
+      "cancion": "Billie Jean",
+      "autor": "Michael Jackson"
+    },
+    {
+      "numero": 74,
+      "cancion": "Las de la Intuición",
+      "autor": "Shakira"
+    },
+    {
+      "numero": 75,
+      "cancion": "It's the End of the World",
+      "autor": "R.E.M."
+    },
+    {
+      "numero": 76,
+      "cancion": "La Marina sta a Morena",
+      "autor": "Figa Flawas"
+    },
+    {
+      "numero": 77,
+      "cancion": "Cadillac Solitario",
+      "autor": "Loquillo y Los Trogloditas"
+    },
+    {
+      "numero": 78,
+      "cancion": "Pero a Tu Lado",
+      "autor": "Los Secretos"
+    },
+    {
+      "numero": 79,
+      "cancion": "Every Breath You Take",
+      "autor": "The Police"
+    },
+    {
+      "numero": 80,
+      "cancion": "Volando Voy",
+      "autor": "Camarón de la Isla"
+    },
+    {
+      "numero": 81,
+      "cancion": "La Flaca",
+      "autor": "Jarabe de Palo"
+    },
+    {
+      "numero": 82,
+      "cancion": "Que Tinguem Sort",
+      "autor": "Lluís Llach"
+    },
+    {
+      "numero": 83,
+      "cancion": "Live Is Life",
+      "autor": "Opus"
+    },
+    {
+      "numero": 84,
+      "cancion": "L'Empordà",
+      "autor": "Sopa de Cabra"
+    },
+    {
+      "numero": 85,
+      "cancion": "Centro di gravità permanente",
+      "autor": "Franco Battiato"
+    },
+    {
+      "numero": 86,
+      "cancion": "Summer of '69",
+      "autor": "Bryan Adams"
+    },
+    {
+      "numero": 87,
+      "cancion": "Just Can't Get Enough",
+      "autor": "Depeche Mode"
+    },
+    {
+      "numero": 88,
+      "cancion": "Close to Me",
+      "autor": "The Cure"
+    },
+    {
+      "numero": 89,
+      "cancion": "NUEVAYoL",
+      "autor": "Bad Bunny"
+    },
+    {
+      "numero": 90,
+      "cancion": "Dolce Vita",
+      "autor": "Ryan Paris"
+    }
+  ]
+}
