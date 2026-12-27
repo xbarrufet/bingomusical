@@ -1,5 +1,8 @@
 const { bingoNumColumns, bingoNumRows, bingoNumbersPerRow, bingoLimits, minimumPlaylistSongs, maximumPlaylistSongs } = require('./config');
 
+const LYRICS_MODES = ['off', 'after-reveal', 'always'];
+const DEFAULT_LYRICS_MODE = 'after-reveal';
+
 function toInteger(value) {
   if (typeof value === 'number') return Number.isInteger(value) ? value : NaN;
   if (typeof value === 'string' && /^\s*\d+\s*$/.test(value)) return Number.parseInt(value, 10);
@@ -9,7 +12,7 @@ function toInteger(value) {
 function bingoDefaults() {
   const columns = Math.min(Math.max(bingoNumColumns(), bingoLimits.columns.min), bingoLimits.columns.max);
   const rows = Math.min(Math.max(bingoNumRows(), bingoLimits.rows.min), bingoLimits.rows.max);
-  return { rows, columns, numbersPerRow: Math.min(bingoNumbersPerRow(), columns) };
+  return { rows, columns, numbersPerRow: Math.min(bingoNumbersPerRow(), columns), lyrics: DEFAULT_LYRICS_MODE };
 }
 
 // Completa amb valors per defecte els camps que falten; no valida.
@@ -17,13 +20,15 @@ function bingoNormalize(input) {
   const defaults = bingoDefaults();
   const source = input && typeof input === 'object' ? input : {};
   const pick = key => (source[key] === undefined || source[key] === null || source[key] === '') ? defaults[key] : toInteger(source[key]);
-  return { rows: pick('rows'), columns: pick('columns'), numbersPerRow: pick('numbersPerRow') };
+  const lyrics = source.lyrics === undefined || source.lyrics === null || source.lyrics === '' ? defaults.lyrics : source.lyrics;
+  return { rows: pick('rows'), columns: pick('columns'), numbersPerRow: pick('numbersPerRow'), lyrics };
 }
 
 // Retorna una llista d'errors { field, message }; buida si la configuració és vàlida.
 function bingoValidate(config, { songCount } = {}) {
   const errors = [];
   const { rows, columns, numbersPerRow } = config;
+  if (!LYRICS_MODES.includes(config.lyrics)) errors.push({ field: 'lyrics', message: 'El mode de lletra ha de ser off, after-reveal o always' });
   const { rows: rowLimits, columns: columnLimits } = bingoLimits;
   if (!Number.isInteger(rows) || rows < rowLimits.min || rows > rowLimits.max) errors.push({ field: 'rows', message: `Les files han de ser un enter entre ${rowLimits.min} i ${rowLimits.max}` });
   if (!Number.isInteger(columns) || columns < columnLimits.min || columns > columnLimits.max) errors.push({ field: 'columns', message: `Les columnes han de ser un enter entre ${columnLimits.min} i ${columnLimits.max}` });

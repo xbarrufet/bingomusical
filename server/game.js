@@ -2,11 +2,12 @@ const crypto = require('crypto');
 const os = require('os');
 const { playlistSummary } = require('./playlists');
 const { configForGame } = require('./games-catalog');
+const { publicPlayback } = require('./playback');
 
 function publicGame(game, audience = 'admin') {
   const drawn = audience === 'player' ? game.drawn.map(song => ({ playlistNumber: song.playlistNumber })) : audience === 'screen' ? game.drawn.map(song => song.revealed ? song : {}) : game.drawn;
   const players = game.players.map(({ joinTokenHash, connectedAt, lastSeenAt, ...player }) => player);
-  return { id: game.id, gameType: game.gameType || 'bingo', config: configForGame(game), playlist: playlistSummary(game.playlist), cardFields: game.cardFields, maxSongs: game.maxSongs, players, drawn, paused: game.paused, revealed: game.revealed, status: game.status, createdAt: game.createdAt };
+  return { id: game.id, gameType: game.gameType || 'bingo', config: configForGame(game), playlist: playlistSummary(game.playlist), cardFields: game.cardFields, maxSongs: game.maxSongs, players, drawn, paused: game.paused, revealed: game.revealed, status: game.status, createdAt: game.createdAt, ...(audience === 'player' ? {} : { playback: publicPlayback(game) }) };
 }
 
 function randomize(items) { return [...items].sort(() => Math.random() - 0.5); }

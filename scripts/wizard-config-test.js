@@ -10,7 +10,7 @@ const bingo = getGame('bingo');
 const check = (input, songCount) => bingo.validate(bingo.normalizeConfig(input), { songCount }).map(error => error.field);
 
 function unit() {
-  assert.deepStrictEqual(bingo.normalizeConfig({}), { rows: 3, columns: 9, numbersPerRow: 5 });
+  assert.deepStrictEqual(bingo.normalizeConfig({}), { rows: 3, columns: 9, numbersPerRow: 5, lyrics: 'after-reveal' });
   assert.deepStrictEqual(check({}), []);
   assert.deepStrictEqual(check({ columns: 5, numbersPerRow: 6 }), ['numbersPerRow']);
   assert.deepStrictEqual(check({ rows: 1 }), ['numbersPerRow']);
@@ -41,10 +41,10 @@ function unit() {
   const cards = [{ participant_id: 'u1', cells: [] }];
   const legacy = hydrateGame(row, participants, cards, []);
   assert.strictEqual(legacy.gameType, 'bingo');
-  assert.deepStrictEqual(legacy.config, { rows: 3, columns: 9, numbersPerRow: 5 });
+  assert.deepStrictEqual(legacy.config, { rows: 3, columns: 9, numbersPerRow: 5, lyrics: 'after-reveal' });
   assert.strictEqual(legacy.players[0].card.rows, 3);
   const custom = hydrateGame({ ...row, game_type: 'bingo', game_config: { rows: 4, columns: 8, numbersPerRow: 4 } }, participants, cards, []);
-  assert.deepStrictEqual(custom.config, { rows: 4, columns: 8, numbersPerRow: 4 });
+  assert.deepStrictEqual(custom.config, { rows: 4, columns: 8, numbersPerRow: 4, lyrics: 'after-reveal' });
   assert.strictEqual(custom.players[0].card.rows, 4); assert.strictEqual(custom.players[0].card.columns, 8);
 }
 
@@ -70,11 +70,11 @@ async function integration() {
     const byDefault = await create({});
     assert.strictEqual(byDefault.status, 201, JSON.stringify(byDefault.data));
     assert.strictEqual(byDefault.data.gameType, 'bingo');
-    assert.deepStrictEqual(byDefault.data.config, { rows: 3, columns: 9, numbersPerRow: 5 });
+    assert.deepStrictEqual(byDefault.data.config, { rows: 3, columns: 9, numbersPerRow: 5, lyrics: 'after-reveal' });
 
     const custom = await create({ gameType: 'bingo', config: { rows: 4, columns: 8, numbersPerRow: 4 } });
     assert.strictEqual(custom.status, 201);
-    assert.deepStrictEqual(custom.data.config, { rows: 4, columns: 8, numbersPerRow: 4 });
+    assert.deepStrictEqual(custom.data.config, { rows: 4, columns: 8, numbersPerRow: 4, lyrics: 'after-reveal' });
     const joined = await call(`/api/games/${custom.data.id}/join`, { method: 'POST', body: { playerId: 'p1' } });
     assert.strictEqual(joined.data.card.cells.length, 32);
     assert.strictEqual(joined.data.card.rows, 4);

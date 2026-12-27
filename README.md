@@ -93,6 +93,28 @@ valors per defecte i els límits; `POST /api/games` accepta `gameType` i `config
 
 Prova de la configuració: `npm run test:wizard` (s'executa en memòria, sense tocar Supabase).
 
+## Lletres a la pantalla de TV
+
+La pantalla de TV pot mostrar la lletra de la cançó que sona, amb el vers actiu
+il·luminat. L'API de Spotify no retorna lletres, així que es descarreguen
+d'[LRCLIB](https://lrclib.net) (format LRC, sincronitzat per línia).
+
+- **No cal cap clau**: LRCLIB és públic. `LCRLIB_APPLICATION_KEY` no s'utilitza.
+  `LRCLIB_BASE_URL` només serveix per apuntar a un LRCLIB alternatiu (p. ex. en tests).
+- **Mode per partida** (pas 1 del wizard, camp `lyrics` de `game_config`): la casella
+  "Mostrar lletra" l'activa o el posa a `off`; activada, es tria `after-reveal` (per defecte) o `always`. El servidor decideix què es
+  veu: amb `after-reveal` no serveix la lletra fins que s'ha revelat la cançó.
+- **Precàrrega** al pas 3 amb comptador (`POST /api/games/:id/lyrics/prefetch`,
+  per lots). No bloqueja "Inici Partida"; si falta alguna lletra, es busca en extreure la cançó.
+- **Cache** a la taula `song_lyrics` de Supabase, compartida entre partides, amb cache negatiu.
+- **Sincronització**: el servidor desa l'inici de la cançó i el temps en pausa
+  (`games.playback`) i el corregeix cada ~12 s amb la posició real de Spotify.
+  Si la lletra va avançada o endarrerida, l'admin té els botons ±0,5 s.
+- Migració `202612270006_song_lyrics.sql` (taula `song_lyrics` i columna `games.playback`):
+  **cal aplicar-la abans de desplegar**, o no es podran extreure cançons.
+
+Prova: `npm run test:lyrics` (en memòria, amb un LRCLIB simulat; no toca Supabase ni la xarxa).
+
 ## Flux implementat
 
 - Crear una partida seleccionant una playlist de `public/playlists` i indicant els noms dels jugadors.

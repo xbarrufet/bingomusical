@@ -1,12 +1,33 @@
 const crypto = require('crypto');
-const { findGame, saveGame, listOpenGames, touchParticipant, tokenHash } = require('../db/repositories');
+const { findGame, saveGame, savePlayback, listOpenGames, touchParticipant, tokenHash } = require('../db/repositories');
 const { allPlaylists } = require('../services/playlist-service');
 const { publicGame, createCard, syncDrawnMarks, cardPattern } = require('../services/game-service');
-const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify } = require('../services/spotify-service');
+const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, spotifyPlaybackProgress } = require('../services/spotify-service');
+const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics');
+const { startPlayback, pausePlayback, resumePlayback, setOffset, applyProgress } = require('../playback');
 const { authenticateOrganizer } = require('../auth/organizer-auth');
 const { body, send } = require('../response');
 const { minimumPlaylistSongs, maximumPlaylistSongs } = require('../config');
 const { getGame, publicCatalog } = require('../games-catalog');
+
+const PLAYBACK_SYNC_INTERVAL_MS = 12000;
+const LYRICS_DRAW_WAIT_MS = 2500;
+const lastPlaybackSync = new Map();
+
+// Corregeix el rellotge de la cançó amb la posició real de Spotify (com a molt un cop cada 12 s per partida).
+async function syncPlayback(game) {
+  const last = game.drawn.at(-1);
+  if (game.status !== 'playing' || game.paused || !last?.spotifyUri || !game.playback || game.playback.pausedAt || !game.hostId || lyricsMode(game) === 'off') return;
+  const now = Date.now();
+  if (now - (lastPlaybackSync.get(game.id) || 0) < PLAYBACK_SYNC_INTERVAL_MS) return;
+  lastPlaybackSync.set(game.id, now);
+  const previousStartedAt = game.playback.startedAt;
+  try {
+    const progress = await spotifyPlaybackProgress(game.hostId);
+    if (!progress?.isPlaying || progress.uri !== last.spotifyUri) return;
+    if (applyProgress(game.playback, progress.progressMs)) await savePlayback(game, previousStartedAt);
+  } catch {}
+}
 
 function normalizePlaylistNumbers(playlist) {
   if (!playlist?.songs?.length) return playlist;
@@ -68,7 +89,11 @@ async function handle(req, res, url) {
   if (req.method === 'GET' && parts.length === 3) {
     const audience = url.searchParams.get('view') || 'admin';
     if (audience === 'admin' && !await requireOrganizer(req, res, game)) return true;
+    if (audience === 'screen') await syncPlayback(game);
     return send(res, 200, publicGame(game, audience));
+  }
+  if (req.method === 'GET' && parts.length === 4 && parts[3] === 'lyrics') {
+    return send(res, 200, await lyricsPayload(game));
   }
   if (parts.length < 3) return false;
   if (req.method !== 'POST') return false;
@@ -81,6 +106,29 @@ async function handle(req, res, url) {
     return send(res, 200, publicGame(game));
   }
   if (game.status === 'finished') return send(res, 409, { error: 'Partida finalitzada', code: 'game_finished' });
+  if (parts[3] === 'lyrics' && parts[4] === 'prefetch') {
+    const organizer = await requireOrganizer(req, res, game);
+    if (!organizer) return true;
+    if (lyricsMode(game) === 'off') return send(res, 200, await prefetchBatch(game));
+    if (!game.playlist.songs?.length) {
+      if (!game.playlist.spotifyUrl && !String(game.playlist.id || '').startsWith('spotify-')) return send(res, 200, { mode: lyricsMode(game), done: 0, total: 0, found: 0, missing: 0, pending: 0, fetched: 0, tookMs: 0 });
+      game.playlist = await loadSpotifyPlaylist(game.playlist.spotifyUrl || game.playlist.id.replace(/^spotify-/, ''), organizer.id);
+      game.maxSongs = game.playlist.songs.length;
+      await saveGame(game);
+    }
+    const data = await body(req);
+    return send(res, 200, await prefetchBatch(game, { offset: data.offset }));
+  }
+  if (parts[3] === 'lyrics' && parts[4] === 'offset') {
+    const organizer = await requireOrganizer(req, res, game);
+    if (!organizer) return true;
+    const data = await body(req);
+    game.playback ||= startPlayback(null, Date.now());
+    const hasAbsolute = data.offsetMs !== undefined && data.offsetMs !== null;
+    const offsetMs = setOffset(game.playback, hasAbsolute ? data.offsetMs : (game.playback.offsetMs || 0) + (Number(data.deltaMs) || 0));
+    await saveGame(game);
+    return send(res, 200, { offsetMs });
+  }
   if (parts[3] === 'start') {
     const organizer = await requireOrganizer(req, res, game);
     if (!organizer) return true;
@@ -168,8 +216,8 @@ async function handle(req, res, url) {
   }
   const organizer = await requireOrganizer(req, res, game);
   if (!organizer) return true;
-  if (parts[3] === 'pause') { await pauseSpotify(organizer.id); game.paused = true; await saveGame(game); return send(res, 200, publicGame(game)); }
-  if (parts[3] === 'resume') { await resumeSpotify(organizer.id); game.paused = false; await saveGame(game); return send(res, 200, publicGame(game)); }
+  if (parts[3] === 'pause') { await pauseSpotify(organizer.id); game.paused = true; pausePlayback(game.playback); await saveGame(game); return send(res, 200, publicGame(game)); }
+  if (parts[3] === 'resume') { await resumeSpotify(organizer.id); game.paused = false; resumePlayback(game.playback); await saveGame(game); return send(res, 200, publicGame(game)); }
   if (parts[3] === 'reveal') {
     if (!game.drawn.length) return send(res, 400, { error: 'Encara no hi ha cap cançó per revelar' });
     game.revealed = true; game.drawn.at(-1).revealed = true; await saveGame(game); return send(res, 200, publicGame(game));
@@ -178,9 +226,13 @@ async function handle(req, res, url) {
     if (game.drawn.length >= game.maxSongs) return send(res, 400, { error: 'Ja s’han extret totes les cançons configurades' });
     const remaining = game.playlist.songs.filter(song => !game.drawn.some(d => d.title === song.title && d.artist === song.artist));
     const selected = remaining[Math.floor(Math.random() * remaining.length)];
+    // La lletra es busca en paral·lel a la reproducció; no la retarda i, si falla, la jugada continua.
+    const lyricsTask = lyricsMode(game) === 'off' ? null : ensureLyrics(selected);
     const playback = await playSpotifySong(game, selected, organizer.id);
     game.paused = false; game.revealed = false;
-    game.drawn.push({ number: game.drawn.length + 1, playlistNumber: selected.number, title: selected.title, artist: selected.artist, year: playback.year || selected.year || null, image: playback.image, spotifyUri: playback.uri, at: Date.now(), revealed: false });
+    game.playback = startPlayback(game.playback, Date.now());
+    game.drawn.push({ number: game.drawn.length + 1, playlistNumber: selected.number, title: selected.title, artist: selected.artist, year: playback.year || selected.year || null, image: playback.image, spotifyUri: playback.uri, durationMs: playback.durationMs || selected.durationMs || null, at: Date.now(), revealed: false });
+    if (lyricsTask) await Promise.race([lyricsTask, new Promise(resolve => setTimeout(resolve, LYRICS_DRAW_WAIT_MS))]);
     await saveGame(game);
     return send(res, 200, publicGame(game));
   }

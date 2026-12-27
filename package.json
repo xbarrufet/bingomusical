@@ -8,6 +8,7 @@
     "dev": "node server.js",
     "test:smoke": "node scripts/smoke-test.js",
     "test:wizard": "node scripts/wizard-config-test.js",
+    "test:lyrics": "node scripts/lyrics-test.js",
     "test:persistence": "node scripts/persistence-test.js",
     "test:auth": "node scripts/auth-test.js",
     "test:finished": "node scripts/finished-game-test.js",

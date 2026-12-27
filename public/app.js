@@ -115,7 +115,7 @@ async function wizardView(existingId = '') {
   document.title = 'Nova partida · Bingo Musical';
   const json = body => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const steps = ['Joc i configuració', 'Llista de Spotify', 'Inici del joc'];
-  const wizard = { step: existingId ? 3 : 1, gameType: 'bingo', config: { rows: '', columns: '', numbersPerRow: '' }, playlist: null, gameId: existingId, game: null };
+  const wizard = { step: existingId ? 3 : 1, gameType: 'bingo', config: { rows: '', columns: '', numbersPerRow: '', lyrics: 'after-reveal', lyricsOn: true }, playlist: null, gameId: existingId, game: null };
   let catalog = null; let playlists = []; let starting = false; let creating = false;
   showLoading('Preparant la partida...');
   try {
@@ -128,7 +128,7 @@ async function wizardView(existingId = '') {
       if (!auth.authenticated || !spotify.authenticated) { location.href = homeUrl; return; }
       catalog = await api('/api/games/catalog');
       const defaults = catalog.games.find(item => item.id === 'bingo').defaults;
-      wizard.config = { rows: String(defaults.rows), columns: String(defaults.columns), numbersPerRow: String(defaults.numbersPerRow) };
+      wizard.config = { rows: String(defaults.rows), columns: String(defaults.columns), numbersPerRow: String(defaults.numbersPerRow), lyrics: !defaults.lyrics || defaults.lyrics === 'off' ? 'after-reveal' : defaults.lyrics, lyricsOn: defaults.lyrics !== 'off' };
       try { playlists = await api('/api/spotify/playlists'); } catch { playlists = []; }
     }
   } finally { hideLoading(); }
@@ -166,8 +166,9 @@ async function wizardView(existingId = '') {
     return `<div class="wizard-preview" style="--preview-columns:${columns}" aria-hidden="true">${cells.join('')}</div>`;
   };
 
+  const lyricsModes = [['after-reveal', 'Després de revelar la cançó'], ['always', 'Sempre, des que sona'], ['off', 'Sense lletra']];
   const renderStep1 = () => {
-    frame('Nova partida', `<section class="panel wizard-panel"><div class="eyebrow">Pas 1</div><h2>Quin joc vols jugar?</h2><div class="wizard-games">${catalog.games.map(item => `<button type="button" class="wizard-game ${item.id === wizard.gameType ? 'selected' : ''}" data-game="${esc(item.id)}" ${item.available ? '' : 'disabled aria-disabled="true"'}><strong>${esc(item.name)}</strong><small>${esc(item.description)}</small>${item.available ? '' : '<span class="wizard-badge">Aviat</span>'}</button>`).join('')}</div><h2 class="wizard-subtitle">Configuració del Bingo</h2><div class="wizard-fields">${[['rows', 'Files'], ['columns', 'Columnes'], ['numbersPerRow', 'Caselles amb cançó per fila']].map(([key, label]) => `<label class="wizard-field"><span>${label}</span><input type="number" inputmode="numeric" min="1" step="1" id="cfg-${key}" data-config="${key}" value="${esc(wizard.config[key])}" /><small class="wizard-error" id="err-${key}" role="alert"></small></label>`).join('')}</div><p class="form-hint" id="wizard-summary"></p><div id="wizard-preview-slot"></div><div class="wizard-actions"><a class="button secondary" href="${homeUrl}">Cancel·la</a><button class="button primary" id="wizard-next" type="button">Següent</button></div></section>`);
+    frame('Nova partida', `<section class="panel wizard-panel"><div class="eyebrow">Pas 1</div><h2>Quin joc vols jugar?</h2><div class="wizard-games">${catalog.games.map(item => `<button type="button" class="wizard-game ${item.id === wizard.gameType ? 'selected' : ''}" data-game="${esc(item.id)}" ${item.available ? '' : 'disabled aria-disabled="true"'}><strong>${esc(item.name)}</strong><small>${esc(item.description)}</small>${item.available ? '' : '<span class="wizard-badge">Aviat</span>'}</button>`).join('')}</div><h2 class="wizard-subtitle">Configuració del Bingo</h2><div class="wizard-fields">${[['rows', 'Files'], ['columns', 'Columnes'], ['numbersPerRow', 'Caselles amb cançó per fila']].map(([key, label]) => `<label class="wizard-field"><span>${label}</span><input type="number" inputmode="numeric" min="1" step="1" id="cfg-${key}" data-config="${key}" value="${esc(wizard.config[key])}" /><small class="wizard-error" id="err-${key}" role="alert"></small></label>`).join('')}</div><h2 class="wizard-subtitle">Lletra a la pantalla</h2><div class="wizard-fields wizard-fields-single"><label class="wizard-check"><input type="checkbox" id="cfg-lyrics-on" ${wizard.config.lyricsOn ? 'checked' : ''} /><span>Mostrar lletra</span></label><label class="wizard-field" id="lyrics-timing" ${wizard.config.lyricsOn ? '' : 'hidden'}><span>Quan es mostra la lletra de la cançó?</span><select id="cfg-lyrics" data-lyrics>${lyricsModes.filter(([value]) => value !== 'off').map(([value, label]) => `<option value="${value}" ${value === wizard.config.lyrics ? 'selected' : ''}>${label}</option>`).join('')}</select><small class="wizard-hint">Les lletres es descarreguen d’LRCLIB abans de començar.</small></label></div><p class="form-hint" id="wizard-summary"></p><div id="wizard-preview-slot"></div><div class="wizard-actions"><a class="button secondary" href="${homeUrl}">Cancel·la</a><button class="button primary" id="wizard-next" type="button">Següent</button></div></section>`);
     const refresh = () => {
       const errors = configErrors();
       for (const key of ['rows', 'columns', 'numbersPerRow']) { const input = document.querySelector(`#cfg-${key}`); input.classList.toggle('is-invalid', Boolean(errors[key])); document.querySelector(`#err-${key}`).textContent = errors[key] || ''; }
@@ -178,6 +179,8 @@ async function wizardView(existingId = '') {
     };
     document.querySelectorAll('.wizard-game:not([disabled])').forEach(button => button.addEventListener('click', () => { wizard.gameType = button.dataset.game; document.querySelectorAll('.wizard-game').forEach(item => item.classList.toggle('selected', item === button)); }));
     document.querySelectorAll('[data-config]').forEach(input => input.addEventListener('input', () => { wizard.config[input.dataset.config] = input.value; refresh(); }));
+    document.querySelector('#cfg-lyrics').addEventListener('change', event => { wizard.config.lyrics = event.target.value; });
+    document.querySelector('#cfg-lyrics-on').addEventListener('change', event => { wizard.config.lyricsOn = event.target.checked; document.querySelector('#lyrics-timing').hidden = !event.target.checked; });
     document.querySelector('#wizard-next').addEventListener('click', () => { if (Object.keys(configErrors()).length) return; wizard.step = 2; renderStep2(); });
     refresh();
   };
@@ -196,7 +199,7 @@ async function wizardView(existingId = '') {
       showLoading('Creant la sala...');
       try {
         const selected = wizard.playlist;
-        const game = await api('/api/games', json({ gameType: wizard.gameType, config: numericConfig(), playlistId: selected.id, playlistName: selected.name, playlistDescription: selected.description, spotifyUrl: selected.spotifyUrl, songCount: selected.songCount, players: [], cardFields: ['number', 'title', 'artist'] }));
+        const game = await api('/api/games', json({ gameType: wizard.gameType, config: { ...numericConfig(), lyrics: wizard.config.lyricsOn ? wizard.config.lyrics : 'off' }, playlistId: selected.id, playlistName: selected.name, playlistDescription: selected.description, spotifyUrl: selected.spotifyUrl, songCount: selected.songCount, players: [], cardFields: ['number', 'title', 'artist'] }));
         if (tvWindow && !tvWindow.closed) tvWindow.location.href = screenUrl(game.id);
         wizard.game = game; wizard.gameId = game.id; wizard.step = 3;
         history.replaceState(null, '', adminUrl(`?setup=${encodeURIComponent(game.id)}`));
@@ -205,13 +208,39 @@ async function wizardView(existingId = '') {
     });
   };
 
+  // Descàrrega de lletres per lots amb comptador; no bloqueja mai l'inici de la partida.
+  let lyricsRun = 0;
+  const prefetchLyrics = async (id, mode) => {
+    const box = document.querySelector('#lyrics-progress'); const run = ++lyricsRun;
+    if (!box || mode === 'off') return;
+    box.hidden = false; box.innerHTML = '<div class="lyrics-progress-head"><span>Lletres: preparant…</span></div>';
+    let offset = 0; let timedBatches = 0; let timedMs = 0; let timedSongs = 0;
+    const paint = p => {
+      const percent = p.total ? Math.round(p.done * 100 / p.total) : 0;
+      const finished = p.done >= p.total;
+      if (p.fetched > 0) { timedBatches++; timedMs += p.tookMs; timedSongs += p.fetched; }
+      const seconds = !finished && timedBatches >= 2 && timedSongs ? Math.max(1, Math.ceil(timedMs / timedSongs * p.pending / 1000)) : 0;
+      const notes = [seconds ? `Falten ~${seconds} s` : '', p.missing ? `${p.missing} sense lletra` : ''].filter(Boolean).join(' · ');
+      box.innerHTML = `<div class="lyrics-progress-head"><span>${finished ? 'Lletres llestes' : 'Lletres'}</span><b>${p.done}/${p.total}</b></div><div class="lyrics-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.done}"><i style="width:${percent}%"></i></div>${notes ? `<small>${esc(notes)}</small>` : ''}`;
+    };
+    try {
+      while (run === lyricsRun && document.querySelector('#lyrics-progress') === box) {
+        const progress = await api(`/api/games/${id}/lyrics/prefetch`, json({ offset }));
+        if (run !== lyricsRun) return;
+        if (!progress.total) { box.hidden = true; return; }
+        paint(progress); offset = progress.done;
+        if (progress.done >= progress.total) return;
+      }
+    } catch (error) { if (run === lyricsRun) box.innerHTML = `<div class="lyrics-progress-head"><span>Lletres no disponibles</span></div><small>${esc(error.message)}. Pots començar igualment.</small>`; }
+  };
+
   const renderStep3 = () => {
     const id = wizard.gameId;
-    frame(`Sala ${id} preparada`, `<section class="setup-layout"><section class="panel setup-playlists"><div class="setup-playlist-header"><div><div class="eyebrow">Pas 3</div><h2>Tot a punt</h2></div><button class="button primary setup-start" id="start-game" type="button">Inici Partida</button></div><div class="room-code-card"><span>Codi de sala</span><strong>${esc(id)}</strong></div><p class="wizard-recap" id="wizard-recap"></p><p class="form-hint" id="setup-status"></p></section><aside class="panel setup-participants"><div class="eyebrow">Sala en directe</div><h2>Jugadors connectats</h2><div id="setup-players"><span class="empty">Encara no s’ha connectat ningú.</span></div></aside></section>`);
+    frame(`Sala ${id} preparada`, `<section class="setup-layout"><section class="panel setup-playlists"><div class="setup-playlist-header"><div><div class="eyebrow">Pas 3</div><h2>Tot a punt</h2></div><button class="button primary setup-start" id="start-game" type="button">Inici Partida</button></div><div class="room-code-card"><span>Codi de sala</span><strong>${esc(id)}</strong></div><p class="wizard-recap" id="wizard-recap"></p><div class="lyrics-progress" id="lyrics-progress" role="status" hidden></div><p class="form-hint" id="setup-status"></p></section><aside class="panel setup-participants"><div class="eyebrow">Sala en directe</div><h2>Jugadors connectats</h2><div id="setup-players"><span class="empty">Encara no s’ha connectat ningú.</span></div></aside></section>`);
     const render = data => {
       wizard.game = data;
       const recap = document.querySelector('#wizard-recap'); const config = data.config || {};
-      if (recap) recap.textContent = `Bingo · ${config.rows}×${config.columns} · ${config.numbersPerRow} cançons per fila · ${data.playlist?.name || 'Playlist de Spotify'}`;
+      if (recap) recap.textContent = `Bingo · ${config.rows}×${config.columns} · ${config.numbersPerRow} cançons per fila · ${data.playlist?.name || 'Playlist de Spotify'} · lletra: ${(lyricsModes.find(([value]) => value === config.lyrics) || lyricsModes[0])[1].toLowerCase()}`;
       const players = document.querySelector('#setup-players');
       if (players) players.innerHTML = data.players.length ? data.players.map(player => `<div class="setup-player"><i></i><span>${esc(player.name)}</span></div>`).join('') : '<span class="empty">Encara no s’ha connectat ningú.</span>';
       const startButton = document.querySelector('#start-game'); const connected = data.players.filter(player => player.connected).length;
@@ -220,6 +249,7 @@ async function wizardView(existingId = '') {
       if (hint && !starting) { if (connected === 0) hint.textContent = 'Cal almenys un jugador connectat per començar.'; else if (hint.textContent === 'Cal almenys un jugador connectat per començar.') hint.textContent = ''; }
     };
     render(wizard.game);
+    prefetchLyrics(id, wizard.game?.config?.lyrics);
     document.querySelector('#open-screen')?.addEventListener('click', () => openTvScreen(id));
     document.querySelector('#start-game').addEventListener('click', async () => {
       const button = document.querySelector('#start-game'); const status = document.querySelector('#setup-status');
@@ -255,11 +285,12 @@ async function hostView(id) {
   document.title = 'Control · Bingo Musical';
   let game = await api(`/api/games/${id}`); state.game = game;
   const spotify = await api('/api/spotify/status');
-  app.innerHTML = `<main class="admin-page"><div class="game-head admin-head"><div><div class="eyebrow">Control de la partida · <span class="room-code">${esc(id)}</span></div><h1>La partida està en joc.</h1><p class="game-playlist">Playlist: <strong>${esc(game.playlist.name)}</strong> · ${game.playlist.songCount} cançons</p></div><div class="host-actions">${isAdminPc ? '<button class="button secondary" id="open-screen" type="button">Obrir pantalla</button>' : ''}<button class="button secondary" id="new-room">Nova partida</button><button class="button danger" id="finish-game" type="button">Finalitzar partida</button></div></div><div class="admin-dashboard"><section class="panel admin-main"><div class="current-song"><div class="label">Cançó que està sonant</div><div class="current-number" id="current-number"></div><h2 id="current-title">Preparats?</h2><p class="current-song-meta"><span id="current-year"></span><span id="current-artist">Esperant la primera cançó.</span></p><div class="song-owners"><strong>La tenen al cartró:</strong><span id="current-owners">—</span></div><button class="button primary reveal-admin" id="reveal-song" type="button">Revela</button></div><div class="admin-controls radio-controls"><button class="button secondary" id="pause-song" type="button">⏸ Pausa</button><button class="button secondary" id="resume-song" type="button">▶ Play</button><button class="button primary draw-button" id="draw-song" type="button">⏭ Next</button></div><div class="history"><div class="history-heading"><h3>Cançons que han sonat</h3><span id="draw-count">0</span></div><div class="history-list" id="history-list"><span class="empty">Encara no hi ha cançons.</span></div></div></section><aside class="panel admin-participants"><div class="eyebrow">Sala en directe</div><h2>Participants</h2><div class="participant-list" id="admin-players"></div></aside></div></main>`;
+  app.innerHTML = `<main class="admin-page"><div class="game-head admin-head"><div><div class="eyebrow">Control de la partida · <span class="room-code">${esc(id)}</span></div><h1>La partida està en joc.</h1><p class="game-playlist">Playlist: <strong>${esc(game.playlist.name)}</strong> · ${game.playlist.songCount} cançons</p></div><div class="host-actions">${isAdminPc ? '<button class="button secondary" id="open-screen" type="button">Obrir pantalla</button>' : ''}<button class="button secondary" id="new-room">Nova partida</button><button class="button danger" id="finish-game" type="button">Finalitzar partida</button></div></div><div class="admin-dashboard"><section class="panel admin-main"><div class="current-song"><div class="label">Cançó que està sonant</div><div class="current-number" id="current-number"></div><h2 id="current-title">Preparats?</h2><p class="current-song-meta"><span id="current-year"></span><span id="current-artist">Esperant la primera cançó.</span></p><div class="song-owners"><strong>La tenen al cartró:</strong><span id="current-owners">—</span></div><button class="button primary reveal-admin" id="reveal-song" type="button">Revela</button></div><div class="admin-controls radio-controls"><button class="button secondary" id="pause-song" type="button">⏸ Pausa</button><button class="button secondary" id="resume-song" type="button">▶ Play</button><button class="button primary draw-button" id="draw-song" type="button">⏭ Next</button></div>${game.config?.lyrics && game.config.lyrics !== 'off' ? `<div class="lyrics-sync"><span>Sincronització de la lletra</span><button class="button secondary" id="lyrics-earlier" type="button">− 0,5 s</button><b id="lyrics-offset">${((game.playback?.offsetMs || 0) / 1000).toFixed(1).replace('.', ',')} s</b><button class="button secondary" id="lyrics-later" type="button">+ 0,5 s</button></div>` : ''}<div class="history"><div class="history-heading"><h3>Cançons que han sonat</h3><span id="draw-count">0</span></div><div class="history-list" id="history-list"><span class="empty">Encara no hi ha cançons.</span></div></div></section><aside class="panel admin-participants"><div class="eyebrow">Sala en directe</div><h2>Participants</h2><div class="participant-list" id="admin-players"></div></aside></div></main>`;
   const render = data => { state.game = data; const last = data.drawn.at(-1); const drawnNumbers = new Set(data.drawn.map(song => String(song.playlistNumber || song.number))); const owners = last ? data.players.filter(player => player.card?.cells?.some(cell => !cell.empty && String(cell.number) === String(last.playlistNumber))).map(player => player.name) : []; document.querySelector('#current-number').textContent = last ? `Bingo ${last.playlistNumber}` : ''; document.querySelector('#current-title').textContent = last?.title || 'Preparats?'; document.querySelector('#current-year').textContent = last?.year || ''; document.querySelector('#current-artist').textContent = last?.artist || 'Esperant la primera cançó.'; document.querySelector('#current-owners').textContent = owners.length ? owners.join(', ') : (last ? 'Cap participant la té al cartró' : '—'); document.querySelector('#draw-count').textContent = data.drawn.length; document.querySelector('#admin-players').innerHTML = data.players.length ? data.players.map(player => { const marked = player.card?.cells?.filter(cell => !cell.empty && drawnNumbers.has(String(cell.number))).length || 0; return `<div class="admin-player ${player.connected ? 'is-connected' : ''}"><span class="player-dot ${player.connected ? 'connected' : ''}"></span><strong>${esc(player.name)}</strong><span class="marked-count">${marked} marcades</span></div>`; }).join('') : '<span class="empty">Encara no hi ha participants.</span>'; document.querySelector('#pause-song').disabled = !last || data.paused; document.querySelector('#resume-song').disabled = !last || !data.paused; document.querySelector('#draw-song').disabled = data.drawn.length >= data.maxSongs; const revealButton = document.querySelector('#reveal-song'); revealButton.disabled = !last || data.revealed; revealButton.textContent = data.revealed ? 'Cançó revelada ✓' : 'Revela'; document.querySelector('#history-list').innerHTML = data.drawn.length ? data.drawn.slice().sort((a,b) => Number(a.playlistNumber || a.number) - Number(b.playlistNumber || b.number)).map(song => `<div class="history-row"><b>${esc(song.playlistNumber || song.number)}</b><span>${esc(song.title)}</span><small>${esc(song.artist)}${song.year ? ` · ${esc(song.year)}` : ''}</small></div>`).join('') : '<span class="empty">Encara no hi ha cançons.</span>'; };
   render(game);
   document.querySelector('#open-screen')?.addEventListener('click', () => openTvScreen(id));
   document.querySelector('#new-room').addEventListener('click', () => location.href = adminUrl());
+  for (const [selector, deltaMs] of [['#lyrics-earlier', -500], ['#lyrics-later', 500]]) document.querySelector(selector)?.addEventListener('click', async () => { try { const result = await api(`/api/games/${id}/lyrics/offset`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deltaMs }) }); document.querySelector('#lyrics-offset').textContent = `${(result.offsetMs / 1000).toFixed(1).replace('.', ',')} s`; } catch (error) { alert(error.message); } });
   document.querySelector('#pause-song').addEventListener('click', async () => { try { render(await api(`/api/games/${id}/pause`, {method:'POST'})); } catch (error) { alert(error.message); } });
   document.querySelector('#resume-song').addEventListener('click', async () => { try { render(await api(`/api/games/${id}/resume`, {method:'POST'})); } catch (error) { alert(error.message); } });
   document.querySelector('#reveal-song').addEventListener('click', async () => { try { render(await api(`/api/games/${id}/reveal`, {method:'POST'})); } catch (error) { alert(error.message); } });
@@ -281,10 +312,42 @@ async function screenView(id) {
   await loadScript('/vendor/qrcode.js');
   const qr = qrcode(0, 'M'); qr.addData(joinUrl); qr.make();
   const qrSvg = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true, alt: 'QR per unir-se a la partida' });
-  app.innerHTML = `<main class="screen-page"><section class="screen-layout"><div class="screen-status"><div class="eyebrow">Jugadors connectats</div><div class="screen-players" id="screen-players"></div><div class="screen-reveal" id="screen-reveal"><span>La cançó sonarà aquí</span><b>Esperant la següent cançó…</b></div></div><div class="screen-qr"><div class="eyebrow">Uneix-te al bingo musical</div><div class="screen-qr-code">${qrSvg}</div><strong>Escaneja per triar el teu nom</strong><div class="join-url">${esc(joinUrl)}</div></div></section></main>`;
+  app.innerHTML = `<main class="screen-page"><section class="screen-layout"><div class="screen-status"><div class="eyebrow">Jugadors connectats</div><div class="screen-players" id="screen-players"></div><div class="screen-reveal" id="screen-reveal"><span>La cançó sonarà aquí</span><b>Esperant la següent cançó…</b></div><div class="screen-lyrics" id="screen-lyrics" aria-live="off" hidden></div></div><div class="screen-qr"><div class="eyebrow">Uneix-te al bingo musical</div><div class="screen-qr-code">${qrSvg}</div><strong>Escaneja per triar el teu nom</strong><div class="join-url">${esc(joinUrl)}</div></div></section></main>`;
   const render = data => { if (data.status === 'finished') return renderFinished('screen'); document.querySelector('#screen-players').innerHTML = data.players.map(p=>`<div class="screen-player"><span class="player-dot ${p.connected?'connected':''}"></span>${esc(p.name)}</div>`).join(''); const last = data.drawn.at(-1); const reveal = document.querySelector('#screen-reveal'); if (data.status !== 'playing') { reveal.className = 'screen-reveal'; reveal.innerHTML = '<span>Sala preparada</span><b>Esperant l’inici…</b>'; } else if (data.revealed && last?.title) { reveal.className = 'screen-reveal revealed'; reveal.innerHTML = `${last.image ? `<img src="${esc(last.image)}" alt="" />` : ''}<span>Cançó ${esc(last.playlistNumber || last.number)}</span>${last.year ? `<small class="screen-song-year">${esc(last.year)}</small>` : ''}<b>${esc(last.title)}</b><strong>${esc(last.artist)}</strong>`; } else if (last?.title) { reveal.className = 'screen-reveal'; reveal.innerHTML = '<span>Cançó en joc</span><b>Endevina-la!</b>'; } else { reveal.className = 'screen-reveal'; reveal.innerHTML = '<span>Partida iniciada</span><b>Preparats?</b>'; } };
-  render(await api(`/api/games/${id}?view=screen`));
-  pollTimer = setInterval(async () => { try { render(await api(`/api/games/${id}?view=screen`)); } catch {} }, 1200);
+  // Lletra sincronitzada: es baixa un sol cop per cançó i el vers actiu es calcula amb el rellotge local.
+  let lyricsData = null; let lyricsKey = ''; let lyricsRequest = 0; let clock = null; let paintedIndex = -2;
+  const activeIndex = () => {
+    if (!lyricsData?.synced) return -1;
+    const elapsed = clock ? clock.elapsedMs + (clock.running ? performance.now() - clock.receivedAt : 0) : 0;
+    let low = 0; let high = lyricsData.lines.length - 1; let result = -1;
+    while (low <= high) { const middle = (low + high) >> 1; if (lyricsData.lines[middle].timeMs <= elapsed) { result = middle; low = middle + 1; } else high = middle - 1; }
+    return result;
+  };
+  const paintLyrics = (force = false) => {
+    const box = document.querySelector('#screen-lyrics'); if (!box) return;
+    if (!lyricsData?.available) { if (!box.hidden) { box.hidden = true; box.innerHTML = ''; } paintedIndex = -2; return; }
+    if (!lyricsData.synced) { if (box.hidden || force) { box.hidden = false; box.className = 'screen-lyrics is-plain'; box.innerHTML = `<p>${esc(lyricsData.plain)}</p>`; } return; }
+    const index = activeIndex();
+    if (!force && !box.hidden && index === paintedIndex) return;
+    paintedIndex = index; box.hidden = false; box.className = 'screen-lyrics';
+    const first = Math.max(0, index - 1);
+    box.innerHTML = lyricsData.lines.slice(first, first + 4).map((line, offset) => `<p class="${first + offset === index ? 'is-current' : first + offset < index ? 'is-past' : ''}">${esc(line.text || '♪')}</p>`).join('');
+  };
+  const refreshLyrics = async data => {
+    clock = data.playback ? { elapsedMs: data.playback.elapsedMs, running: data.playback.running, receivedAt: performance.now() } : null;
+    const wanted = data.status === 'playing' && data.drawn.length && data.config?.lyrics !== 'off';
+    const key = wanted ? `${data.drawn.length}:${data.revealed}` : '';
+    if (key === lyricsKey) return; lyricsKey = key;
+    const request = ++lyricsRequest;
+    if (!wanted) { lyricsData = null; paintLyrics(true); return; }
+    let next = null; try { next = await api(`/api/games/${id}/lyrics`); } catch {}
+    if (request !== lyricsRequest) return;
+    lyricsData = next; paintLyrics(true);
+  };
+  const refresh = async () => { const data = await api(`/api/games/${id}?view=screen`); render(data); await refreshLyrics(data); };
+  await refresh();
+  setInterval(() => paintLyrics(), 200);
+  pollTimer = setInterval(async () => { try { await refresh(); } catch {} }, 1200);
 }
 
 function roomFromQr(text) {

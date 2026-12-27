@@ -23,6 +23,7 @@ function hydrateGame(gameRow, participantRows, cardRows, drawRows) {
     drawn: draws,
     paused: Boolean(gameRow.paused),
     revealed: Boolean(gameRow.revealed),
+    playback: gameRow.playback || null,
     createdAt: new Date(gameRow.created_at).getTime(),
     players: participantRows.map(row => ({
       id: row.id,
@@ -72,6 +73,7 @@ async function saveGame(game) {
     status: game.status,
     paused: Boolean(game.paused),
     revealed: Boolean(game.revealed),
+    ...(game.playback ? { playback: game.playback } : {}),
     created_at: new Date(game.createdAt).toISOString()
   }).select().single();
   if (row.error) throw row.error;
@@ -129,6 +131,13 @@ async function listOpenGames(hostId) {
   return rows.map(row => ({ id: row.id, status: row.status, createdAt: new Date(row.created_at).getTime(), playerCount: count(participants.data || [], 'group_id', row.group_id), drawnCount: count(draws.data || [], 'game_id', row.id), playlistName: row.playlist_snapshot?.name || '' }));
 }
 
+// Desa només l'estat de reproducció; si l'inici ha canviat mentrestant (nova cançó) no el trepitja.
+async function savePlayback(game, previousStartedAt) {
+  if (!supabaseConfigured) return;
+  const { error } = await supabase.from('games').update({ playback: game.playback }).eq('id', game.id).eq('playback->>startedAt', String(previousStartedAt));
+  if (error) throw error;
+}
+
 function tokenHash(token) { return crypto.createHash('sha256').update(String(token || '')).digest('hex'); }
 
 async function touchParticipant(gameId, playerId, token) {
@@ -147,4 +156,4 @@ async function touchParticipant(gameId, playerId, token) {
   return true;
 }
 
-module.exports = { games, groups, importedPlaylists, findGame, saveGame, listOpenGames, touchParticipant, tokenHash, supabase, supabaseConfigured, hydrateGame };
+module.exports = { games, groups, importedPlaylists, findGame, saveGame, savePlayback, listOpenGames, touchParticipant, tokenHash, supabase, supabaseConfigured, hydrateGame };
