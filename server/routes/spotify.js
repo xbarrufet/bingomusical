@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const { port } = require('../db/supabase');
 const { spotifyScopes, spotifyConfigured, authenticateOrganizer } = require('../auth/organizer-auth');
 const { allPlaylists } = require('../services/playlist-service');
-const { syncSpotifyPlaylist, spotifyStatus, spotifyOAuthState } = require('../services/spotify-service');
+const { syncSpotifyPlaylist, listSpotifyPlaylists, spotifyStatus, spotifyOAuthState } = require('../services/spotify-service');
 const { body, send } = require('../response');
 
 async function handle(req, res, url) {
@@ -11,10 +11,15 @@ async function handle(req, res, url) {
     const organizer = await authenticateOrganizer(req);
     return send(res, 200, await spotifyStatus(organizer?.id));
   }
+  if (req.method === 'GET' && parts[2] === 'playlists') {
+    const organizer = await authenticateOrganizer(req);
+    if (!organizer) return send(res, 401, { error: 'Cal iniciar sessió com a organitzador', code: 'organizer_auth_required' });
+    return send(res, 200, await listSpotifyPlaylists(organizer.id));
+  }
   if ((req.method === 'GET' || req.method === 'POST') && parts[2] === 'login') {
     const organizer = await authenticateOrganizer(req);
     if (!organizer) return send(res, 401, { error: 'Cal iniciar sessió com a organitzador', code: 'organizer_auth_required' });
-    if (!spotifyConfigured()) return send(res, 503, { error: 'Falta configurar SPOTIFY_CLIENT_ID i SPOTIFY_CLIENT_SECRET a config.env' });
+    if (!spotifyConfigured()) return send(res, 503, { error: 'Spotify encara no està configurat al servidor. Completa el manual de la pantalla i afegeix SPOTIFY_CLIENT_ID i SPOTIFY_CLIENT_SECRET.', code: 'spotify_not_configured' });
     const data = req.method === 'POST' ? await body(req) : {};
     const returnTo = data.returnTo || url.searchParams.get('returnTo') || '/';
     const query = new URLSearchParams({ client_id: process.env.SPOTIFY_CLIENT_ID, response_type: 'code', redirect_uri: process.env.SPOTIFY_REDIRECT_URI || `http://127.0.0.1:${port}/api/spotify/callback`, scope: spotifyScopes, state: spotifyOAuthState(organizer.id, returnTo), show_dialog: 'true' });

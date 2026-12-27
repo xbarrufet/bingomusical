@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { games, groups, importedPlaylists, supabase, supabaseConfigured } = require('./supabase');
+const { bingoNumColumns, bingoNumRows } = require('../config');
 
 function normalizeId(id) { return String(id || '').toUpperCase(); }
 function playlistFromSnapshot(snapshot) { return snapshot || { id: 'unknown', name: 'Playlist', songs: [], songCount: 0 }; }
@@ -26,7 +27,7 @@ function hydrateGame(gameRow, participantRows, cardRows, drawRows) {
       connectedAt: row.connected_at ? new Date(row.connected_at).getTime() : null,
       lastSeenAt: row.last_seen_at ? new Date(row.last_seen_at).getTime() : null,
       joinTokenHash: row.join_token_hash || null,
-      card: cards.has(row.id) ? { playerId: row.id, rows: 3, columns: 9, cells: cards.get(row.id) } : null
+      card: cards.has(row.id) ? { playerId: row.id, rows: bingoNumRows(), columns: bingoNumColumns(), cells: cards.get(row.id) } : null
     }))
   };
 }

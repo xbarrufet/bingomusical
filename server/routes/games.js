@@ -2,9 +2,15 @@ const crypto = require('crypto');
 const { findGame, saveGame, touchParticipant, tokenHash } = require('../db/repositories');
 const { allPlaylists } = require('../services/playlist-service');
 const { publicGame, createCard } = require('../services/game-service');
-const { playSpotifySong, pauseSpotify, resumeSpotify } = require('../services/spotify-service');
+const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify } = require('../services/spotify-service');
 const { authenticateOrganizer } = require('../auth/organizer-auth');
 const { body, send } = require('../response');
+const { minimumPlaylistSongs, maximumPlaylistSongs } = require('../config');
+
+function normalizePlaylistNumbers(playlist) {
+  if (!playlist?.songs?.length) return playlist;
+  return { ...playlist, songs: playlist.songs.map((song, index) => ({ ...song, number: index + 1 })) };
+}
 
 async function requireOrganizer(req, res, game) {
   const user = await authenticateOrganizer(req);
@@ -19,16 +25,18 @@ async function handle(req, res, url) {
     const organizer = await requireOrganizer(req, res);
     if (!organizer) return true;
     const data = await body(req);
-    const playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
+    let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
+    if (!playlist && String(data.playlistId || '').startsWith('spotify-')) playlist = { id: String(data.playlistId), file: null, name: String(data.playlistName || 'Playlist de Spotify'), description: String(data.playlistDescription || 'Playlist de Spotify'), spotifyUrl: String(data.spotifyUrl || `https://open.spotify.com/playlist/${String(data.playlistId).replace(/^spotify-/, '')}`), songCount: Number(data.songCount || 0), songs: [] };
     if (!playlist) return send(res, 400, { error: 'Selecciona una playlist vàlida' });
-    if (playlist.songs.length < 25) return send(res, 400, { error: 'La playlist ha de tenir com a mínim 25 temes' });
+    const playlistCount = playlist.songs.length || Number(playlist.songCount || 0);
+    if (playlistCount < minimumPlaylistSongs() || playlistCount > maximumPlaylistSongs()) return send(res, 400, { error: `La playlist ha de tenir entre ${minimumPlaylistSongs()} i ${maximumPlaylistSongs()} cançons` });
+    playlist = normalizePlaylistNumbers(playlist);
     const players = (Array.isArray(data.players) ? data.players : []).map(name => String(name).trim()).filter(Boolean).slice(0, 40);
-    if (!players.length) return send(res, 400, { error: 'Afegeix com a mínim un jugador' });
     const requestedFields = Array.isArray(data.cardFields) ? data.cardFields : ['number', 'title', 'artist'];
     const cardFields = ['number', 'title', 'artist'].filter(field => requestedFields.includes(field));
     if (!cardFields.length) return send(res, 400, { error: 'Selecciona com a mínim un camp del cartró' });
     const id = crypto.randomBytes(3).toString('hex').toUpperCase();
-    const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, playlist, cardFields, maxSongs: playlist.songs.length, status: 'lobby', drawn: [], paused: false, revealed: false, createdAt: Date.now(), players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })) };
+    const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, playlist, cardFields, maxSongs: playlistCount, status: 'lobby', drawn: [], paused: false, revealed: false, createdAt: Date.now(), players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })) };
     await saveGame(game);
     return send(res, 201, publicGame(game));
   }
@@ -42,24 +50,76 @@ async function handle(req, res, url) {
   }
   if (parts.length < 3) return false;
   if (req.method !== 'POST') return false;
+  if (parts[3] === 'start') {
+    const organizer = await requireOrganizer(req, res, game);
+    if (!organizer) return true;
+    if (game.status === 'playing') return send(res, 409, { error: 'La partida ja ha començat' });
+    if (!game.playlist.songs?.length) game.playlist = await loadSpotifyPlaylist(game.playlist.spotifyUrl || game.playlist.id.replace(/^spotify-/, ''), organizer.id);
+    game.maxSongs = game.playlist.songs.length;
+    const connectedPlayers = game.players.filter(player => player.connected || (player.lastSeenAt && Date.now() - player.lastSeenAt < 30000));
+    if (!connectedPlayers.length) return send(res, 400, { error: 'Encara no hi ha cap jugador connectat' });
+    try { connectedPlayers.forEach(player => { if (!player.card) player.card = createCard(game, player.id); }); } catch (error) { return send(res, 400, { error: error.message }); }
+    game.status = 'playing';
+    await saveGame(game);
+    return send(res, 200, publicGame(game));
+  }
   if (parts[3] === 'join') {
     const data = await body(req);
-    const player = game.players.find(p => p.id === data.playerId) || game.players[Number(String(data.playerId || '').replace(/^p/, '')) - 1] || game.players.find(p => p.name.toLowerCase() === String(data.name || '').toLowerCase());
+    const requestedName = String(data.name || '').trim().replace(/\s+/g, ' ');
+    let player = game.players.find(p => p.id === data.playerId) || game.players[Number(String(data.playerId || '').replace(/^p/, '')) - 1] || game.players.find(p => p.name.toLowerCase() === requestedName.toLowerCase());
+    if (!player && requestedName && game.players.length < 40) {
+      if (game.players.some(p => p.name.toLowerCase() === requestedName.toLowerCase())) return send(res, 409, { error: 'Aquest nom ja està en ús. Tria’n un altre.' });
+      player = { id: crypto.randomUUID(), name: requestedName, connected: false, card: null };
+      game.players.push(player);
+    }
     if (!player) return send(res, 400, { error: 'Aquest jugador no forma part de la partida' });
+    if (game.status === 'playing' && !player.card) return send(res, 409, { error: 'La partida ja ha començat i no admet nous jugadors' });
+    const recoveryByName = game.status === 'playing' && !data.playerId && Boolean(requestedName) && Boolean(player.card);
+    const wasPreconfigured = !player.joinTokenHash;
     let joinToken = String(data.joinToken || '');
     if (player.joinTokenHash) {
-      if (!joinToken || player.joinTokenHash !== tokenHash(joinToken)) return send(res, 401, { error: 'Token de jugador invàlid', code: 'participant_auth_required' });
+      if (recoveryByName) { joinToken = crypto.randomBytes(24).toString('hex'); player.joinTokenHash = tokenHash(joinToken); }
+      else if (!joinToken || player.joinTokenHash !== tokenHash(joinToken)) return send(res, 401, { error: 'Token de jugador invàlid', code: 'participant_auth_required' });
     } else {
       joinToken = crypto.randomBytes(24).toString('hex');
       player.joinTokenHash = tokenHash(joinToken);
     }
-    player.connected = true; player.connectedAt = Date.now(); player.lastSeenAt = Date.now(); if (!player.card) player.card = createCard(game, player.id); game.status = 'playing'; await saveGame(game); await touchParticipant(game.id, player.id, joinToken);
+    const legacyPreconfiguredPlayer = wasPreconfigured && Boolean(data.playerId) && !requestedName;
+    player.connected = true; player.connectedAt = Date.now(); player.lastSeenAt = Date.now();
+    if (legacyPreconfiguredPlayer && !player.card) {
+      try { player.card = createCard(game, player.id); game.status = 'playing'; } catch (error) { return send(res, 400, { error: error.message }); }
+    }
+    await saveGame(game); await touchParticipant(game.id, player.id, joinToken);
     return send(res, 200, { player: { id: player.id, name: player.name }, joinToken, card: player.card, game: publicGame(game, 'player') });
+  }
+  if (parts[3] === 'playlist') {
+    const organizer = await requireOrganizer(req, res, game);
+    if (!organizer) return true;
+    const data = await body(req);
+    let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
+    if (String(data.playlistId || '').startsWith('spotify-')) playlist = { id: String(data.playlistId), file: null, name: String(data.playlistName || 'Playlist de Spotify'), description: String(data.playlistDescription || 'Playlist de Spotify'), spotifyUrl: String(data.spotifyUrl || `https://open.spotify.com/playlist/${String(data.playlistId).replace(/^spotify-/, '')}`), songCount: Number(data.songCount || 0), songs: [] };
+    if (!playlist) return send(res, 400, { error: 'Selecciona una playlist vàlida' });
+    const playlistCount = playlist.songs.length || Number(playlist.songCount || 0);
+    if (playlistCount < minimumPlaylistSongs() || playlistCount > maximumPlaylistSongs()) return send(res, 400, { error: `La playlist ha de tenir entre ${minimumPlaylistSongs()} i ${maximumPlaylistSongs()} cançons` });
+    playlist = normalizePlaylistNumbers(playlist);
+    if (game.drawn.length || game.players.some(player => player.card)) return send(res, 409, { error: 'No pots canviar la playlist quan la partida ja ha començat' });
+    game.playlist = playlist; game.maxSongs = playlist.songs.length; await saveGame(game);
+    return send(res, 200, publicGame(game));
   }
   if (parts[3] === 'heartbeat') {
     const data = await body(req);
     if (!await touchParticipant(game.id, data.playerId, data.joinToken)) return send(res, 401, { error: 'Token de jugador invàlid', code: 'participant_auth_required' });
     return send(res, 200, { ok: true, at: Date.now() });
+  }
+  if (parts[3] === 'mark') {
+    const data = await body(req);
+    if (!await touchParticipant(game.id, data.playerId, data.joinToken)) return send(res, 401, { error: 'Token de jugador invàlid', code: 'participant_auth_required' });
+    const player = game.players.find(item => item.id === data.playerId);
+    const cell = player?.card?.cells?.find(item => item.id === String(data.cellId || ''));
+    if (!cell || cell.empty) return send(res, 404, { error: 'Casella no trobada' });
+    cell.marked = Boolean(data.marked);
+    await saveGame(game);
+    return send(res, 200, { ok: true, cell: { id: cell.id, marked: cell.marked } });
   }
   const organizer = await requireOrganizer(req, res, game);
   if (!organizer) return true;
@@ -75,7 +135,7 @@ async function handle(req, res, url) {
     const selected = remaining[Math.floor(Math.random() * remaining.length)];
     const playback = await playSpotifySong(game, selected, organizer.id);
     game.paused = false; game.revealed = false;
-    game.drawn.push({ number: game.drawn.length + 1, playlistNumber: selected.number, title: selected.title, artist: selected.artist, image: playback.image, spotifyUri: playback.uri, at: Date.now(), revealed: false });
+    game.drawn.push({ number: game.drawn.length + 1, playlistNumber: selected.number, title: selected.title, artist: selected.artist, year: playback.year || selected.year || null, image: playback.image, spotifyUri: playback.uri, at: Date.now(), revealed: false });
     await saveGame(game);
     return send(res, 200, publicGame(game));
   }

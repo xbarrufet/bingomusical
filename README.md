@@ -59,6 +59,11 @@ Configura també aquesta Redirect URI al dashboard de Spotify:
 http://127.0.0.1:3000/api/spotify/callback
 ```
 
+La graella del cartró es pot personalitzar amb `BINGO_NUM_COLUMS` i
+`BINGO_NUM_ROWS`. Per defecte són `9` columnes i `3` files. Cada fila manté
+5 números; els rangs de números es reparteixen automàticament entre les
+columnes a partir del nombre de cançons disponible.
+
 ## Flux implementat
 
 - Crear una partida seleccionant una playlist de `public/playlists` i indicant els noms dels jugadors.
