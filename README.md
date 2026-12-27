@@ -67,9 +67,9 @@ Si s'usa Google Auth des de `/admin/mobile`, cal afegir `https://<projecte>.verc
 
 ## Configuració de Spotify
 
-Omple `config.env` amb `SPOTIFY_CLIENT_ID` i `SPOTIFY_CLIENT_SECRET` de Spotify for Developers. El secret es llegeix només al servidor i no s’ha de compartir ni pujar al repositori.
+Cada organitzador introdueix el seu `Client ID` i `Client Secret` de Spotify for Developers a l’aplicació (pas «Spotify» de la pantalla principal). El secret es guarda xifrat a Supabase i no es torna a mostrar. A `config.env` només calen `SPOTIFY_TOKEN_ENCRYPTION_KEY`, `SPOTIFY_STATE_SECRET` i `SPOTIFY_REDIRECT_URI` (vegeu `docs/fase-7-spotify-per-organitzador.md`).
 
-Configura també aquesta Redirect URI al dashboard de Spotify:
+Cada organitzador ha de registrar aquesta Redirect URI al dashboard de la seva app de Spotify:
 
 ```text
 http://127.0.0.1:3000/api/spotify/callback

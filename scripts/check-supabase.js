@@ -14,7 +14,7 @@ if (!process.env.SUPABASE_URL || !secretKey) {
 
 const client = createClient(process.env.SUPABASE_URL, secretKey, { auth: { persistSession: false } });
 (async () => {
-  const tables = ['organizers', 'spotify_connections', 'groups', 'participants', 'games', 'cards', 'draws', 'marks'];
+  const tables = ['organizers', 'spotify_connections', 'spotify_credentials', 'groups', 'participants', 'games', 'cards', 'draws', 'marks'];
   for (const table of tables) {
     const { error } = await client.from(table).select('*', { count: 'exact', head: true });
     if (error) throw new Error(`${table}: ${error.message}`);
@@ -30,6 +30,13 @@ const client = createClient(process.env.SUPABASE_URL, secretKey, { auth: { persi
   for (const [table, column] of phase4Checks) {
     const { error } = await client.from(table).select(column, { head: true, count: 'exact' });
     if (error) throw new Error(`fase 4 ${table}.${column}: ${error.message}`);
+  }
+  // spotify_credentials: RLS sense polítiques → la clau pública no pot llegir cap fila.
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
+  if (publishableKey) {
+    const publicClient = createClient(process.env.SUPABASE_URL, publishableKey, { auth: { persistSession: false } });
+    const { data, error } = await publicClient.from('spotify_credentials').select('*');
+    if (!error && data.length) throw new Error('spotify_credentials és llegible amb la clau pública');
   }
   console.log(`Supabase schema OK · ${tables.length} taules · fases 4 i 5 aplicades`);
 })().catch(error => {

@@ -10,6 +10,8 @@
     "test:wizard": "node scripts/wizard-config-test.js",
     "test:lyrics": "node scripts/lyrics-test.js",
     "test:persistence": "node scripts/persistence-test.js",
+    "test:spotify-secrets": "node scripts/spotify-secrets-test.js",
+    "test:spotify-credentials": "node scripts/spotify-credentials-test.js",
     "test:auth": "node scripts/auth-test.js",
     "test:finished": "node scripts/finished-game-test.js",
     "test:late-join": "node scripts/late-join-test.js",

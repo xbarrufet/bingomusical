@@ -45,3 +45,13 @@ Per activar el botó `Continuar amb Google`:
 
 Supabase gestiona la redirecció de Google i torna a l’aplicació amb la sessió
 al fragment de la URL; el frontend la desa per enviar el JWT a l’API.
+
+## Correu i contrasenya
+
+La pantalla inicial té un botó `Login` que obre un modal amb correu i contrasenya
+(`Cancel·la`, `Sign up`, `OK`). El navegador usa Supabase Auth directament
+(`signInWithPassword` i `signUp`) i desa el token igual que amb Google.
+
+Cal activar `Authentication → Providers → Email` a Supabase. Si
+`Confirm email` està activat, `Sign up` crea el compte però no inicia sessió: el
+modal avisa que cal confirmar el correu primer.

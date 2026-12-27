@@ -2,8 +2,6 @@ const { supabase, supabaseConfigured, supabasePublishableKey } = require('../db/
 
 const spotifyScopes = 'streaming user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private';
 
-function spotifyConfigured() { return Boolean(process.env.SPOTIFY_CLIENT_ID && process.env.SPOTIFY_CLIENT_SECRET); }
-
 function bearerToken(req) {
   const value = req.headers?.authorization || '';
   return value.startsWith('Bearer ') ? value.slice(7).trim() : null;
@@ -25,4 +23,4 @@ function authConfig() {
   return { configured: Boolean(process.env.SUPABASE_URL && supabasePublishableKey), url: process.env.SUPABASE_URL || null, publishableKey: supabasePublishableKey || null };
 }
 
-module.exports = { spotifyScopes, spotifyConfigured, bearerToken, authenticateOrganizer, authConfig };
+module.exports = { spotifyScopes, bearerToken, authenticateOrganizer, authConfig };

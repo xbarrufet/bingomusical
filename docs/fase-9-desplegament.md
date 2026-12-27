@@ -12,11 +12,15 @@ Configura-les a Preview i Production, sense posar-les al repositori:
 SUPABASE_URL
 SUPABASE_PUBLISHABLE_KEY
 SUPABASE_SECRET_KEY
-SPOTIFY_CLIENT_ID
-SPOTIFY_CLIENT_SECRET
 SPOTIFY_TOKEN_ENCRYPTION_KEY
+SPOTIFY_STATE_SECRET
 SPOTIFY_REDIRECT_URI
 ```
+
+`SPOTIFY_CLIENT_ID` i `SPOTIFY_CLIENT_SECRET` ja no s’hi posen: cada organitzador
+introdueix les seves credencials a l’aplicació (vegeu `docs/fase-7-spotify-per-organitzador.md`).
+`SPOTIFY_TOKEN_ENCRYPTION_KEY` i `SPOTIFY_STATE_SECRET` són obligatòries i `npm run deploy:check`
+falla si en falta alguna.
 
 La `SPOTIFY_REDIRECT_URI` ha de coincidir exactament amb l’entorn:
 

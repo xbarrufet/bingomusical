@@ -12,7 +12,7 @@ if (envFile) {
 }
 for (const key of Object.keys(values)) if (!process.env[key]) process.env[key] = values[key];
 
-const required = ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET'];
+const required = ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SPOTIFY_TOKEN_ENCRYPTION_KEY', 'SPOTIFY_STATE_SECRET'];
 const missing = required.filter(key => !process.env[key]);
 const placeholders = required.filter(key => /posa_aqui|example|<project|<només/i.test(process.env[key] || ''));
 const files = ['vercel.json', 'api/index.js', 'public/index.html'];
@@ -27,5 +27,5 @@ if (missing.length || placeholders.length || missingFiles.length) {
 }
 
 console.log(`Vercel deploy check OK · ${envFile ? path.basename(envFile) : 'variables del procés'} · ${files.length} fitxers`);
-if (!process.env.SPOTIFY_TOKEN_ENCRYPTION_KEY) console.warn('Avís: SPOTIFY_TOKEN_ENCRYPTION_KEY no està definida; declara-la explícitament a Vercel per a producció.');
+if (process.env.SPOTIFY_CLIENT_ID || process.env.SPOTIFY_CLIENT_SECRET) console.warn('Avís: SPOTIFY_CLIENT_ID i SPOTIFY_CLIENT_SECRET ja no es fan servir; cada organitzador introdueix les seves a l’aplicació. Pots retirar-les de l’entorn.');
 if (!redirect.endsWith('/api/spotify/callback')) console.warn(`Avís: SPOTIFY_REDIRECT_URI apunta a ${redirect}; actualitza-la a /api/spotify/callback per al deploy.`);
