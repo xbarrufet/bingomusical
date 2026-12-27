@@ -96,6 +96,8 @@ body:has(.card-page) { background:radial-gradient(circle at 15% 0%, #30214c 0, t
 
 /* Full-screen player card. */
 body:has(.card-page) #site-topbar { display:none; }
+body[data-entry="player"] #site-topbar { display:none; }
+.mobile-join-page .join-form input[name="room"] { text-transform:uppercase; letter-spacing:.16em; font-weight:800; }
 .card-page { width:100%; max-width:none; min-height:100vh; min-height:100dvh; padding:0; display:grid; place-items:center; overflow:hidden; }
 .card-page .card-sheet { width:100vw; height:100vh; height:100dvh; min-height:0; box-sizing:border-box; margin:0; border-width:0; border-radius:0; display:flex; flex-direction:column; }
 .card-page .bingo-grid { flex:1; min-height:0; grid-template-rows:repeat(var(--bingo-rows, 3), minmax(0, 1fr)); }

@@ -1,12 +1,26 @@
 const app = document.querySelector('#app');
 const params = new URLSearchParams(location.search);
 const room = params.get('room');
+const pathname = location.pathname.replace(/\/+$/, '') || '/';
+const hostname = location.hostname.toLowerCase();
+const isPlayerEntry = hostname.startsWith('player.') || pathname === '/player' || pathname.startsWith('/player/');
+const isAdminEntry = !isPlayerEntry;
 let pollTimer;
 let state = { game: null, player: null, card: null };
 
 const esc = value => String(value).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[c]));
-const api = async (url, options = {}) => { const headers = new Headers(options.headers || {}); const token = localStorage.getItem('bingo-organizer-access-token'); if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`); const response = await fetch(url, { ...options, headers }); const raw = await response.text(); let data = {}; try { data = raw ? JSON.parse(raw) : {}; } catch { if (!response.ok) throw new Error(raw || `Error HTTP ${response.status}`); throw new Error('Resposta invàlida del servidor'); } if (!response.ok) throw new Error(data.error || raw || 'Hi ha hagut un error'); return data; };
-async function restoreOAuthSession() { const fragment = new URLSearchParams(location.hash.replace(/^#/, '')); const token = fragment.get('access_token'); if (!token) return; localStorage.setItem('bingo-organizer-access-token', token); history.replaceState({}, document.title, `${location.pathname}${location.search}`); }
+const api = async (url, options = {}) => { const headers = new Headers(options.headers || {}); const token = isAdminEntry ? localStorage.getItem('bingo-organizer-access-token') : null; if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`); const response = await fetch(url, { ...options, headers }); const raw = await response.text(); let data = {}; try { data = raw ? JSON.parse(raw) : {}; } catch { if (!response.ok) throw new Error(raw || `Error HTTP ${response.status}`); throw new Error('Resposta invàlida del servidor'); } if (!response.ok) throw new Error(data.error || raw || 'Hi ha hagut un error'); return data; };
+
+function setupPwa() {
+  const player = isPlayerEntry;
+  document.title = player ? 'Bingo Musical Player' : 'Bingo Musical Admin';
+  document.body.dataset.entry = player ? 'player' : 'admin';
+  let manifest = document.querySelector('link[rel="manifest"]');
+  if (!manifest) { manifest = document.createElement('link'); manifest.rel = 'manifest'; document.head.appendChild(manifest); }
+  manifest.href = player ? '/player.webmanifest' : '/admin.webmanifest';
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(player ? '/player-sw.js' : '/admin-sw.js').catch(() => {});
+}
+async function restoreOAuthSession() { const fragment = new URLSearchParams(location.hash.replace(/^#/, '')); const token = fragment.get('access_token'); if (!token || !isAdminEntry) return; localStorage.setItem('bingo-organizer-access-token', token); history.replaceState({}, document.title, `${location.pathname}${location.search}`); }
 async function signInWithGoogle() { const config = await api('/api/auth/config'); if (!config.configured || !window.supabase?.createClient) throw new Error('Google Auth no està configurat'); const client = window.supabase.createClient(config.url, config.publishableKey, { auth: { flowType: 'implicit', persistSession: false } }); const result = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/` } }); if (result.error) throw result.error; }
 async function connectSpotify(returnTo = '/') { const result = await api('/api/spotify/login', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ returnTo }) }); location.href = result.url; }
 
@@ -47,13 +61,11 @@ async function home() {
   const refreshState = async () => { try { [spotify, auth] = await Promise.all([api('/api/spotify/status'), api('/api/auth/me')]); } catch {} renderTopbar(); bindSpotifyTop(); };
   const createLobby = async () => {
     if (!playlists.length) return alert('No hi ha cap playlist disponible per crear la partida.');
-    const tvWindow = window.open('about:blank', 'bingo-tv-screen', 'popup=yes,width=1440,height=900,left=40,top=40');
     try {
       const selected = playlists[0];
       const game = await api('/api/games', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playlistId:selected.id, playlistName:selected.name, playlistDescription:selected.description, spotifyUrl:selected.spotifyUrl, songCount:selected.songCount, players:[], cardFields:['number','title','artist']})});
-      if (tvWindow) tvWindow.location.href = `/?screen=${encodeURIComponent(game.id)}`;
       location.href = `/?setup=${encodeURIComponent(game.id)}`;
-    } catch (error) { if (tvWindow) tvWindow.close(); alert(error.message); }
+    } catch (error) { alert(error.message); }
   };
   document.querySelector('#home-action').addEventListener('click', () => { if (!auth.authenticated) { sessionStorage.setItem('pending-login-flow', '1'); return setStep('login'); } if (!spotify.authenticated) return setStep('spotify'); createLobby(); });
   const bindSpotifyTop = () => document.querySelector('#spotify-top')?.addEventListener('click', () => { if (!auth.authenticated) { sessionStorage.setItem('pending-login-flow', '1'); return setStep('login'); } if (!spotify.authenticated) return setStep('spotify'); try { connectSpotify('/'); } catch (error) { alert(error.message); } });
@@ -128,15 +140,33 @@ async function screenView(id) {
   pollTimer = setInterval(async () => { try { render(await api(`/api/games/${id}?view=screen`)); } catch {} }, 1200);
 }
 
-async function mobileView(id) {
-  const game = await api(`/api/games/${id}?view=player`); state.game = game;
-  const savedPlayer = sessionStorage.getItem(`bingo-player-${id}`);
-  if (savedPlayer && game.players.some(p => p.id === savedPlayer)) {
-    try { const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:savedPlayer, joinToken:sessionStorage.getItem(`bingo-token-${id}`)})}); sessionStorage.setItem(`bingo-token-${id}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game; if (joined.card) renderCard(id); else renderWaiting(id); return; } catch { sessionStorage.removeItem(`bingo-player-${id}`); sessionStorage.removeItem(`bingo-token-${id}`); }
+async function mobileView(id = '', playerName = '') {
+  const savedPlayer = id && sessionStorage.getItem(`bingo-player-${id}`);
+  if (id && savedPlayer) {
+    try {
+      const game = await api(`/api/games/${id}?view=player`);
+      if (game.players.some(p => p.id === savedPlayer)) {
+        const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:savedPlayer, joinToken:sessionStorage.getItem(`bingo-token-${id}`)})});
+        sessionStorage.setItem(`bingo-token-${id}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game;
+        if (joined.card) renderCard(id); else renderWaiting(id);
+        return;
+      }
+    } catch { sessionStorage.removeItem(`bingo-player-${id}`); sessionStorage.removeItem(`bingo-token-${id}`); }
   }
-  app.innerHTML = `<main class="mobile-page mobile-join-page">${brand()}<div class="eyebrow" style="margin-top:38px">Partida ${esc(id)}</div><h1 class="mobile-title">Com et<br><span>diem?</span></h1><p style="color:var(--muted);line-height:1.5">Escriu el teu nom. Apareixerà immediatament a la pantalla de la partida.</p><form id="join-form" class="join-form"><label for="player-name">Nom del jugador</label><input id="player-name" name="name" maxlength="32" autocomplete="name" placeholder="Ex. Laia" required autofocus /><button class="button primary" type="submit">Entrar a la sala</button></form><div id="mobile-error"></div></main>`;
-  document.querySelector('#join-form').addEventListener('submit', async event => { event.preventDefault(); const form = event.currentTarget; const button = form.querySelector('button'); button.disabled = true; try { const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:form.name.value})}); sessionStorage.setItem(`bingo-player-${id}`, joined.player.id); sessionStorage.setItem(`bingo-token-${id}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game; if (joined.card) renderCard(id); else renderWaiting(id); } catch (error) { button.disabled = false; document.querySelector('#mobile-error').innerHTML = `<div class="notice">${esc(error.message)}</div>`; } });
+  app.innerHTML = `<main class="mobile-page mobile-join-page">${brand()}<div class="eyebrow" style="margin-top:38px">Bingo Musical Player</div><h1 class="mobile-title">Entra a la<br><span>sala.</span></h1><p style="color:var(--muted);line-height:1.5">Escriu el teu nom i el codi que t’ha donat l’organitzador.</p><form id="join-form" class="join-form"><label for="room-code">Codi de sala</label><input id="room-code" name="room" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="Ex. A1B2C3" value="${esc(id)}" required /><label for="player-name">Nom del jugador</label><input id="player-name" name="name" maxlength="32" autocomplete="name" placeholder="Ex. Laia" value="${esc(playerName)}" required autofocus /><button class="button primary" type="submit">Entrar a la sala</button></form><div id="mobile-error"></div></main>`;
+  document.querySelector('#join-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget; const button = form.querySelector('button'); const roomCode = form.room.value.trim().toUpperCase(); const name = form.name.value.trim();
+    button.disabled = true; document.querySelector('#mobile-error').innerHTML = '';
+    try {
+      const joined = await api(`/api/games/${encodeURIComponent(roomCode)}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})});
+      sessionStorage.setItem(`bingo-player-${roomCode}`, joined.player.id); sessionStorage.setItem(`bingo-token-${roomCode}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game;
+      if (joined.card) renderCard(roomCode); else renderWaiting(roomCode);
+    } catch (error) { button.disabled = false; document.querySelector('#mobile-error').innerHTML = `<div class="notice">${esc(error.message)}</div>`; }
+  });
 }
+
+async function playerHome() { await mobileView(room || '', ''); }
 
 function renderWaiting(id) {
   app.innerHTML = `<main class="mobile-page mobile-waiting"><div class="brand"><span class="brand-mark">♫</span><span>Bingo <em>Musical</em></span></div><div class="waiting-mark">✓</div><div class="eyebrow">Sala ${esc(id)}</div><h1 class="mobile-title">Ja hi ets,<br><span>${esc(state.player.name)}.</span></h1><p class="waiting-copy">La teva entrada està confirmada. Espera que l’organitzador faci sonar la primera cançó.</p><div class="waiting-loader"><i></i><i></i><i></i></div></main>`;
@@ -169,4 +199,4 @@ function renderCard(id) {
   pollTimer = setInterval(async () => { try { state.game = await api(`/api/games/${id}?view=player`); await api(`/api/games/${id}/heartbeat`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); } catch {} }, 1500);
 }
 
-(async function start() { try { if (pollTimer) clearInterval(pollTimer); await restoreOAuthSession(); if (room) await mobileView(room); else if (params.get('screen')) await screenView(params.get('screen')); else if (params.get('admin') || params.get('host')) await hostView(params.get('admin') || params.get('host')); else if (params.get('setup')) await setupView(params.get('setup')); else await home(); } catch (error) { app.innerHTML = `<main><div class="panel"><h2>No s’ha pogut obrir la partida</h2><p class="sub">${esc(error.message)}</p><a class="button primary" href="/" style="display:inline-block;text-decoration:none">Tornar a l’inici</a></div></main>`; } })();
+(async function start() { try { if (pollTimer) clearInterval(pollTimer); setupPwa(); await restoreOAuthSession(); if (isPlayerEntry) { if (room) await mobileView(room); else await playerHome(); } else if (params.get('screen')) await screenView(params.get('screen')); else if (params.get('admin') || params.get('host')) await hostView(params.get('admin') || params.get('host')); else if (params.get('setup')) await setupView(params.get('setup')); else await home(); } catch (error) { app.innerHTML = `<main><div class="panel"><h2>No s’ha pogut obrir la partida</h2><p class="sub">${esc(error.message)}</p><a class="button primary" href="/" style="display:inline-block;text-decoration:none">Tornar a l’inici</a></div></main>`; } })();

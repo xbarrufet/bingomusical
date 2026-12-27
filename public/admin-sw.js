@@ -1,0 +1,18 @@
+const ADMIN_CACHE = 'bingo-admin-shell-v1';
+const ADMIN_ASSETS = ['/index.html', '/app.js', '/styles.css', '/admin.webmanifest', '/imgs/bingo_logo.png', '/imgs/bingo_logo_icon.png'];
+
+self.addEventListener('install', event => event.waitUntil(caches.open(ADMIN_CACHE).then(cache => cache.addAll(ADMIN_ASSETS)).then(() => self.skipWaiting())));
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.pathname.startsWith('/api/')) return;
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request).catch(() => caches.match('/index.html')));
+    return;
+  }
+  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
+    if (response.ok && url.origin === location.origin) caches.open(ADMIN_CACHE).then(cache => cache.put(request, response.clone()));
+    return response;
+  })));
+});

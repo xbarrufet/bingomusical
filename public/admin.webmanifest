@@ -1,0 +1,13 @@
+{
+  "name": "Bingo Musical Admin",
+  "short_name": "Bingo Admin",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#08090b",
+  "theme_color": "#08090b",
+  "icons": [
+    { "src": "/imgs/bingo_logo_icon.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/imgs/bingo_logo_icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

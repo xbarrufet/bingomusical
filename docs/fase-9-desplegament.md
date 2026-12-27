@@ -25,6 +25,13 @@ Preview:    https://<preview-domain>/api/spotify/callback
 Production: https://<production-domain>/api/spotify/callback
 ```
 
+Per a la versió PWA no cal comprar cap domini: el mateix domini gratuït de
+Vercel pot servir `https://<projecte>.vercel.app/admin` i
+`https://<projecte>.vercel.app/player`. La redirect URI d’Spotify és
+`https://<projecte>.vercel.app/api/spotify/callback`. Les dues rutes comparteixen
+les rutes `/api/*`, però Admin i Player tenen manifests i service workers
+independents.
+
 ## Validació local
 
 ```bash

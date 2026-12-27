@@ -45,9 +45,16 @@ server/
 
 Els mòduls plans antics es mantenen com a compatibilitat durant aquesta fase i es retiraran quan acabem de moure tota la implementació dels serveis.
 
-Obre `http://localhost:3000` a la pantalla de l’organitzador.
+En producció hi ha dues entrades separades dins del domini gratuït de Vercel:
 
-Per jugar des de mòbils de la mateixa xarxa Wi‑Fi, obre l’aplicació amb la IP local de l’ordinador, per exemple `http://192.168.1.25:3000`. El QR de la sala farà servir automàticament aquesta adreça.
+- `https://<projecte>.vercel.app/admin` per a l’organitzador, des de PC o mòbil.
+- `https://<projecte>.vercel.app/player` per als jugadors, des del mòbil.
+
+En local, la portada manté el flux d’organitzador a `http://localhost:3000`.
+El Player es pot provar amb `http://localhost:3000/player`.
+
+Per jugar, obre la URL de Player, escriu el nom i introdueix el codi de sala
+que mostra Admin. El flux mòbil no necessita QR ni pantalla TV.
 
 ## Configuració de Spotify
 
@@ -68,8 +75,8 @@ columnes a partir del nombre de cançons disponible.
 
 - Crear una partida seleccionant una playlist de `public/playlists` i indicant els noms dels jugadors.
 - Carregar una playlist directament des de la seva URL de Spotify; les playlists locals continuen disponibles.
-- Generar un codi de sala i un QR d’accés.
-- Seleccionar el jugador des del mòbil.
+- Generar i mostrar un codi de sala.
+- Registrar el jugador des de la URL Player amb el seu nom i el codi de sala.
 - Mostrar les playlists disponibles en una taula amb nom, descripció i nombre de temes.
 - Generar un cartró aleatori 5×5 amb casella lliure central a partir de la playlist seleccionada.
 - Extreure cançons des de la pantalla de control.
