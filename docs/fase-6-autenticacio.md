@@ -27,3 +27,19 @@ clau secreta continua només al backend.
 Per provar el flux de producció cal crear un usuari a Supabase Auth i iniciar
 sessió des de la pantalla inicial. Els tests locals utilitzen un bypass limitat
 a `NODE_ENV=test`; no s’activa en producció.
+
+## Google
+
+Per activar el botó `Continuar amb Google`:
+
+1. Crea un OAuth Client ID de tipus Web a Google Cloud.
+2. Afegeix com a Authorized redirect URI la callback d’Auth de Supabase:
+   `https://<project-ref>.supabase.co/auth/v1/callback`.
+3. A Supabase, obre `Authentication → Providers → Google`, activa el provider i
+   enganxa el Client ID i el Client Secret de Google.
+4. A `Authentication → URL Configuration`, posa com a Site URL
+   `https://bingomusical-pi.vercel.app` i afegeix també
+   `https://bingomusical-pi.vercel.app/` a Redirect URLs.
+
+Supabase gestiona la redirecció de Google i torna a l’aplicació amb la sessió
+al fragment de la URL; el frontend la desa per enviar el JWT a l’API.
