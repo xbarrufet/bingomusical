@@ -1,0 +1,76 @@
+// Reintents en trobar dispositiu i en reproduir, amb Supabase i Spotify simulats.
+const assert = require('assert');
+
+process.env.SPOTIFY_TOKEN_ENCRYPTION_KEY = 'clau-de-xifratge-de-prova';
+process.env.SPOTIFY_STATE_SECRET = 'clau-del-state-de-prova';
+process.env.SPOTIFY_DEVICE_RETRY_MS = '0';
+
+const { encrypt } = require('../server/spotify-secrets');
+const rows = {
+  spotify_credentials: [{ organizer_id: 'org', client_id: 'app', client_secret_encrypted: encrypt('secret') }],
+  spotify_connections: [{ organizer_id: 'org', refresh_token_encrypted: encrypt('refresh') }]
+};
+const fakeSupabase = { from(name) { return { select() { return { eq(column, value) { return { async maybeSingle() { return { data: rows[name].find(row => row[column] === value) || null, error: null }; } }; } }; }, update() { return { async eq() { return { error: null }; } }; } }; } };
+const supabaseModule = require('../server/db/supabase');
+supabaseModule.supabase = fakeSupabase; supabaseModule.supabaseConfigured = true;
+const spotify = require('../server/spotify');
+
+let script; let calls;
+const device = { id: 'dev-1', is_active: false, is_restricted: false };
+global.fetch = async (url, options = {}) => {
+  const target = new URL(String(url)); const method = options.method || 'GET';
+  const json = (status, data) => ({ ok: status < 400, status, text: async () => JSON.stringify(data), json: async () => data });
+  if (target.hostname === 'accounts.spotify.com') return json(200, { access_token: 'at', expires_in: 3600 });
+  calls.push(`${method} ${target.pathname}`);
+  if (target.pathname === '/v1/me/player/devices') return json(200, { devices: script.devices() });
+  if (target.pathname === '/v1/me/player/play') return script.play();
+  if (target.pathname === '/v1/me/player' && method === 'PUT') { calls.transferBody = JSON.parse(options.body); return json(204, {}); }
+  throw new Error(`Petició inesperada: ${method} ${target.pathname}`);
+};
+const noContent = { ok: true, status: 204, text: async () => '', json: async () => ({}) };
+const fail = status => ({ ok: false, status, text: async () => '{}', json: async () => ({ error: { message: `error ${status}` } }) });
+const count = what => calls.filter(call => call === what).length;
+const song = { title: 'Cançó', artist: 'Artista', uri: 'spotify:track:1', number: 1 };
+const play = () => spotify.playSpotifySong({ playlist: {} }, song, 'org');
+function setup(overrides) { calls = []; script = { devices: () => [device], play: () => noContent, ...overrides }; }
+
+(async () => {
+  // Llista buida les dues primeres vegades: el dispositiu apareix al tercer intent
+  let n = 0; setup({ devices: () => (++n < 3 ? [] : [device]) });
+  assert.strictEqual((await play()).uri, 'spotify:track:1');
+  assert.strictEqual(count('GET /v1/me/player/devices'), 3); assert.strictEqual(count('PUT /v1/me/player/play'), 1);
+
+  // Mai apareix cap dispositiu: falla amb el missatge clar, després de 3 intents
+  setup({ devices: () => [] });
+  await assert.rejects(play, /Obre Spotify en un mòbil/);
+  assert.strictEqual(count('GET /v1/me/player/devices'), 3); assert.strictEqual(count('PUT /v1/me/player/play'), 0);
+
+  // Dispositiu llistat però adormit: play 404 -> transfereix la reproducció -> segon play correcte
+  let plays = 0; setup({ play: () => (++plays === 1 ? fail(404) : noContent) });
+  assert.strictEqual((await play()).uri, 'spotify:track:1');
+  assert.strictEqual(count('PUT /v1/me/player/play'), 2); assert.strictEqual(count('PUT /v1/me/player'), 1);
+  assert.deepStrictEqual(calls.transferBody, { device_ids: ['dev-1'], play: false });
+  assert.ok(calls.indexOf('PUT /v1/me/player') < calls.lastIndexOf('PUT /v1/me/player/play'), 'la transferència va abans del segon play');
+
+  // 404 persistent: un sol reintent, després falla
+  setup({ play: () => fail(404) });
+  await assert.rejects(play, /No hi ha cap dispositiu Spotify actiu/);
+  assert.strictEqual(count('PUT /v1/me/player/play'), 2); assert.strictEqual(count('PUT /v1/me/player'), 1);
+
+  // 403 (usuari no autoritzat): no es reintenta ni es transfereix
+  setup({ play: () => fail(403) });
+  await assert.rejects(play, /Spotify ha rebutjat la reproducció/);
+  assert.strictEqual(count('PUT /v1/me/player/play'), 1); assert.strictEqual(count('PUT /v1/me/player'), 0);
+
+  // Pausa sense dispositiu: un sol intent (finalitzar no s'ha de retardar)
+  setup({ devices: () => [] });
+  await assert.rejects(() => spotify.pauseSpotify('org'), /dispositiu actiu/);
+  assert.strictEqual(count('GET /v1/me/player/devices'), 1);
+
+  // Represa sense dispositiu al primer intent: reintenta
+  n = 0; setup({ devices: () => (++n < 2 ? [] : [device]) });
+  await spotify.resumeSpotify('org');
+  assert.strictEqual(count('GET /v1/me/player/devices'), 2); assert.strictEqual(count('PUT /v1/me/player/play'), 1);
+
+  console.log('Spotify playback test OK · reintents de dispositiu i transferència en 404');
+})().catch(error => { console.error(`Spotify playback test ERROR: ${error.stack}`); process.exitCode = 1; });

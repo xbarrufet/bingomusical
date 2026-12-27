@@ -1,0 +1,134 @@
+# Bingo Musical — Document funcional
+
+Què és l'aplicació, qui l'utilitza i com es comporta, sense entrar en la implementació
+(per a això, vegeu [tecnic.md](tecnic.md)). Per instal·lar-la i executar-la, vegeu el [README](../README.md).
+
+## 1. Visió general
+
+Bingo Musical és un bingo per a festes en què **les caselles del cartró són cançons**.
+Una persona organitza la partida, la música sona des del seu Spotify i cada jugador
+marca el seu cartró al mòbil a mesura que van sonant les cançons.
+
+Pensat per a ús familiar i d'amics: sales petites (fins a **40 jugadors**), sense instal·lar
+res (funciona des del navegador) i amb cost inicial zero.
+
+## 2. Rols i pantalles
+
+| Rol | Entrada | Què fa |
+|---|---|---|
+| **Organitzador (PC)** | `/admin` | Crea i controla la partida. En crear-la s'obre la **pantalla TV** en una finestra pròpia, per projectar. |
+| **Organitzador (mòbil)** | `/admin/mobile` | Crea i controla la partida només amb el mòbil. No té pantalla TV ni QR: mostra el codi de sala en gran. Instal·lable com a app (PWA). |
+| **Pantalla TV** | `/?screen=<codi>` | Pantalla pública per projectar: codi de sala, QR per entrar, cançó que sona i, si s'activa, la lletra. |
+| **Jugador** | `/player` | Entra amb el nom i el codi de sala o escaneja el QR de la pantalla TV, rep un cartró i el marca. Instal·lable com a app (PWA). |
+
+Cada rol només veu el que li correspon:
+
+| Informació | Organitzador | Pantalla TV | Jugador |
+|---|---|---|---|
+| Cançons extretes, amb títol i artista | Totes | Només les **revelades** | Només el **número** |
+| Llista de jugadors i qui és connectat | Sí | Sí | No |
+| Cartró propi | — | — | Sí |
+| Controls (extreure, pausar, revelar, finalitzar) | Sí | No | No |
+
+## 3. Comptes i accés
+
+- L'organitzador **ha d'iniciar sessió**: amb **Google** o amb **correu i contrasenya**. Els comptes nous amb correu poden requerir confirmar l'adreça.
+- Els jugadors **no tenen compte**: només escriuen un nom.
+- Cada partida pertany a l'organitzador que la crea; un altre organitzador no la pot controlar.
+- Es pot tancar la sessió des del botó «Tanca sessió» de la barra superior.
+
+## 4. Spotify
+
+La música sona a **Spotify de l'organitzador**, no a l'aplicació.
+
+- Cada organitzador té la seva **pròpia aplicació de Spotify Developer** i en introdueix el *Client ID* i el *Client Secret* al pas «Spotify» de la pantalla principal. Es guarden xifrats i no es tornen a mostrar.
+- Després connecta el seu compte de Spotify (permisos de lectura de playlists i de control de reproducció).
+- Cal **Spotify Premium** i tenir **Spotify obert en algun dispositiu** (mòbil, PC o altaveu): és allà on sona la cançó.
+- Si l'organitzador canvia el Client ID o esborra les credencials, la connexió es desfà i cal tornar a connectar.
+- Si l'app de Spotify és en mode desenvolupament, només hi poden entrar els usuaris autoritzats al Dashboard de Spotify.
+
+## 5. Preparar una partida
+
+**Nova Partida** obre un assistent de tres passos:
+
+1. **Joc i configuració.**
+   - Joc: **Bingo** (disponible) o **Hitster** (marcat «Aviat»).
+   - Cartró: **files** (1–6), **columnes** (3–15) i **cançons per fila** (entre 1 i el nombre de columnes). Per defecte 3 files, 9 columnes i 5 cançons per fila (15 cançons per cartró).
+   - Lletres a la TV: activades o no (vegeu l'apartat 8).
+2. **Llista de Spotify.** L'organitzador tria una de les seves playlists, o en carrega una per URL. Les playlists massa curtes per a la graella triada, o fora dels límits (**25 a 90 cançons** per defecte), apareixen desactivades amb el motiu.
+3. **Inici del joc.** Es crea la sala, es mostra el **codi** (6 caràcters) i els jugadors connectats, i es pot iniciar. La configuració ja no es pot canviar un cop creada la sala; sí es pot canviar la playlist mentre la partida no ha començat.
+
+El botó d'inici **només s'activa quan hi ha almenys un jugador connectat**, i mostra quants n'hi ha.
+
+## 6. Entrar com a jugador
+
+Tres maneres equivalents, que porten al mateix formulari amb el codi omplert:
+
+1. Escriure el codi de sala a `/player` o 
+2. Escanejar el **QR** de la pantalla TV amb la càmera del mòbil.
+3. Prémer **«Escaneja QR»** dins de l'app de jugador i apuntar a la TV (només amb HTTPS).
+
+Normes d'entrada:
+
+- Cal triar un **nom** diferent dels altres jugadors de la sala (no distingeix majúscules).
+- Es pot **entrar amb la partida ja començada**: un nom nou rep un cartró i hi apareixen ja marcades les cançons que han sonat.
+- Si un jugador **torna a entrar amb el mateix nom**, recupera el seu cartró i les seves marques. El dispositiu anterior perd l'accés.
+- Si la sala té 40 jugadors, no s'hi pot entrar. Si la partida està finalitzada, es mostra «Partida finalitzada».
+- Un jugador es considera **connectat** mentre el seu mòbil ha donat senyal fa menys de 30 segons.
+
+## 7. El cartró
+
+- És una graella de files × columnes. Les cançons de la playlist es **numeren de l'1 a N** en l'ordre de la playlist i es reparteixen en **rangs consecutius per columna**, com al bingo de 90 boles: cada columna només conté cançons del seu rang, ordenades de dalt a baix.
+- Cada fila té el nombre fixat de cançons; la resta de caselles són buides. El patró de caselles ocupades és aleatori, però sempre vàlid (cada columna activa té almenys una cançó).
+- Cada casella mostra, segons la configuració, el **número**, el **títol** i l'**artista**.
+- El jugador **marca i desmarca les caselles manualment** tocant-les.
+- Cada jugador rep un cartró diferent, amb cançons aleatòries de la playlist.
+
+## 8. Durant la partida
+
+L'organitzador té a la pantalla de control:
+
+| Acció | Efecte |
+|---|---|
+| **Extreure cançó** | Tria a l'atzar una cançó que encara no ha sortit i la fa sonar a Spotify. Surt com a **no revelada**. |
+| **Revelar** | Mostra a la TV el títol, l'artista, l'any i la portada de l'última cançó. |
+| **Pausar / Represa** | Atura o continua la música. |
+| **Finalitzar partida** | Demana confirmació, atura la música i tanca la partida. |
+
+Mentre una cançó no es revela, els jugadors i la TV només en veuen el **número**: cal reconèixer-la d'oïda.
+
+**Lletres a la TV** (opcionals): si s'activen, la TV mostra la lletra de la cançó amb el vers actiu il·luminat. Hi ha dos modes: **després de revelar** (per defecte) o **sempre**. Les lletres vénen d'un servei públic (LRCLIB) i no n'hi ha per a totes les cançons. L'organitzador pot avançar o endarrerir la lletra en ±0,5 s si va desfasada. Es poden precarregar abans de començar.
+
+**Guanyadors:** l'aplicació **no detecta ni valida** cap línia ni bingo. Els jugadors marquen el seu cartró i és l'organitzador qui decideix qui guanya, com en un bingo tradicional.
+
+## 9. Estats d'una partida
+
+```text
+   lobby ──(inici)──> playing ──(finalitzar o tancar)──> finished
+```
+
+- **lobby**: sala oberta, els jugadors van entrant. Encara no hi ha cartrons de joc.
+- **playing**: partida en marxa. Es poden extreure cançons i els jugadors marquen.
+- **finished**: partida tancada. Ningú hi pot entrar ni marcar; jugadors i TV mostren «Partida finalitzada».
+
+## 10. Recuperar una partida
+
+Les partides **en joc** de l'organitzador apareixen a la pantalla d'inici, a «Partides obertes», amb el codi, la data, el nombre de jugadors i de cançons reproduïdes. Des d'allà es pot **recuperar** (per exemple, després de tancar la finestra o canviar de dispositiu) o **tancar**. Si una partida es tanca des d'un altre lloc, la pantalla de control ho detecta i torna a l'inici.
+
+## 11. Dispositius i instal·lació
+
+- **PC:** només cal el navegador. L'administració de PC **no** és instal·lable.
+- **Mòbil:** l'**app de Jugador** i l'**app d'Administració mòbil** es poden instal·lar a la pantalla d'inici (PWA), cadascuna per separat. Requereix que l'aplicació estigui servida per HTTPS.
+- La càmera per escanejar el QR només funciona amb HTTPS (o `localhost`).
+
+## 12. Límits i abast
+
+| Aspecte | Valor |
+|---|---|
+| Jugadors per sala | 40 |
+| Cançons per playlist | 25–90 (configurable pel servidor) |
+| Codi de sala | 6 caràcters |
+| Jugador connectat | senyal fa menys de 30 s |
+| Files / columnes del cartró | 1–6 / 3–15 |
+
+**Fora d'abast actual:** detecció automàtica de guanyadors, el joc **Hitster** (anunciat com a «Aviat»), temps real per *websockets* (les pantalles es refresquen consultant el servidor cada pocs segons) i música diferent de Spotify.

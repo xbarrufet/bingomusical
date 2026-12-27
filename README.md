@@ -1,139 +1,236 @@
 # Bingo Musical
 
-MVP d’un bingo musical amb pantalla d’organitzador i cartrons interactius per mòbil.
+Un bingo musical per a festes: una persona organitza, la música sona des de Spotify
+i tothom juga amb el seu mòbil.
 
-## Arrencar-lo
+**Una festa. Una playlist. Un guanyador.**
 
-Cal tenir Node.js 18 o superior instal·lat:
+## Què fa
+
+L'aplicació té tres rols, tots dins del mateix domini:
+
+| Rol | Pantalla | Què fa |
+|---|---|---|
+| **Organitzador** | `/admin` (PC) o `/admin/mobile` (mòbil) | Inicia sessió, connecta el seu Spotify, crea la partida i va extraient cançons. |
+| **Pantalla TV** | `/?screen=<codi>` | Es projecta a la sala: codi de sala, QR per entrar, cançó que sona i, opcionalment, la lletra. |
+| **Jugadors** | `/player` | Entren amb nom i codi de sala, reben un cartró i el marquen a mesura que sonen les cançons. |
+
+### Com es juga
+
+1. L'organitzador inicia sessió (Google o correu i contrasenya) i connecta el seu compte de Spotify.
+2. Prem **Nova Partida** i tria el joc, la mida del cartró i una playlist de Spotify.
+3. Es crea una sala amb un **codi**. Els jugadors hi entren escrivint el codi, escanejant el QR de la pantalla TV, o prement «Escaneja QR» dins de l'app de jugador.
+4. Cada jugador rep un cartró aleatori fet amb cançons de la playlist.
+5. L'organitzador extreu cançons: sona la música al seu dispositiu de Spotify i els jugadors marquen el cartró.
+6. Qui completa el cartró ho canta i l'organitzador decideix qui guanya: l'aplicació no valida guanyadors.
+
+Es pot entrar a una partida ja començada: un nom nou rep un cartró i un nom que ja hi era recupera el seu.
+
+## Requisits
+
+- **Node.js 18 o superior** (`node -v`).
+- Un projecte de **Supabase** (gratuït). Fa servir l'autenticació i la base de dades; sense ell no es pot iniciar sessió com a organitzador.
+- Un compte de **Spotify Premium** per a cada organitzador, amb una aplicació creada a [Spotify for Developers](https://developer.spotify.com/dashboard) (la crea cada organitzador, vegeu més avall).
+- Per al mòbil i les PWA: un lloc amb **HTTPS**. El pla escollit és [Vercel](https://vercel.com) (gratuït).
+
+## 1. Configuració inicial (una sola vegada)
+
+### 1.1 Supabase
+
+1. Crea un projecte a [supabase.com](https://supabase.com).
+2. A **Project Settings → API**, copia la URL del projecte, la clau *publishable* i la clau *secret*.
+3. A **SQL Editor**, executa les migracions de `supabase/migrations/` **per ordre de nom de fitxer**:
+
+   ```text
+   202612270001_initial.sql
+   202612270002_phase4_data_model.sql
+   202612270003_phase5_persistent_games.sql
+   202612270003_spotify_credentials.sql
+   202612270004_phase8_presence.sql
+   202612270005_game_type_config.sql
+   202612270006_song_lyrics.sql
+   ```
+
+4. A **Authentication → Providers**, activa **Email**. Si **Confirm email** està activat, «Sign up» crea el compte però cal confirmar el correu abans d'iniciar sessió.
+5. *(Opcional)* **Google**: a Google Cloud crea un OAuth Client ID de tipus *Web* i afegeix com a *Authorized redirect URI* `https://<project-ref>.supabase.co/auth/v1/callback`. Després, a Supabase, a **Authentication → Providers → Google**, activa'l i enganxa-hi el Client ID i el Client Secret de Google.
+6. A **Authentication → URL Configuration**, posa el *Site URL* de producció i afegeix com a Redirect URLs les adreces des d'on s'entrarà: `http://localhost:3000/`, i quan despleguis, `https://<projecte>.vercel.app/` i `https://<projecte>.vercel.app/admin/mobile`.
+
+### 1.2 Fitxer `config.env`
+
+Copia `config.example copy.env` a `config.env` (o a `.env`) a l'arrel del projecte i omple'l:
 
 ```bash
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+SUPABASE_SECRET_KEY=sb_secret_...          # només backend, mai al navegador
+
+# Claus pròpies, obligatòries. Genera cada una amb:  openssl rand -base64 32
+SPOTIFY_TOKEN_ENCRYPTION_KEY=...           # ESTABLE: si la perds, cal tornar a introduir les credencials de Spotify
+SPOTIFY_STATE_SECRET=...                   # es pot canviar sense perdre dades
+
+SPOTIFY_REDIRECT_URI=http://127.0.0.1:3000/api/spotify/callback
+```
+
+`config.env` està ignorat per git: no el pugis mai al repositori. Pots comprovar la configuració amb:
+
+```bash
+npm run deploy:check      # valida variables i fitxers, sense mostrar cap secret
+npm run test:supabase     # comprova que les taules existeixen i que la clau pública no llegeix credencials
+```
+
+### 1.3 Spotify (cada organitzador, des de l'aplicació)
+
+Les credencials de Spotify **no van a l'`config.env`**: cada organitzador introdueix les seves a l'aplicació i es guarden xifrades a Supabase.
+
+1. Entra a [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) i prem **Create app**.
+2. Posa-hi un nom qualsevol i, a **Redirect URI**, la mateixa que mostra l'aplicació al pas «Spotify» (en local: `http://127.0.0.1:3000/api/spotify/callback`; a Vercel: `https://<projecte>.vercel.app/api/spotify/callback`). Ha de coincidir exactament.
+3. A l'app de Spotify, copia el **Client ID** i el **Client Secret** (*View client secret*).
+4. A Bingo Musical, inicia sessió i, al pas «Spotify», enganxa-les i prem **Desa les credencials**. Es validen amb Spotify abans de desar-se.
+5. Prem **Connecta Spotify** i accepta els permisos.
+
+Si l'app de Spotify és en mode desenvolupament, només hi poden entrar els usuaris que afegeixis a **User Management** al Dashboard. Detalls tècnics: [docs/tecnic.md](docs/tecnic.md#4-spotify).
+
+## 2. Executar-la des del PC
+
+```bash
+npm install     # només la primera vegada
 npm start
 ```
 
-Per executar la comprovació smoke de l’MVP:
+L'aplicació queda disponible a `http://localhost:3000`:
 
-```bash
-npm run test:smoke
-```
+| URL | Ús |
+|---|---|
+| `http://localhost:3000/admin` (o `/`) | Organitzador des del PC. En crear la partida s'obre la pantalla TV en una finestra pròpia, per projectar-la. |
+| `http://localhost:3000/player` | Jugador (per provar des del mateix PC). |
+| `http://localhost:3000/?screen=<codi>` | Pantalla TV d'una partida. |
 
-La fase 1 de Vercel afegeix la configuració estàtica i una Function de salut. Es pot validar localment amb:
+Per organitzar una partida:
 
-```bash
-npm run test:vercel-health
-```
+1. Obre `http://localhost:3000/admin`, inicia sessió i connecta Spotify (apartat 1.3).
+2. **Obre Spotify en algun dispositiu** (mòbil, PC o altaveu) i deixa'l actiu: la música sona allà, no a l'aplicació.
+3. Prem **Nova Partida**, tria el joc, el cartró i la playlist, i prem **Inici Partida** quan els jugadors hagin entrat.
+4. Arrossega la finestra de la pantalla TV al projector o a la televisió.
 
-El frontend es desplega des de `public/` i les rutes de pantalla fan fallback a `index.html`. La fase 2 reutilitza les mateixes rutes a través de `api/index.js`; la fase 4 consolida el model persistent de Supabase i la fase 5 migrarà l’estat de les rutes fora de memòria.
+## 3. Executar-la des del mòbil
 
-El backend està separat per responsabilitats: `server.js` és només el bootstrap, `server/http.js` serveix l’HTTP i els fitxers estàtics, `server/api.js` conté les rutes, i `server/spotify.js`, `server/game.js` i `server/playlists.js` encapsulen els dominis corresponents.
+Hi ha dues maneres, segons què vulguis fer. **Per instal·lar les PWA i usar tot, cal HTTPS (opció B).**
 
-L’estructura v2 és:
+### Opció A — Mateixa xarxa Wi-Fi (només per provar)
 
-```text
-server/
-  auth/organizer-auth.js
-  db/supabase.js
-  db/repositories.js
-  routes/groups.js
-  routes/games.js
-  routes/playlists.js
-  routes/spotify.js
-  services/group-service.js
-  services/game-service.js
-  services/playlist-service.js
-  services/spotify-service.js
-```
+El servidor escolta a totes les interfícies (`0.0.0.0`). Amb `npm start` al PC, des del mòbil connectat a la mateixa Wi-Fi obre `http://<ip-del-pc>:3000/player` (la IP la dona `GET /api/network`, o `ipconfig`/`ifconfig`).
 
-Els mòduls plans antics es mantenen com a compatibilitat durant aquesta fase i es retiraran quan acabem de moure tota la implementació dels serveis.
+Limitacions de `http://` fora de `localhost`:
 
-Hi ha tres entrades dins del mateix domini (a Vercel, `https://<projecte>.vercel.app`):
+- **No es pot instal·lar** com a PWA (els navegadors ho exigeixen sobre HTTPS).
+- **El botó «Escaneja QR» no funciona**: la càmera només va amb HTTPS. El jugador ha d'escriure el codi o escanejar el QR amb la càmera nativa del mòbil.
+- **No es pot connectar Spotify des del mòbil**: Spotify només accepta redirect URIs `http://` de loopback (`127.0.0.1`), no una IP de la xarxa.
 
-| URL | Per a qui | Comportament |
+Serveix perquè els jugadors entrin a una partida organitzada des del PC.
+
+### Opció B — Vercel (HTTPS, recomanada)
+
+1. Puja el repositori a GitHub i **importa'l a Vercel**.
+2. A **Settings → Environment Variables** (Preview i Production) afegeix:
+
+   ```text
+   SUPABASE_URL
+   SUPABASE_PUBLISHABLE_KEY
+   SUPABASE_SECRET_KEY
+   SPOTIFY_TOKEN_ENCRYPTION_KEY
+   SPOTIFY_STATE_SECRET
+   SPOTIFY_REDIRECT_URI        # https://<projecte>.vercel.app/api/spotify/callback
+   ```
+
+3. Comprova que les migracions de Supabase estan aplicades i fes el deploy.
+4. Verifica `https://<projecte>.vercel.app/api/health`.
+5. Afegeix `https://<projecte>.vercel.app/` i `https://<projecte>.vercel.app/admin/mobile` a les Redirect URLs de Supabase (apartat 1.1) i la Redirect URI de Spotify (apartat 1.3).
+
+Un cop desplegada, les URLs són:
+
+| URL | Per a qui | Instal·lable |
 |---|---|---|
-| `/admin` (i `/`) | Organitzador des de PC | En crear la partida s'obre la pantalla TV (projectable) amb el QR per entrar; el botó «Obrir pantalla» és sempre visible. No és instal·lable com a PWA. |
-| `/admin/mobile` | Organitzador només amb el mòbil | Sense pantalla TV ni QR: es mostra el codi de sala en gran. Instal·lable com a PWA. |
-| `/player` | Jugadors, des del mòbil | Entren amb nom i codi de sala. Instal·lable com a PWA. |
+| `https://<projecte>.vercel.app/admin` | Organitzador des del PC | No |
+| `https://<projecte>.vercel.app/admin/mobile` | Organitzador només amb mòbil | **Sí (PWA Admin)** |
+| `https://<projecte>.vercel.app/player` | Jugadors | **Sí (PWA Player)** |
 
-En local, el mateix: `http://localhost:3000/admin`, `/admin/mobile` i `/player`.
+Des de `/admin/mobile` no hi ha pantalla TV ni QR: es mostra el codi de sala en gran perquè els jugadors l'escriguin. Si un desplegament falla, torna al *deployment* anterior des de Vercel (vegeu [docs/tecnic.md](docs/tecnic.md#12-desplegament-i-rollback)).
 
-Un jugador pot entrar de tres maneres equivalents, que acaben al mateix formulari amb el codi omplert:
+## 4. Les PWA
 
-1. Escrivint el codi de sala a `/player`.
-2. Escanejant el QR amb la càmera del mòbil i obrint l'enllaç (`/player?room=<codi>`).
-3. Prement «Escaneja QR» dins de Player i apuntant a la pantalla TV.
+Una PWA és una pàgina web que s'instal·la a la pantalla d'inici i s'obre a pantalla completa, com una app. Aquí n'hi ha **dues, independents**, dins del mateix domini:
 
-El QR es genera al navegador (`public/vendor/qrcode.js`) i l'escàner usa `public/vendor/jsQR.js`; cap codi de sala surt cap a serveis externs. La càmera només funciona sobre HTTPS o `localhost`: amb `http://192.168.x.x` el botó d'escaneig mostra un avís i cal escriure el codi o fer servir la càmera nativa.
+| | PWA Player | PWA Admin Mòbil |
+|---|---|---|
+| Ruta (`start_url` i `scope`) | `/player` | `/admin/mobile` |
+| Nom | Bingo Musical Player | Bingo Musical Admin Mòbil |
+| Manifest | `public/player.webmanifest` | `public/admin.webmanifest` |
+| Service worker | `public/player-sw.js` | `public/admin-sw.js` |
+| Icones | `public/icons/player-*.png` | `public/icons/admin-*.png` |
 
-Si s'usa Google Auth des de `/admin/mobile`, cal afegir `https://<projecte>.vercel.app/admin/mobile` a les Redirect URLs de Supabase (vegeu `docs/fase-6-autenticacio.md`). La Redirect URI de Spotify no canvia (`/api/spotify/callback`).
+`/admin` (PC) **no** és una PWA.
 
-## Configuració de Spotify
+### Instal·lar-les
 
-Cada organitzador introdueix el seu `Client ID` i `Client Secret` de Spotify for Developers a l’aplicació (pas «Spotify» de la pantalla principal). El secret es guarda xifrat a Supabase i no es torna a mostrar. A `config.env` només calen `SPOTIFY_TOKEN_ENCRYPTION_KEY`, `SPOTIFY_STATE_SECRET` i `SPOTIFY_REDIRECT_URI` (vegeu `docs/fase-7-spotify-per-organitzador.md`).
+Obre la URL **sobre HTTPS** (opció B de l'apartat 3):
 
-Cada organitzador ha de registrar aquesta Redirect URI al dashboard de la seva app de Spotify:
+- **Android (Chrome):** menú ⋮ → **Instal·la l'aplicació** o **Afegeix a la pantalla d'inici**.
+- **iPhone/iPad (Safari):** botó Compartir → **Afegeix a la pantalla d'inici**.
 
-```text
-http://127.0.0.1:3000/api/spotify/callback
+S'instal·la amb la icona i el nom de cada PWA. Per desinstal·lar-la, esborra la icona com qualsevol altra app.
+
+### Com estan construïdes
+
+Cada PWA té tres peces:
+
+1. **Manifest** (`*.webmanifest`): nom, colors (`#08090b`), `display: standalone`, `start_url`, `scope` i icones de 192 px, 512 px i una *maskable* de 512 px.
+2. **Service worker** (`*-sw.js`): guarda en caché l'esquelet de l'app (`index.html`, `app.js`, `styles.css`, imatges, icones) i el serveix si no hi ha xarxa. Mai guarda cap petició a `/api/*`: l'estat de la partida sempre és el del servidor. Per a les pàgines i els fitxers usa **xarxa primer, caché de reserva**.
+3. **Registre**: la funció `setupPwa()` de `public/app.js` decideix segons la ruta. Només a `/player` i `/admin/mobile` afegeix l'enllaç al manifest, la icona d'iOS (`apple-touch-icon`, 180 px) i registra el service worker amb el seu `scope`. A `/admin` treu el manifest i desregistra qualsevol service worker anterior.
+
+A més, `vercel.json` fa que qualsevol ruta que no sigui `/api/*` serveixi `index.html`, de manera que `/player` i `/admin/mobile` funcionen en obrir-les directament.
+
+### Actualitzar una PWA
+
+Com que el service worker va amb xarxa primer, els canvis es veuen en tornar a obrir l'app amb connexió. Si canvies la llista d'arxius en caché o vols forçar una neteja, **incrementa el nom de la caché** a `public/player-sw.js` (`bingo-player-shell-vN`) o `public/admin-sw.js` (`bingo-admin-shell-vN`): en activar-se, esborra les versions antigues.
+
+### Crear-ne una de nova
+
+1. Crea `public/<nom>.webmanifest` copiant un dels existents i canviant `name`, `short_name`, `start_url`, `scope` i les icones.
+2. Afegeix les icones a `public/icons/` (`<nom>-180.png`, `-192.png`, `-512.png` i `-maskable-512.png`).
+3. Crea `public/<nom>-sw.js` a partir d'un dels existents, amb un nom de caché propi.
+4. A `setupPwa()` (`public/app.js`), afegeix la ruta a la condició `installable` i fes que triï el manifest, la icona i el service worker nous, amb el `scope` de la ruta.
+5. Prova-ho sobre HTTPS i comprova a DevTools → **Application → Manifest** que no hi ha avisos.
+
+## 5. Proves
+
+```bash
+npm run test:smoke               # partida completa en memòria
+npm run test:wizard              # configuració del cartró
+npm run test:lyrics              # lletres (LRCLIB simulat)
+npm run test:persistence         # reconstrucció de partides
+npm run test:auth                # rutes protegides sense sessió
+npm run test:finished            # final de partida
+npm run test:late-join           # entrada amb la partida començada
+npm run test:spotify-secrets     # xifratge de secrets de Spotify
+npm run test:spotify-credentials # credencials per organitzador (Supabase i Spotify simulats)
+npm run test:spotify-playback    # reintents de dispositiu de Spotify
+npm run test:vercel-health       # Function de salut
+npm run test:supabase            # esquema de Supabase (necessita config.env)
 ```
 
-## Creació de partida (wizard)
+## Problemes freqüents
 
-"Nova Partida" obre un assistent d'una sola pantalla amb tres passos:
+| Símptoma | Causa probable |
+|---|---|
+| «Falta SPOTIFY_TOKEN_ENCRYPTION_KEY» o «SPOTIFY_STATE_SECRET» | Falta una de les dues claus a `config.env` o a Vercel. |
+| «Torna-les a introduir» en connectar Spotify | Han canviat o s'ha perdut `SPOTIFY_TOKEN_ENCRYPTION_KEY`: cal tornar a enganxar les credencials. |
+| Spotify diu *INVALID_CLIENT: Invalid redirect URI* | La Redirect URI de l'app de Spotify no coincideix exactament amb la que mostra l'aplicació. |
+| Spotify respon 403 en reproduir | L'usuari no és a **User Management** de l'app en mode desenvolupament, o no és Premium. |
+| «Obre Spotify en un dispositiu actiu» | No hi ha cap dispositiu de Spotify obert: obre'l i inicia una cançó. L'aplicació ja reintenta sola uns instants abans de mostrar-ho. |
+| No apareix «Instal·la l'aplicació» | No s'està usant HTTPS, o s'ha obert `/admin` (que no és PWA). |
+| El botó «Escaneja QR» avisa que no pot | La càmera només funciona amb HTTPS o `localhost`. |
 
-1. **Joc i configuració**: Bingo (disponible) o Hitster (marcat com a "Aviat"). Per al Bingo es configura el nombre de **files** (1–6), de **columnes** (3–15) i de **caselles amb cançó per fila** (entre 1 i el nombre de columnes; files × caselles per fila ha de cobrir totes les columnes).
-2. **Llista de Spotify**: les playlists massa curtes per a la graella triada (o fora dels límits de mida) apareixen desactivades amb el motiu.
-3. **Inici del joc**: es crea la sala, es mostra el codi i els jugadors connectats, i es pot iniciar la partida. La configuració ja no es pot canviar un cop creada la sala.
+## Documentació
 
-Els valors per defecte (3 files, 9 columnes, 5 per fila) es poden ajustar amb
-`BINGO_NUM_ROWS`, `BINGO_NUM_COLUMS` i `BINGO_NUMBERS_PER_ROW`. Els rangs de
-números es reparteixen automàticament entre les columnes a partir del nombre de
-cançons disponible. El servidor exposa `GET /api/games/catalog` amb els jocs, els
-valors per defecte i els límits; `POST /api/games` accepta `gameType` i `config`
-(`{ rows, columns, numbersPerRow }`) i els valida. La partida desa ambdós camps
-(migració `202612270005_game_type_config.sql`, a aplicar abans de desplegar).
-
-Prova de la configuració: `npm run test:wizard` (s'executa en memòria, sense tocar Supabase).
-
-## Lletres a la pantalla de TV
-
-La pantalla de TV pot mostrar la lletra de la cançó que sona, amb el vers actiu
-il·luminat. L'API de Spotify no retorna lletres, així que es descarreguen
-d'[LRCLIB](https://lrclib.net) (format LRC, sincronitzat per línia).
-
-- **No cal cap clau**: LRCLIB és públic. `LCRLIB_APPLICATION_KEY` no s'utilitza.
-  `LRCLIB_BASE_URL` només serveix per apuntar a un LRCLIB alternatiu (p. ex. en tests).
-- **Mode per partida** (pas 1 del wizard, camp `lyrics` de `game_config`): la casella
-  "Mostrar lletra" l'activa o el posa a `off`; activada, es tria `after-reveal` (per defecte) o `always`. El servidor decideix què es
-  veu: amb `after-reveal` no serveix la lletra fins que s'ha revelat la cançó.
-- **Precàrrega** al pas 3 amb comptador (`POST /api/games/:id/lyrics/prefetch`,
-  per lots). No bloqueja "Inici Partida"; si falta alguna lletra, es busca en extreure la cançó.
-- **Cache** a la taula `song_lyrics` de Supabase, compartida entre partides, amb cache negatiu.
-- **Sincronització**: el servidor desa l'inici de la cançó i el temps en pausa
-  (`games.playback`) i el corregeix cada ~12 s amb la posició real de Spotify.
-  Si la lletra va avançada o endarrerida, l'admin té els botons ±0,5 s.
-- Migració `202612270006_song_lyrics.sql` (taula `song_lyrics` i columna `games.playback`):
-  **cal aplicar-la abans de desplegar**, o no es podran extreure cançons.
-
-Prova: `npm run test:lyrics` (en memòria, amb un LRCLIB simulat; no toca Supabase ni la xarxa).
-
-## Flux implementat
-
-- Crear una partida seleccionant una playlist de `public/playlists` i indicant els noms dels jugadors.
-- Carregar una playlist directament des de la seva URL de Spotify; les playlists locals continuen disponibles.
-- Generar i mostrar un codi de sala.
-- Registrar el jugador des de la URL Player amb el seu nom i el codi de sala.
-- Entrar un cop la partida ha començat: un nom nou rep un cartró aleatori i un nom existent recupera el seu cartró original, en ambdós casos amb les cançons ja extretes marcades (màxim 40 jugadors).
-- Mostrar les playlists disponibles en una taula amb nom, descripció i nombre de temes.
-- Generar un cartró aleatori 5×5 amb casella lliure central a partir de la playlist seleccionada.
-- Extreure cançons des de la pantalla de control.
-- Actualitzar la cançó actual i la llista de jugadors connectats als dispositius.
-- Marcar manualment les caselles del cartró des del mòbil.
-
-Les playlists carregades des de Spotify es normalitzen amb els números 1..N segons l’ordre de la playlist. El cartró segueix la graella configurada a la partida (per defecte 3×9 amb 15 cançons) i selecciona cançons aleatòries de qualsevol playlist amb prou cançons disponibles (mínim 25 per defecte).
-
-L’estat es manté en memòria del servidor i les vistes consulten els canvis periòdicament. És una base ideal per afegir persistència, autenticació o WebSockets en una següent iteració.
-
-## Desplegament futur
-
-El pla escollit per a la versió de producció familiar és [Vercel + Supabase](docs/pla-transicio-vercel-supabase.md). El document anterior de Firebase es conserva com a alternativa comparada, però no és l’arquitectura activa.
-
-La documentació de la fase actual és [fase 9 — desplegament a Vercel](docs/fase-9-desplegament.md).
+- [docs/funcional.md](docs/funcional.md): què fa l'aplicació, rols, pantalles, regles del joc i límits.
+- [docs/tecnic.md](docs/tecnic.md): arquitectura, model de dades, seguretat, fluxos i API.

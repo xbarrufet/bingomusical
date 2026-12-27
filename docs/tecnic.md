@@ -1,0 +1,300 @@
+# Bingo Musical — Document tècnic
+
+Arquitectura, model de dades, seguretat i fluxos. Per al comportament des de la perspectiva
+de l'usuari, vegeu [funcional.md](funcional.md); per instal·lar-la, el [README](../README.md).
+
+## 1. Arquitectura
+
+```text
+  Navegadors (organitzador PC/mòbil, TV, jugadors)
+        |  HTML/JS/CSS estàtics  +  API JSON (polling)
+        v
+  +------------------------------ Vercel ------------------------------+
+  |  public/  (frontend estàtic, SPA amb fallback a index.html)         |
+  |  api/index.js  --> server/http.js  --> server/api.js  --> rutes     |
+  +----------+---------------------------+------------------------------+
+             |                           |
+             v                           v
+       Supabase                     Spotify Web API / Accounts
+  Postgres + Auth (RLS)             OAuth, playlists, reproducció
+             ^
+             |  LRCLIB (lletres, públic)
+```
+
+| Capa | Tecnologia | Responsabilitat |
+|---|---|---|
+| Frontend | JavaScript pla (`public/app.js`), sense *build* | Totes les pantalles, QR (`vendor/qrcode.js`), escàner (`vendor/jsQR.js`), PWA |
+| API | Node.js 18+, mòduls CommonJS, sense framework | Rutes HTTP, regles del joc, integració amb Spotify i LRCLIB |
+| Dades i identitat | Supabase (Postgres + Auth) | Estat persistent i comptes d'organitzador |
+| Música | Spotify Web API | Playlists i control de la reproducció |
+| Hosting | Vercel (estàtic + una Function Node) | Mateix domini per a frontend i API |
+
+Decisions principals:
+
+- **Un sol codi per a local i producció.** `server.js` arrenca un servidor HTTP a `0.0.0.0:3000` per a `npm start`; a Vercel, `api/index.js` reutilitza el mateix `handleHttpRequest`. `vercel.json` envia `/api/*` a la Function i la resta a `index.html`.
+- **L'estat viu a Supabase, no al procés.** Les Functions de Vercel poden arrencar-se o escalar de manera independent, així que cada petició reconstrueix la partida a partir de les taules. Sense Supabase configurat, el repositori cau a `Map()` en memòria (usat pels tests; no és un mode d'ús, perquè l'organitzador necessita Supabase Auth).
+- **Polling, no temps real.** Les pantalles consulten l'estat periòdicament. Supabase Realtime queda com una optimització futura.
+- **Cap secret al navegador.** La clau secreta de Supabase, les credencials de Spotify i les claus de xifratge només existeixen al backend.
+- **Pla descartat:** hosting a Firebase (comparat i no escollit).
+
+### Estructura del codi
+
+```text
+server.js                       arrencada local
+api/index.js                    entrada de la Function de Vercel
+server/
+  http.js                       HTTP, fitxers estàtics, callback d'OAuth
+  api.js                        enrutament /api/*
+  routes/ auth|groups|games|playlists|spotify
+  services/                     capes de servei (game, group, playlist, spotify)
+  auth/organizer-auth.js        valida el Bearer token amb Supabase Auth
+  db/supabase.js                carrega l'entorn i crea el client (service role)
+  db/repositories.js            lectura/escriptura de partides i grups; hidratació
+  game.js                       cartrons, vistes públiques (publicGame)
+  games-catalog.js              jocs, configuració i límits del cartró
+  playback.js                   rellotge de reproducció per sincronitzar lletres
+  lyrics.js                     lletres de LRCLIB amb cache
+  spotify.js, spotify-secrets.js  Spotify, credencials, xifratge i state
+public/                         app.js, styles.css, manifests i service workers, vendor/
+supabase/migrations/            esquema SQL, append-only
+scripts/                        tests i comprovacions
+```
+
+## 2. Model de dades
+
+```text
+organizers 1──1 spotify_credentials
+organizers 1──1 spotify_connections
+organizers 1──N groups 1──N participants
+groups     1──N games  1──N cards      (un cartró per game + participant)
+games      1──N draws                  (cançons extretes, amb ordre)
+games      1──N marks N──1 participants
+song_lyrics                            (cache compartida entre partides)
+```
+
+`organizers.id` és el `auth.users.id` de Supabase Auth; el backend el crea o actualitza a cada petició autenticada.
+
+| Taula | Contingut |
+|---|---|
+| `organizers` | Perfil de l'organitzador. |
+| `spotify_credentials` | `client_id` en clar i `client_secret_encrypted` (AES-256-GCM). |
+| `spotify_connections` | `refresh_token_encrypted`, `spotify_user_id` i *scopes*. |
+| `groups`, `participants` | Sala i jugadors. `participants` té `join_token_hash` i `last_seen_at` (presència). |
+| `games` | Estat, snapshot de la playlist, camps del cartró, `game_type`, `game_config`, `paused`, `revealed`, `playback`. |
+| `cards`, `draws`, `marks` | Cartrons (JSON de caselles), extraccions amb `playlist_number` únic per partida i marques idempotents. |
+| `song_lyrics` | Lletres LRC per cançó, incloent cache negatiu. |
+
+**Invariants.** L'estat d'una partida és `lobby`, `selecting`, `playing` o `finished`. Un nom és únic dins d'una sala (sense distingir majúscules). Un número de playlist no es pot extreure dues vegades en una partida. Les marques són úniques per partida, jugador i casella. Cançons i cartrons es guarden com a **snapshots JSON**: canviar la playlist original no altera partides existents.
+
+**Seguretat de les files (RLS).** Totes les taules tenen RLS activada. Les d'organitzador tenen polítiques `auth.uid() = organizer_id`; `spotify_credentials` no en té cap, així que només hi accedeix el backend amb la secret key.
+
+**Migracions.** Són *append-only* i s'apliquen per ordre de nom a l'SQL Editor (vegeu el README). No es reverteixen de manera destructiva.
+
+## 3. Autenticació i autorització
+
+- **Organitzador:** Supabase Auth (Google o correu i contrasenya) al navegador. El token d'accés es desa a `localStorage` (`bingo-organizer-access-token`) i s'envia com `Authorization: Bearer`. El backend el valida amb `supabase.auth.getUser(token)` (`authenticateOrganizer`).
+- **Propietat de la partida:** `games.host_id`. Les accions de control comproven que l'usuari sigui l'amfitrió (403 si no).
+- **Jugador:** sense compte. En entrar rep un **`joinToken` aleatori**; al servidor només es desa el seu **hash**. El token acompanya els `heartbeat` i `mark`; un `401` amb `code: participant_auth_required` indica que ha caducat o ha estat substituït (entrada posterior amb el mateix nom).
+- **Rutes públiques:** pantalla TV, entrada de jugadors, `GET /api/games/:id?view=screen|player` i la consulta de grups.
+- **Bypass de proves:** `NODE_ENV=test` + `BINGO_TEST_AUTH_BYPASS=1` salta l'autenticació. No s'activa a producció.
+
+## 4. Spotify
+
+### Credencials i xifratge
+
+Cada organitzador té la seva pròpia app de Spotify. Les dades i la seva protecció:
+
+| Dada | On | Protecció |
+|---|---|---|
+| `client_id` | `spotify_credentials` | en clar (no és secret) |
+| `client_secret` | `spotify_credentials` | AES-256-GCM, clau `SPOTIFY_TOKEN_ENCRYPTION_KEY` |
+| `refresh_token` | `spotify_connections` | AES-256-GCM, mateixa clau |
+| access token | memòria del procés, per `organizer_id` | caduca; es renova 60 s abans |
+| `state` d'OAuth | paràmetre de la URL | HMAC-SHA256, clau `SPOTIFY_STATE_SECRET`, caduca als 10 min |
+
+Format xifrat: `v1.<iv>.<tag>.<dades>` en base64url (el prefix permet rotar la clau en el futur). Les dues claus són **obligatòries i sense fallback**: si en falta una, el backend falla amb un error explícit. El `client_secret` mai es retorna al navegador. Si un secret desat no es pot desxifrar (clau canviada), l'API respon 409 i demana tornar a introduir les credencials.
+
+### Regles de coherència
+
+- Un refresh token només és vàlid amb el `client_id` que l'ha emès: **canviar el `client_id` o esborrar les credencials elimina la connexió** i els access tokens en memòria.
+- En desar credencials, el backend les **valida contra Spotify** (`client_credentials`) abans d'acceptar-les.
+- La Redirect URI (`SPOTIFY_REDIRECT_URI`) és única i global; cada organitzador la registra a la seva app.
+
+## 5. Fluxos
+
+### 5.1 Alta de credencials i connexió amb Spotify
+
+```text
+Navegador                    Backend                          Spotify          Supabase
+   | PUT /spotify/credentials  |                                  |                |
+   |-------------------------->| valida (client_credentials) ---->|                |
+   |                           |<-- ok / invalid_client ----------|                |
+   |                           | xifra secret, upsert ----------------------------->|
+   |<-- { configured, clientId } (sense secret)                                     |
+   |                           |                                  |                |
+   | POST /spotify/login       |                                  |                |
+   |-------------------------->| signa state {organizerId,return} |                |
+   |<-- { url } -- redirecció a accounts.spotify.com/authorize?client_id=<seu>      |
+   |------------------------------ autoritza ------------------->|                |
+   |<-- GET /api/spotify/callback?code&state --------------------|                |
+   |-------------------------->| verifica HMAC i caducitat        |                |
+   |                           | llegeix credencials de l'organitzador del state ->|
+   |                           | intercanvia codi ------------->  |                |
+   |                           |<-- access + refresh token -------|                |
+   |                           | xifra refresh, upsert ---------------------------->|
+   |<-- 302 a la ruta de retorn amb spotify_connected=1                             |
+```
+
+Si el `state` és invàlid o caducat, 400 sense intercanviar cap codi. Si Spotify retorna `error`, es redirigeix amb `spotify_error`. Si les credencials s'han esborrat durant el flux, es redirigeix amb `spotify_error=spotify_not_configured`.
+
+### 5.2 Crear la partida
+
+```text
+POST /api/games { gameType, config, playlistId, ... }   (organitzador autenticat)
+  -> valida config del cartró i límits de la playlist (mín/màx cançons)
+  -> crea grup + partida en estat lobby, codi hexadecimal de 6 caràcters
+  -> si la playlist és de Spotify, les cançons es carreguen en iniciar
+  <- 201 { partida }
+```
+
+### 5.3 Entrada d'un jugador i presència
+
+```text
+Jugador                         Backend                              Supabase
+  | POST /games/:id/join {name}   |                                       |
+  |------------------------------>| normalitza nom, comprova unicitat/40  |
+  |                               | crea participant, joinToken (hash) -->|
+  |                               | si playing: genera cartró amb les     |
+  |                               |   cançons ja extretes marcades        |
+  |<-- { playerId, joinToken, cartró, vista jugador }                     |
+  | POST /heartbeat (cada 10 s)   |                                       |
+  |------------------------------>| verifica hash, last_seen_at = ara --->|
+  |                                connectat = last_seen_at < 30 s
+```
+
+Una entrada posterior amb el mateix nom (partida `playing`) emet un `joinToken` nou que invalida l'anterior.
+
+### 5.4 Inici i extracció de cançons
+
+```text
+POST /start  : 400 si no hi ha cap jugador connectat; 409 si ja és playing
+               carrega les cançons de Spotify si cal; genera cartró als que no en tenen;
+               estat -> playing
+
+POST /draw   : tria a l'atzar una cançó no extreta
+               Spotify: busca dispositiu actiu i la reprodueix. Si la llista és buida, reintenta (3 cops,
+               700 ms); si el play dona 404 (dispositiu adormit), hi transfereix la reproducció i ho repeteix 1 cop
+               desa la extracció (revealed = false), paused = false, reinicia el rellotge de playback
+POST /reveal : marca l'última com a revelada  (la TV ja en mostra les dades)
+POST /pause, /resume : ordre a Spotify + actualitza paused i el rellotge
+```
+
+Les vistes filtren la informació: `view=admin` (només l'amfitrió) veu tot; `view=screen` només les cançons revelades; `view=player` només els `playlistNumber`. Mai s'exposen els tokens ni la presència interna.
+
+### 5.5 Marcar el cartró
+
+```text
+POST /mark { cellId }  -> verifica token -> si la casella existeix i té cançó: alterna la marca (idempotent)
+                          404 si no existeix o és buida; 409 si la partida està finished
+```
+
+### 5.6 Lletres sincronitzades
+
+```text
+Quan una cançó es revela (o sempre, segons el mode):
+  GET /games/:id/lyrics  -> busca a la cache song_lyrics; si no hi és, demana a LRCLIB
+                            (cache negatiu 7 dies si no en troba)
+Sincronització: el servidor desa l'inici de la cançó i el temps en pausa (games.playback);
+                el TV calcula la línia activa amb elapsedMs; cada ~12 s es corregeix amb la
+                posició real de Spotify; l'admin pot ajustar ±0,5 s (offset, màx ±10 s).
+```
+
+### 5.7 Finalitzar i recuperar
+
+```text
+POST /close : només l'amfitrió -> pausa Spotify (si falla, continua) -> estat finished
+              jugadors i TV ho veuen al següent polling i mostren "Partida finalitzada"
+GET  /api/games : llista les partides `playing` de l'organitzador (per recuperar-les)
+```
+
+## 6. API
+
+| Àrea | Ruta | Accés |
+|---|---|---|
+| Salut | `GET /api/health`, `GET /api/network` | públic |
+| Auth | `GET /api/auth/config`, `GET /api/auth/me` | públic / Bearer |
+| Grups | `POST /api/groups` · `GET /api/groups/:id`, `POST /api/groups/:id/members` | organitzador · públic |
+| Partides | `GET /api/games`, `GET /api/games/catalog`, `POST /api/games` | organitzador |
+| Estat | `GET /api/games/:id?view=admin\|screen\|player` | `admin`: amfitrió; resta públic |
+| Control | `POST /api/games/:id/` `start`, `draw`, `pause`, `resume`, `reveal`, `playlist`, `close` | amfitrió |
+| Jugador | `POST /api/games/:id/` `join`, `heartbeat`, `mark` | públic / token de jugador |
+| Lletres | `GET /api/games/:id/lyrics`, `POST .../lyrics/prefetch`, `POST .../lyrics/offset` | públic / amfitrió |
+| Playlists | `GET /api/playlists`, `POST /api/playlists/import` | públic / organitzador |
+| Spotify | `GET /api/spotify/status`, `GET .../playlists`, `GET\|POST .../login`, `PUT\|DELETE .../credentials`, `POST .../sync-playlist` | organitzador |
+| Callback | `GET /api/spotify/callback` (també `/callback`) | públic, protegit pel `state` |
+
+Les rutes d'API desconegudes responen 404 `Ruta no trobada`. Els errors de validació són JSON `{ error, code? }`.
+
+## 7. Frontend
+
+- **Una sola aplicació** (`public/app.js`) que decideix la pantalla a partir de la ruta i els paràmetres (`/admin`, `/admin/mobile`, `/player`, `?screen=`, `?admin=`, `?new=1`).
+- **Polling** (`setInterval`) amb intervals de 0,5 a 1,8 s segons la pantalla: control, TV, jugador i sala d'espera. Els jugadors envien un heartbeat cada 10 s.
+- **QR** de sala generat al navegador (cap codi surt cap a serveis externs). Escàner amb la càmera, només en HTTPS o `localhost`.
+- **PWA.** Dues PWA independents dins del mateix domini: Player (`/player`) i Admin mòbil (`/admin/mobile`). Cadascuna té manifest (`*.webmanifest`), service worker (`*-sw.js`) i icones (`public/icons/`). `setupPwa()` afegeix el manifest i registra el service worker només en aquestes rutes; a `/admin` els treu. Els service workers fan **xarxa primer amb caché de reserva** i **mai guarden `/api/*`**, de manera que l'estat de la partida no es serveix antic. Per forçar una neteja, s'incrementa el nom de la caché (`bingo-player-shell-vN`, `bingo-admin-shell-vN`).
+
+## 8. Configuració
+
+| Variable | Ús | Notes |
+|---|---|---|
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Client i backend | La clau pública es serveix a `/api/auth/config`. |
+| `SUPABASE_SECRET_KEY` | Només backend | S'accepta també `SUPABASE_SERVICE_ROLE_KEY`. |
+| `SPOTIFY_TOKEN_ENCRYPTION_KEY` | Xifratge de secrets | Obligatòria i **estable**. |
+| `SPOTIFY_STATE_SECRET` | Signatura del `state` d'OAuth | Obligatòria; es pot canviar sense perdre dades. |
+| `SPOTIFY_REDIRECT_URI` | Redirect URI d'OAuth | Única i global. |
+| `BINGO_MIN_PLAYLIST_SONGS`, `BINGO_MAX_PLAYLIST_SONGS` | Límits de playlist | Per defecte 25 i 90. |
+| `BINGO_NUM_ROWS`, `BINGO_NUM_COLUMS`, `BINGO_NUMBERS_PER_ROW` | Valors per defecte del cartró | 3, 9 i 5. |
+| `LRCLIB_BASE_URL` | LRCLIB alternatiu | Opcional (tests). |
+
+En local es llegeixen de `.env` o `config.env`. A Vercel, de les variables d'entorn (Preview i Production).
+
+## 9. Seguretat: resum
+
+- Secrets i claus només al backend; `config.env` ignorat per git; `deploy:check` valida l'entorn sense mostrar-lo.
+- Credencials i refresh tokens xifrats (AES-256-GCM); `state` d'OAuth signat amb HMAC, amb caducitat i comparació en temps constant.
+- `spotify_credentials` amb RLS sense polítiques; `npm run test:supabase` comprova que la clau pública no les pot llegir.
+- Tokens de jugador desats només com a hash; vistes de partida filtrades per audiència.
+- A Vercel, capçaleres `X-Content-Type-Options: nosniff` i `Referrer-Policy: strict-origin-when-cross-origin` a tot el lloc.
+
+## 10. Proves
+
+| Prova | Cobreix |
+|---|---|
+| `test:smoke`, `test:finished`, `test:late-join` | Flux complet de partida, final i entrada tardana (en memòria) |
+| `test:wizard` | Configuració i validació del cartró |
+| `test:lyrics` | Lletres amb un LRCLIB simulat |
+| `test:persistence` | Reconstrucció de partides |
+| `test:auth` | Rutes protegides sense sessió |
+| `test:spotify-secrets`, `test:spotify-credentials` | Xifratge, `state`, credencials per organitzador i aïllament (Supabase i Spotify simulats) |
+| `test:spotify-playback` | Reintents en trobar dispositiu i transferència de reproducció en 404 (Spotify simulat) |
+| `test:vercel-health` | Function de salut |
+| `test:supabase`, `deploy:check` | Esquema real de Supabase i variables de desplegament |
+
+## 11. Limitacions conegudes
+
+- **Polling:** latència d'uns pocs segons i més càrrega que *websockets*; Supabase Realtime és la millora prevista.
+- **Access tokens a memòria:** en un entorn *serverless* cada instància té el seu; el cost és un refresh addicional, mai un error.
+- **Spotify:** només es controla el dispositiu actiu de l'organitzador; l'API no retorna lletres; les apps en mode desenvolupament limiten els usuaris.
+- **Sense validació de guanyador** al servidor.
+- **Una sola clau de xifratge:** si es perd, cal tornar a introduir credencials i reconnectar; no hi ha rotació automàtica (el format `v1` la deixa preparada).
+
+## 12. Desplegament i rollback
+
+1. Importar el repositori a Vercel i definir les variables d'entorn a Preview i Production (apartat 8). `npm run deploy:check` valida les variables i els fitxers sense mostrar cap secret.
+2. Aplicar les migracions de Supabase **abans** de provar la Preview.
+3. Desplegar la Preview i comprovar `/api/health`.
+4. Registrar la Redirect URI de Preview a l'app de Spotify, i provar login, OAuth i una partida completa.
+5. Repetir amb les variables, el domini i la Redirect URI de Production.
+
+Les migracions són *append-only*: si un desplegament falla, es torna al *deployment* anterior des de Vercel i **no** es reverteixen migracions de manera destructiva. El servidor local (`npm start`) continua disponible.
+
+**Redirect URLs de Supabase Auth:** `https://<projecte>.vercel.app/` i, per a l'administració des del mòbil, `https://<projecte>.vercel.app/admin/mobile`. La Redirect URI de Spotify és `https://<projecte>.vercel.app/api/spotify/callback`.
