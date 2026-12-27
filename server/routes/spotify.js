@@ -1,0 +1,32 @@
+const crypto = require('crypto');
+const { port } = require('../db/supabase');
+const { spotifyScopes, spotifyConfigured, authenticateOrganizer } = require('../auth/organizer-auth');
+const { allPlaylists } = require('../services/playlist-service');
+const { syncSpotifyPlaylist, spotifyStatus, spotifyOAuthState } = require('../services/spotify-service');
+const { body, send } = require('../response');
+
+async function handle(req, res, url) {
+  const parts = url.pathname.split('/').filter(Boolean);
+  if (req.method === 'GET' && parts[2] === 'status') {
+    const organizer = await authenticateOrganizer(req);
+    return send(res, 200, await spotifyStatus(organizer?.id));
+  }
+  if (req.method === 'GET' && parts[2] === 'login') {
+    const organizer = await authenticateOrganizer(req);
+    if (!organizer) return send(res, 401, { error: 'Cal iniciar sessió com a organitzador', code: 'organizer_auth_required' });
+    if (!spotifyConfigured()) return send(res, 503, { error: 'Falta configurar SPOTIFY_CLIENT_ID i SPOTIFY_CLIENT_SECRET a config.env' });
+    const returnTo = url.searchParams.get('returnTo') || '/';
+    const query = new URLSearchParams({ client_id: process.env.SPOTIFY_CLIENT_ID, response_type: 'code', redirect_uri: process.env.SPOTIFY_REDIRECT_URI || `http://127.0.0.1:${port}/api/spotify/callback`, scope: spotifyScopes, state: spotifyOAuthState(organizer.id, returnTo), show_dialog: 'true' });
+    res.writeHead(302, { Location: `https://accounts.spotify.com/authorize?${query}` }); res.end(); return true;
+  }
+  if (req.method === 'POST' && parts[2] === 'sync-playlist') {
+    const organizer = await authenticateOrganizer(req);
+    if (!organizer) return send(res, 401, { error: 'Cal iniciar sessió com a organitzador', code: 'organizer_auth_required' });
+    const data = await body(req);
+    const playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
+    if (!playlist) return send(res, 400, { error: 'Playlist no trobada' });
+    return send(res, 200, await syncSpotifyPlaylist(playlist, organizer.id));
+  }
+  return false;
+}
+module.exports = { handle };

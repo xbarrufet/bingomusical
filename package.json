@@ -5,6 +5,15 @@
   "description": "Bingo musical multiplayer per a pantalla i mòbil",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "test:smoke": "node scripts/smoke-test.js",
+    "test:persistence": "node scripts/persistence-test.js",
+    "test:auth": "node scripts/auth-test.js",
+    "test:vercel-health": "node scripts/vercel-health-test.js",
+    "deploy:check": "node scripts/vercel-deploy-check.js",
+    "test:supabase": "node scripts/check-supabase.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1"
   }
 }

@@ -1,0 +1,25 @@
+const fs = require('fs');
+const path = require('path');
+const { publicDir } = require('./db/supabase');
+const { api } = require('./api');
+const { spotifyCallback } = require('./services/spotify-service');
+const { send } = require('./response');
+
+async function handleHttpRequest(req, res) {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  try {
+    if (req.method === 'GET' && (url.pathname === '/callback' || url.pathname === '/api/spotify/callback')) { await spotifyCallback(req, res, url); return; }
+    if (url.pathname.startsWith('/api/')) { await api(req, res, url); return; }
+    const requested = url.pathname === '/' ? '/index.html' : url.pathname;
+    const file = path.normalize(path.join(publicDir, requested));
+    if (!file.startsWith(publicDir)) { res.writeHead(403); res.end(); return; }
+    const ext = path.extname(file);
+    const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' }[ext] || 'application/octet-stream';
+    fs.readFile(file, (err, content) => {
+      if (err) { res.writeHead(404); res.end('No trobat'); return; }
+      res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store' }); res.end(content);
+    });
+  } catch (error) { send(res, 400, { error: error.message }); }
+}
+
+module.exports = { handleHttpRequest };
