@@ -9,6 +9,7 @@
     "test:smoke": "node scripts/smoke-test.js",
     "test:persistence": "node scripts/persistence-test.js",
     "test:auth": "node scripts/auth-test.js",
+    "test:finished": "node scripts/finished-game-test.js",
     "test:late-join": "node scripts/late-join-test.js",
     "test:vercel-health": "node scripts/vercel-health-test.js",
     "deploy:check": "node scripts/vercel-deploy-check.js",

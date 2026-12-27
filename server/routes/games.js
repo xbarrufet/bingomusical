@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { findGame, saveGame, touchParticipant, tokenHash } = require('../db/repositories');
+const { findGame, saveGame, listOpenGames, touchParticipant, tokenHash } = require('../db/repositories');
 const { allPlaylists } = require('../services/playlist-service');
 const { publicGame, createCard, syncDrawnMarks } = require('../services/game-service');
 const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify } = require('../services/spotify-service');
@@ -21,6 +21,11 @@ async function requireOrganizer(req, res, game) {
 
 async function handle(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean);
+  if (req.method === 'GET' && parts.length === 2) {
+    const organizer = await requireOrganizer(req, res);
+    if (!organizer) return true;
+    return send(res, 200, { games: await listOpenGames(organizer.testBypass ? null : organizer.id) });
+  }
   if (req.method === 'POST' && parts.length === 2) {
     const organizer = await requireOrganizer(req, res);
     if (!organizer) return true;
@@ -50,10 +55,29 @@ async function handle(req, res, url) {
   }
   if (parts.length < 3) return false;
   if (req.method !== 'POST') return false;
+  if (parts[3] === 'close') {
+    const organizer = await requireOrganizer(req, res, game);
+    if (!organizer) return true;
+    if (game.status === 'playing') { try { await pauseSpotify(organizer.id); } catch {} }
+    game.status = 'finished'; game.paused = false;
+    await saveGame(game);
+    return send(res, 200, publicGame(game));
+  }
+  if (game.status === 'finished') return send(res, 409, { error: 'Partida finalitzada', code: 'game_finished' });
   if (parts[3] === 'start') {
     const organizer = await requireOrganizer(req, res, game);
     if (!organizer) return true;
     if (game.status === 'playing') return send(res, 409, { error: 'La partida ja ha començat' });
+    const data = await body(req);
+    if (data.playlistId) {
+      let selected = allPlaylists().find(item => item.id === String(data.playlistId));
+      if (String(data.playlistId).startsWith('spotify-')) selected = { id: String(data.playlistId), file: null, name: String(data.playlistName || 'Playlist de Spotify'), description: String(data.playlistDescription || 'Playlist de Spotify'), spotifyUrl: String(data.spotifyUrl || `https://open.spotify.com/playlist/${String(data.playlistId).replace(/^spotify-/, '')}`), songCount: Number(data.songCount || 0), songs: [] };
+      if (!selected) return send(res, 400, { error: 'Selecciona una playlist vàlida' });
+      const selectedCount = selected.songs.length || Number(selected.songCount || 0);
+      if (selectedCount < minimumPlaylistSongs() || selectedCount > maximumPlaylistSongs()) return send(res, 400, { error: `La playlist ha de tenir entre ${minimumPlaylistSongs()} i ${maximumPlaylistSongs()} cançons` });
+      if (game.drawn.length || game.players.some(player => player.card)) return send(res, 409, { error: 'No pots canviar la playlist quan la partida ja ha començat' });
+      game.playlist = normalizePlaylistNumbers(selected);
+    }
     if (!game.playlist.songs?.length) game.playlist = await loadSpotifyPlaylist(game.playlist.spotifyUrl || game.playlist.id.replace(/^spotify-/, ''), organizer.id);
     game.maxSongs = game.playlist.songs.length;
     const connectedPlayers = game.players.filter(player => player.connected || (player.lastSeenAt && Date.now() - player.lastSeenAt < 30000));

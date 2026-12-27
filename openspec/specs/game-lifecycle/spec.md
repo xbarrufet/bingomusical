@@ -101,3 +101,56 @@ L’estat de la partida SHALL persistir-se a Supabase (partida, participants, ca
 #### Scenario: Estats vàlids
 - **WHEN** es desa una partida
 - **THEN** el seu estat és un de `lobby`, `selecting`, `playing` o `finished`
+
+### Requirement: Llistat de partides de l'amfitrió
+`GET /api/games` SHALL retornar les partides iniciades (estat `playing`) de l'organitzador autenticat, amb codi, estat, data de creació, nombre de jugadors i nombre de cançons extretes.
+
+#### Scenario: Llistat propi
+- **WHEN** un organitzador autenticat demana el llistat
+- **THEN** només rep les seves partides en estat `playing`
+
+#### Scenario: Sales sense iniciar o tancades
+- **WHEN** l'organitzador té partides en `lobby` o `finished`
+- **THEN** no apareixen al llistat
+
+#### Scenario: Sense autenticació
+- **WHEN** la petició no porta organitzador autenticat
+- **THEN** respon 401
+
+### Requirement: Tancament de partida
+`POST /api/games/:id/close` SHALL passar la partida a `finished`, només per a l'amfitrió.
+
+#### Scenario: Tancament correcte
+- **WHEN** l'amfitrió tanca una partida
+- **THEN** l'estat passa a `finished` i es persisteix
+
+#### Scenario: Altre organitzador
+- **WHEN** un organitzador que no n'és l'amfitrió intenta tancar-la
+- **THEN** respon 403
+
+#### Scenario: Partida tancada
+- **WHEN** es fa `start`, `draw`, `pause`, `resume`, `reveal` o `playlist` sobre una partida `finished`
+- **THEN** respon 409
+
+### Requirement: Inici de partida condicionat als jugadors connectats
+La pantalla de preparació SHALL mostrar al botó d'inici el nombre de jugadors connectats, i SHALL mantenir el botó desactivat mentre no hi hagi com a mínim un jugador connectat.
+
+#### Scenario: Cap jugador connectat
+- **WHEN** no hi ha cap jugador connectat
+- **THEN** el botó d'inici està desactivat i es mostra un missatge indicant que cal almenys un jugador
+
+#### Scenario: Almenys un jugador
+- **WHEN** hi ha un o més jugadors connectats
+- **THEN** el botó d'inici està actiu i mostra el nombre de jugadors connectats
+
+#### Scenario: Actualització en directe
+- **WHEN** un jugador es connecta o es desconnecta mentre la pantalla és oberta
+- **THEN** el recompte i l'estat del botó s'actualitzen sense recarregar
+
+#### Scenario: Jugadors no connectats
+- **WHEN** hi ha jugadors a la llista però cap és connectat
+- **THEN** el recompte és 0 i el botó continua desactivat
+
+#### Scenario: Protecció al servidor
+- **WHEN** es fa `start` sense cap jugador connectat
+- **THEN** el servidor respon 400 "Encara no hi ha cap jugador connectat"

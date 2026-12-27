@@ -101,6 +101,28 @@ async function saveGame(game) {
   return game;
 }
 
+async function listOpenGames(hostId) {
+  if (!hostId) return [];
+  const summary = game => ({ id: game.id, status: game.status, createdAt: game.createdAt, playerCount: game.players.length, drawnCount: game.drawn.length, playlistName: game.playlist?.name || '' });
+  if (!supabaseConfigured) return [...games.values()].filter(game => game.hostId === hostId && game.status === 'playing').map(summary).sort((a, b) => b.createdAt - a.createdAt);
+  const groupRows = await supabase.from('groups').select('id').eq('host_id', hostId);
+  if (groupRows.error) throw groupRows.error;
+  const groupIds = (groupRows.data || []).map(row => row.id);
+  if (!groupIds.length) return [];
+  const gameRows = await supabase.from('games').select('id, group_id, status, created_at, playlist_snapshot').in('group_id', groupIds).eq('status', 'playing').order('created_at', { ascending: false });
+  if (gameRows.error) throw gameRows.error;
+  const rows = gameRows.data || [];
+  if (!rows.length) return [];
+  const [participants, draws] = await Promise.all([
+    supabase.from('participants').select('group_id').in('group_id', rows.map(row => row.group_id)),
+    supabase.from('draws').select('game_id').in('game_id', rows.map(row => row.id))
+  ]);
+  if (participants.error) throw participants.error;
+  if (draws.error) throw draws.error;
+  const count = (list, key, value) => list.filter(item => item[key] === value).length;
+  return rows.map(row => ({ id: row.id, status: row.status, createdAt: new Date(row.created_at).getTime(), playerCount: count(participants.data || [], 'group_id', row.group_id), drawnCount: count(draws.data || [], 'game_id', row.id), playlistName: row.playlist_snapshot?.name || '' }));
+}
+
 function tokenHash(token) { return crypto.createHash('sha256').update(String(token || '')).digest('hex'); }
 
 async function touchParticipant(gameId, playerId, token) {
@@ -119,4 +141,4 @@ async function touchParticipant(gameId, playerId, token) {
   return true;
 }
 
-module.exports = { games, groups, importedPlaylists, findGame, saveGame, touchParticipant, tokenHash, supabase, supabaseConfigured };
+module.exports = { games, groups, importedPlaylists, findGame, saveGame, listOpenGames, touchParticipant, tokenHash, supabase, supabaseConfigured };

@@ -17,25 +17,6 @@ El sistema SHALL exposar a `GET /api/auth/config` si Supabase Auth està configu
 - **WHEN** falta la URL o la clau publicable
 - **THEN** la resposta indica `configured: false`
 
-### Requirement: Login i registre amb correu i contrasenya
-El sistema SHALL oferir `POST /api/auth/login` i `POST /api/auth/signup` que deleguen a Supabase Auth i retornen la seva resposta en cas d’èxit.
-
-#### Scenario: Credencials correctes
-- **WHEN** s’envien un correu i una contrasenya vàlids
-- **THEN** el sistema respon 200 amb la sessió retornada per Supabase
-
-#### Scenario: Falten dades
-- **WHEN** falta el correu o la contrasenya
-- **THEN** el sistema respon 400 amb un missatge que demana ambdós camps
-
-#### Scenario: Supabase Auth no configurat
-- **WHEN** es fa login o signup sense Supabase configurat
-- **THEN** el sistema respon 503
-
-#### Scenario: Error d’autenticació
-- **WHEN** Supabase rebutja la petició
-- **THEN** el sistema respon 400 si Supabase ha respost 400, o 502 en cas contrari, amb el missatge d’error disponible
-
 ### Requirement: Identificació de l’organitzador per Bearer token
 El sistema SHALL identificar l’organitzador a partir de la capçalera `Authorization: Bearer <token>` validada amb Supabase, i SHALL crear o actualitzar el seu perfil a `organizers`.
 
@@ -60,3 +41,34 @@ El sistema SHALL acceptar un organitzador fictici només quan `NODE_ENV=test` i 
 #### Scenario: Entorn de producció
 - **WHEN** `NODE_ENV` no és `test`
 - **THEN** el bypass no s’aplica encara que `BINGO_TEST_AUTH_BYPASS` estigui definit
+
+### Requirement: Login només amb Google
+L'accés d'organitzador SHALL fer-se únicament amb Google OAuth via Supabase Auth. El botó de login de la pantalla d'inici SHALL mostrar el logo de Google i el text "Login amb Google", i en prémer-lo SHALL iniciar directament el flux OAuth, sense formularis intermedis.
+
+#### Scenario: Botó de login
+- **WHEN** l'usuari no té sessió i veu la pantalla d'inici
+- **THEN** el botó principal mostra el logo de Google i el text "Login amb Google"
+
+#### Scenario: Inici directe de l'OAuth
+- **WHEN** l'usuari prem el botó de login
+- **THEN** el navegador és redirigit a Google sense mostrar cap formulari ni panell intermedi
+
+#### Scenario: Sense formulari de correu
+- **WHEN** l'usuari no té sessió
+- **THEN** la pantalla d'inici no mostra cap camp de correu ni de contrasenya, ni botons "Entrar" o "Crear compte"
+
+#### Scenario: Google no configurat
+- **WHEN** Supabase Auth no està configurat i l'usuari prem el botó
+- **THEN** es mostra un missatge d'error visible a la pantalla d'inici i no hi ha redirecció
+
+#### Scenario: Retorn de Google
+- **WHEN** Google retorna l'usuari a l'aplicació amb un token d'accés
+- **THEN** la sessió es desa i es torna a la pantalla d'inici; si Spotify no està connectat, es mostra el pas de connexió a Spotify
+
+#### Scenario: El login no crea partides
+- **WHEN** l'usuari acaba el login amb Google
+- **THEN** no es crea cap partida; només es crea en prémer "Nova Partida"
+
+#### Scenario: Accés a Spotify sense sessió
+- **WHEN** l'usuari sense sessió prem el botó de Spotify de la barra superior
+- **THEN** s'inicia directament el login amb Google
