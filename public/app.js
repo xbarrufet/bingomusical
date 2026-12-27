@@ -32,6 +32,9 @@ function setupPwa() {
     if (installable) navigator.serviceWorker.register(player ? '/player-sw.js' : '/admin-sw.js', { scope: player ? '/player' : '/admin/mobile' }).catch(() => {});
   }
   if (installable) {
+    let touchIcon = document.querySelector('link[rel="apple-touch-icon"]');
+    if (!touchIcon) { touchIcon = document.createElement('link'); touchIcon.rel = 'apple-touch-icon'; document.head.appendChild(touchIcon); }
+    touchIcon.href = player ? '/icons/player-180.png' : '/icons/admin-180.png';
     let manifest = document.querySelector('link[rel="manifest"]');
     if (!manifest) { manifest = document.createElement('link'); manifest.rel = 'manifest'; document.head.appendChild(manifest); }
     manifest.href = player ? '/player.webmanifest' : '/admin.webmanifest';

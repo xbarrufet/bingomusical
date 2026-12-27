@@ -8,14 +8,22 @@
   "theme_color": "#08090b",
   "icons": [
     {
-      "src": "/imgs/bingo_logo_icon.png",
+      "src": "/icons/player-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "/imgs/bingo_logo_icon.png",
+      "src": "/icons/player-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/player-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

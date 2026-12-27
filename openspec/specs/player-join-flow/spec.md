@@ -1,10 +1,10 @@
-# Spec Delta
+# player-join-flow Specification
 
 ## Purpose
 
 Permet que cada participant entri a una sala des de la URL de Player amb el seu nom i el codi mostrat per l’organitzador, i que continuï fins al cartró interactiu quan la partida comença.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Player can enter a room code and name
 
@@ -22,17 +22,17 @@ The system SHALL ask the player for a display name and a room code before attemp
 - **WHEN** the submitted name is already in use in the selected lobby
 - **THEN** the system rejects the registration and asks the player to choose another name
 
-### Requirement: Player can join only an open lobby
+### Requirement: Player can join a lobby or a game in progress
 
-The system SHALL allow new player registrations while a game is in its lobby state and SHALL reject new registrations after the game has started.
+The system SHALL allow player registrations while a game is in its lobby state and while it is playing, as defined by the player-session capability for late entries.
 
 #### Scenario: Player joins before the game starts
 - **WHEN** the game is a lobby and the player submits valid join data
 - **THEN** the player appears in the Admin participant list and remains in the waiting state
 
-#### Scenario: Player tries to join an active game
-- **WHEN** the game is already playing and the submitted player is not an existing registered participant
-- **THEN** the system rejects the join and explains that the game no longer accepts new players
+#### Scenario: Player joins a game in progress
+- **WHEN** the game is already playing and the player submits a name and room code
+- **THEN** the system shows the player's card with the already drawn songs marked, whether the name is new or already registered
 
 ### Requirement: Player receives the existing game progression
 
@@ -77,4 +77,3 @@ The Player view SHALL offer a control to scan the join QR with the device camera
 #### Scenario: Camera is unavailable or denied
 - **WHEN** the camera permission is denied or the page is not served over a secure context
 - **THEN** the system shows a recoverable message and the manual room-code field keeps working
-

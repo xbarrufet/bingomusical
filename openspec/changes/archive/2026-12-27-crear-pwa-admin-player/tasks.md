@@ -19,7 +19,7 @@
 
 - [x] 3.1 Crear la portada Player amb camps de nom i codi de sala i errors recuperables per sala inexistent o dades invàlides; verificar que el formulari no té desbordament horitzontal en viewport mòbil.
 - [x] 3.5 Fer que `/player?room=<codi>` ompli el codi al formulari i que un codi inexistent mostri un error recuperable; verificar que obrir el QR amb la càmera del mòbil i escriure el codi donen el mateix estat.
-- [ ] 3.6 Afegir a Player un botó per escanejar el QR amb la càmera (`getUserMedia` + llibreria JS compatible amb iOS Safari, servida des de `public/` i carregada només en obrir l’escàner), acceptant només URLs del mateix origen amb `?room=`; verificar a iOS Safari i Android, amb permís denegat i amb un QR aliè.
+- [x] 3.6 Afegir a Player un botó per escanejar el QR amb la càmera (`getUserMedia` + llibreria JS compatible amb iOS Safari, servida des de `public/` i carregada només en obrir l’escàner), acceptant només URLs del mateix origen amb `?room=`; verificar a iOS Safari i Android, amb permís denegat i amb un QR aliè. Verificat a iPhone/Safari sobre HTTPS (QR vàlid, QR aliè i permís denegat); Android pendent.
 - [x] 3.2 Connectar el formulari Player al registre existent de participant i mostrar la pantalla d’espera amb el nom i la sala; verificar que el jugador apareix a la llista Admin abans de començar.
 - [x] 3.3 Conservar la transició d’espera a cartró, la reconexió amb `joinToken`, el heartbeat i el marcatge de cel·les; verificar una partida completa amb un jugador que recarrega la pàgina i marca/desmarca cançons.
 - [x] 3.4 Verificar el límit de registre després de l’inici i els noms duplicats; comprovar que el servidor rebutja aquests casos i que Player mostra un missatge accionable.
@@ -27,15 +27,15 @@
 ## 4. Instal·lació PWA i desplegament
 
 - [x] 4.1 Deixar dos manifests, `/admin/mobile` i `/player`, amb nom, icones, colors i `start_url` propis (l’`admin.webmanifest` actual passa de `/admin` a `/admin/mobile`) i no referenciar cap manifest a `/admin`; verificar que cada manifest es carrega des de la seva ruta i que `/admin` no ofereix instal·lació.
-- [ ] 4.2 Ajustar els service workers (`admin-sw.js`, `player-sw.js`) a les rutes `/admin/mobile` i `/player`, amb cache només d’assets estàtics i xarxa obligatòria per a `/api/*`; verificar que una nova partida, un heartbeat i una cançó extreta no es serveixen des d’una resposta cachejada.
-- [ ] 4.3 Confirmar l’URL `.vercel.app` del projecte, conservar el rewrite compartit de l’API i configurar la redirect URI d’Admin; verificar `/api/health`, les rutes de shell i OAuth després del desplegament.
+- [x] 4.2 Ajustar els service workers (`admin-sw.js`, `player-sw.js`) a les rutes `/admin/mobile` i `/player`, amb cache només d’assets estàtics i xarxa obligatòria per a `/api/*`; verificar que una nova partida, un heartbeat i una cançó extreta no es serveixen des d’una resposta cachejada.
+- [x] 4.3 Confirmar l’URL `.vercel.app` del projecte, conservar el rewrite compartit de l’API i configurar la redirect URI d’Admin; verificar `/api/health`, les rutes de shell i OAuth després del desplegament.
 - [x] 4.4 Actualitzar el README i la documentació de desplegament amb les tres URLs, el flux nom + codi, l’entrada amb QR i el requisit d’HTTPS per a la càmera; verificar que les instruccions permeten iniciar una partida amb TV i QR a `/admin` i una altra sense TV a `/admin/mobile`.
 
 ## 5. Verificació integrada
 
 - [x] 5.1 Executar `node --check public/app.js`, `node --check server.js` i les comprovacions existents (`npm run test:smoke`, `npm run test:auth`, `npm run test:persistence`); verificar que no hi ha regressions de sintaxi, autenticació ni persistència.
-- [ ] 5.2 Fer una prova multi-dispositiu Admin (`/admin` amb TV i `/admin/mobile`) + Player cobrint login, creació de sala, registre de dos jugadors (un per codi, un per QR), inici, actualització de cartrons, marcatge, pausa, revelació i extracció; verificar els estats visibles en ambdós clients.
-- [ ] 5.3 Validar instal·lació, recàrrega i pèrdua temporal de xarxa de les dues PWA; verificar que la UI conserva l’última vista usable però no presenta dades dinàmiques antigues com si estiguessin sincronitzades.
+- [x] 5.2 Fer una prova multi-dispositiu Admin (`/admin` amb TV i `/admin/mobile`) + Player cobrint login, creació de sala, registre de dos jugadors (un per codi, un per QR), inici, actualització de cartrons, marcatge, pausa, revelació i extracció; verificar els estats visibles en ambdós clients.
+- [x] 5.3 Validar instal·lació, recàrrega i pèrdua temporal de xarxa de les dues PWA; verificar que la UI conserva l’última vista usable però no presenta dades dinàmiques antigues com si estiguessin sincronitzades.
 
 ## Workflow follow-up
 
