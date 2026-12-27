@@ -11,13 +11,16 @@ async function handle(req, res, url) {
     const organizer = await authenticateOrganizer(req);
     return send(res, 200, await spotifyStatus(organizer?.id));
   }
-  if (req.method === 'GET' && parts[2] === 'login') {
+  if ((req.method === 'GET' || req.method === 'POST') && parts[2] === 'login') {
     const organizer = await authenticateOrganizer(req);
     if (!organizer) return send(res, 401, { error: 'Cal iniciar sessió com a organitzador', code: 'organizer_auth_required' });
     if (!spotifyConfigured()) return send(res, 503, { error: 'Falta configurar SPOTIFY_CLIENT_ID i SPOTIFY_CLIENT_SECRET a config.env' });
-    const returnTo = url.searchParams.get('returnTo') || '/';
+    const data = req.method === 'POST' ? await body(req) : {};
+    const returnTo = data.returnTo || url.searchParams.get('returnTo') || '/';
     const query = new URLSearchParams({ client_id: process.env.SPOTIFY_CLIENT_ID, response_type: 'code', redirect_uri: process.env.SPOTIFY_REDIRECT_URI || `http://127.0.0.1:${port}/api/spotify/callback`, scope: spotifyScopes, state: spotifyOAuthState(organizer.id, returnTo), show_dialog: 'true' });
-    res.writeHead(302, { Location: `https://accounts.spotify.com/authorize?${query}` }); res.end(); return true;
+    const location = `https://accounts.spotify.com/authorize?${query}`;
+    if (req.method === 'POST') return send(res, 200, { url: location });
+    res.writeHead(302, { Location: location }); res.end(); return true;
   }
   if (req.method === 'POST' && parts[2] === 'sync-playlist') {
     const organizer = await authenticateOrganizer(req);
