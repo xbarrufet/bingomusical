@@ -75,10 +75,23 @@ Configura també aquesta Redirect URI al dashboard de Spotify:
 http://127.0.0.1:3000/api/spotify/callback
 ```
 
-La graella del cartró es pot personalitzar amb `BINGO_NUM_COLUMS` i
-`BINGO_NUM_ROWS`. Per defecte són `9` columnes i `3` files. Cada fila manté
-5 números; els rangs de números es reparteixen automàticament entre les
-columnes a partir del nombre de cançons disponible.
+## Creació de partida (wizard)
+
+"Nova Partida" obre un assistent d'una sola pantalla amb tres passos:
+
+1. **Joc i configuració**: Bingo (disponible) o Hitster (marcat com a "Aviat"). Per al Bingo es configura el nombre de **files** (1–6), de **columnes** (3–15) i de **caselles amb cançó per fila** (entre 1 i el nombre de columnes; files × caselles per fila ha de cobrir totes les columnes).
+2. **Llista de Spotify**: les playlists massa curtes per a la graella triada (o fora dels límits de mida) apareixen desactivades amb el motiu.
+3. **Inici del joc**: es crea la sala, es mostra el codi i els jugadors connectats, i es pot iniciar la partida. La configuració ja no es pot canviar un cop creada la sala.
+
+Els valors per defecte (3 files, 9 columnes, 5 per fila) es poden ajustar amb
+`BINGO_NUM_ROWS`, `BINGO_NUM_COLUMS` i `BINGO_NUMBERS_PER_ROW`. Els rangs de
+números es reparteixen automàticament entre les columnes a partir del nombre de
+cançons disponible. El servidor exposa `GET /api/games/catalog` amb els jocs, els
+valors per defecte i els límits; `POST /api/games` accepta `gameType` i `config`
+(`{ rows, columns, numbersPerRow }`) i els valida. La partida desa ambdós camps
+(migració `202612270005_game_type_config.sql`, a aplicar abans de desplegar).
+
+Prova de la configuració: `npm run test:wizard` (s'executa en memòria, sense tocar Supabase).
 
 ## Flux implementat
 
@@ -93,7 +106,7 @@ columnes a partir del nombre de cançons disponible.
 - Actualitzar la cançó actual i la llista de jugadors connectats als dispositius.
 - Marcar manualment les caselles del cartró des del mòbil.
 
-Les playlists carregades des de Spotify es normalitzen amb els números 1..N segons l’ordre de la playlist. El cartró manté la graella 3×9 actual, però selecciona 15 cançons aleatòries de qualsevol playlist amb almenys 25 cançons disponibles.
+Les playlists carregades des de Spotify es normalitzen amb els números 1..N segons l’ordre de la playlist. El cartró segueix la graella configurada a la partida (per defecte 3×9 amb 15 cançons) i selecciona cançons aleatòries de qualsevol playlist amb prou cançons disponibles (mínim 25 per defecte).
 
 L’estat es manté en memòria del servidor i les vistes consulten els canvis periòdicament. És una base ideal per afegir persistència, autenticació o WebSockets en una següent iteració.
 

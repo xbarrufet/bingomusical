@@ -173,3 +173,33 @@ body:has(.setup-page, .admin-page, .mobile-page, .screen-page, .card-page) .nois
 .button.danger:disabled { opacity:.6; cursor:wait; }
 
 .setup-start:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; filter:grayscale(.4); }
+
+/* Wizard de creació de partida */
+.wizard-page { max-width:860px; margin:auto; }
+.wizard-steps { display:flex; gap:10px; list-style:none; margin:0 0 18px; padding:0; }
+.wizard-steps li { flex:1; display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; color:var(--muted); background:rgba(18,17,25,.6); font-size:.9rem; min-width:0; }
+.wizard-steps li b { flex:none; width:26px; height:26px; display:grid; place-items:center; border-radius:50%; border:1px solid var(--line); font-size:.8rem; }
+.wizard-steps li span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wizard-steps li.is-current { color:var(--ink); border-color:var(--lime); }
+.wizard-steps li.is-current b { background:var(--lime); color:#15161a; border-color:var(--lime); }
+.wizard-steps li.is-done b { background:rgba(216,255,62,.2); color:var(--lime); }
+.wizard-panel h2 { margin:6px 0 16px; }
+.wizard-subtitle { margin-top:26px !important; font-size:1.05rem; }
+.wizard-games { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+.wizard-game { position:relative; text-align:left; display:flex; flex-direction:column; gap:6px; padding:16px; color:var(--ink); background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:14px; font:inherit; cursor:pointer; }
+.wizard-game small { color:var(--muted); }
+.wizard-game.selected { border-color:var(--lime); box-shadow:0 0 0 1px var(--lime) inset; }
+.wizard-game:disabled { opacity:.5; cursor:not-allowed; }
+.wizard-badge { position:absolute; top:12px; right:12px; padding:3px 9px; border-radius:999px; background:var(--violet); color:#fff; font-size:.7rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; }
+.wizard-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.wizard-field { display:flex; flex-direction:column; gap:6px; font-size:.88rem; color:var(--muted); }
+.wizard-field input { width:100%; padding:12px; font:inherit; font-size:1.1rem; color:var(--ink); background:rgba(0,0,0,.3); border:1px solid var(--line); border-radius:10px; }
+.wizard-field input.is-invalid { border-color:var(--coral); }
+.wizard-error { color:var(--coral); min-height:1.1em; font-size:.8rem; }
+.wizard-preview { display:grid; grid-template-columns:repeat(var(--preview-columns),minmax(0,1fr)); gap:3px; margin-top:14px; max-width:460px; }
+.wizard-preview i { aspect-ratio:1.3/1; border-radius:3px; background:rgba(255,255,255,.07); }
+.wizard-preview i.is-filled { background:var(--lime); opacity:.85; }
+.wizard-actions { display:flex; justify-content:space-between; gap:12px; margin-top:24px; }
+.wizard-actions .button { text-decoration:none; text-align:center; }
+.wizard-recap { color:var(--muted); margin:14px 0 0; }
+@media (max-width:760px) { .wizard-steps li span { display:none; } .wizard-steps li.is-current span { display:inline; } .wizard-fields { grid-template-columns:1fr; } .wizard-actions .button { flex:1; } }

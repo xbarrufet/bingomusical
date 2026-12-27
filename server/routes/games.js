@@ -1,11 +1,12 @@
 const crypto = require('crypto');
 const { findGame, saveGame, listOpenGames, touchParticipant, tokenHash } = require('../db/repositories');
 const { allPlaylists } = require('../services/playlist-service');
-const { publicGame, createCard, syncDrawnMarks } = require('../services/game-service');
+const { publicGame, createCard, syncDrawnMarks, cardPattern } = require('../services/game-service');
 const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify } = require('../services/spotify-service');
 const { authenticateOrganizer } = require('../auth/organizer-auth');
 const { body, send } = require('../response');
 const { minimumPlaylistSongs, maximumPlaylistSongs } = require('../config');
+const { getGame, publicCatalog } = require('../games-catalog');
 
 function normalizePlaylistNumbers(playlist) {
   if (!playlist?.songs?.length) return playlist;
@@ -26,22 +27,38 @@ async function handle(req, res, url) {
     if (!organizer) return true;
     return send(res, 200, { games: await listOpenGames(organizer.testBypass ? null : organizer.id) });
   }
+  if (req.method === 'GET' && parts.length === 3 && parts[2] === 'catalog') {
+    const organizer = await requireOrganizer(req, res);
+    if (!organizer) return true;
+    return send(res, 200, publicCatalog());
+  }
   if (req.method === 'POST' && parts.length === 2) {
     const organizer = await requireOrganizer(req, res);
     if (!organizer) return true;
     const data = await body(req);
+    const gameType = String(data.gameType || 'bingo');
+    const definition = getGame(gameType);
+    if (!definition) return send(res, 400, { error: `Joc desconegut: ${gameType}` });
+    if (!definition.available) return send(res, 400, { error: `El joc ${definition.name} encara no està disponible`, field: 'gameType' });
+    const config = definition.normalizeConfig(data.config);
     let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
     if (!playlist && String(data.playlistId || '').startsWith('spotify-')) playlist = { id: String(data.playlistId), file: null, name: String(data.playlistName || 'Playlist de Spotify'), description: String(data.playlistDescription || 'Playlist de Spotify'), spotifyUrl: String(data.spotifyUrl || `https://open.spotify.com/playlist/${String(data.playlistId).replace(/^spotify-/, '')}`), songCount: Number(data.songCount || 0), songs: [] };
     if (!playlist) return send(res, 400, { error: 'Selecciona una playlist vàlida' });
     const playlistCount = playlist.songs.length || Number(playlist.songCount || 0);
     if (playlistCount < minimumPlaylistSongs() || playlistCount > maximumPlaylistSongs()) return send(res, 400, { error: `La playlist ha de tenir entre ${minimumPlaylistSongs()} i ${maximumPlaylistSongs()} cançons` });
+    const configErrors = definition.validate(config, { songCount: playlistCount });
+    if (!configErrors.length && gameType === 'bingo') {
+      const capacities = Array.from({ length: config.columns }, (_, column) => Math.floor(playlistCount / config.columns) + (column < playlistCount % config.columns ? 1 : 0));
+      try { cardPattern(capacities, config.rows, config.numbersPerRow); } catch { configErrors.push({ field: 'numbersPerRow', message: 'Amb aquesta combinació de files, columnes i caselles per fila no es pot generar un cartró vàlid' }); }
+    }
+    if (configErrors.length) return send(res, 400, { error: configErrors[0].message, field: configErrors[0].field, errors: configErrors });
     playlist = normalizePlaylistNumbers(playlist);
     const players = (Array.isArray(data.players) ? data.players : []).map(name => String(name).trim()).filter(Boolean).slice(0, 40);
     const requestedFields = Array.isArray(data.cardFields) ? data.cardFields : ['number', 'title', 'artist'];
     const cardFields = ['number', 'title', 'artist'].filter(field => requestedFields.includes(field));
     if (!cardFields.length) return send(res, 400, { error: 'Selecciona com a mínim un camp del cartró' });
     const id = crypto.randomBytes(3).toString('hex').toUpperCase();
-    const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, playlist, cardFields, maxSongs: playlistCount, status: 'lobby', drawn: [], paused: false, revealed: false, createdAt: Date.now(), players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })) };
+    const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, gameType, config, playlist, cardFields, maxSongs: playlistCount, status: 'lobby', drawn: [], paused: false, revealed: false, createdAt: Date.now(), players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })) };
     await saveGame(game);
     return send(res, 201, publicGame(game));
   }

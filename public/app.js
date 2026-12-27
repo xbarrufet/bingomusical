@@ -103,19 +103,7 @@ async function home() {
   bindOpenGames();
   const setStep = step => { secondary.classList.add('is-visible'); document.querySelector('#login-step')?.classList.toggle('is-current', step === 'login'); document.querySelector('#spotify-step')?.classList.toggle('is-current', step === 'spotify'); secondary.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const refreshState = async () => { try { [spotify, auth] = await Promise.all([api('/api/spotify/status'), api('/api/auth/me')]); } catch {} renderTopbar(); bindSpotifyTop(); };
-  const createLobby = async (tvWindow = null) => {
-    if (!playlists.length) { tvWindow?.close(); return alert('No hi ha cap playlist disponible per crear la partida.'); }
-    const homeAction = document.querySelector('#home-action');
-    if (homeAction) homeAction.disabled = true;
-    showLoading('Carregant dades de Spotify...');
-    try {
-      const selected = playlists[0];
-      const game = await api('/api/games', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playlistId:selected.id, playlistName:selected.name, playlistDescription:selected.description, spotifyUrl:selected.spotifyUrl, songCount:selected.songCount, players:[], cardFields:['number','title','artist']})});
-      if (tvWindow && !tvWindow.closed) tvWindow.location.href = screenUrl(game.id);
-      location.href = adminUrl(`?setup=${encodeURIComponent(game.id)}`);
-    } catch (error) { hideLoading(); if (homeAction) homeAction.disabled = false; tvWindow?.close(); alert(error.message); }
-  };
-  document.querySelector('#home-action').addEventListener('click', () => { if (!auth.authenticated) return startGoogleLogin(); if (!spotify.authenticated) return setStep('spotify'); createLobby(isAdminPc ? openTvScreen() : null); });
+  document.querySelector('#home-action').addEventListener('click', () => { if (!auth.authenticated) return startGoogleLogin(); if (!spotify.authenticated) return setStep('spotify'); location.href = adminUrl('?new=1'); });
   const bindSpotifyTop = () => document.querySelector('#spotify-top')?.addEventListener('click', () => { if (!auth.authenticated) return startGoogleLogin(); if (!spotify.authenticated) return setStep('spotify'); try { connectSpotify(adminUrl()); } catch (error) { alert(error.message); } });
   bindSpotifyTop();
   document.querySelector('#spotify-step-button')?.addEventListener('click', async () => { const status = document.querySelector('#spotify-step-status'); if (!spotify.configured) { status.textContent = 'Primer completa el manual de configuració que tens aquí sota.'; document.querySelector('.spotify-setup-guide')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } status.textContent = 'Obrint Spotify...'; sessionStorage.setItem('spotify-login-flow', '1'); try { await connectSpotify(adminUrl()); } catch (error) { status.textContent = error.message; } });
@@ -123,23 +111,127 @@ async function home() {
   if (auth.authenticated && sessionStorage.getItem('pending-login-flow')) { sessionStorage.removeItem('pending-login-flow'); if (!spotify.authenticated) setStep('spotify'); }
 }
 
-async function setupView(id) {
-  document.title = 'Preparar partida · Bingo Musical';
-  let game; let playlists = [];
-  showLoading('Carregant dades de Spotify...');
+async function wizardView(existingId = '') {
+  document.title = 'Nova partida · Bingo Musical';
+  const json = body => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const steps = ['Joc i configuració', 'Llista de Spotify', 'Inici del joc'];
+  const wizard = { step: existingId ? 3 : 1, gameType: 'bingo', config: { rows: '', columns: '', numbersPerRow: '' }, playlist: null, gameId: existingId, game: null };
+  let catalog = null; let playlists = []; let starting = false; let creating = false;
+  showLoading('Preparant la partida...');
   try {
-    game = await api(`/api/games/${id}`);
-    try { playlists = await api('/api/spotify/playlists'); } catch { playlists = []; }
+    if (existingId) {
+      wizard.game = await api(`/api/games/${existingId}`);
+      if (wizard.game.status === 'playing') { location.href = adminUrl(`?admin=${encodeURIComponent(existingId)}`); return; }
+      wizard.gameId = wizard.game.id;
+    } else {
+      const [auth, spotify] = await Promise.all([api('/api/auth/me'), api('/api/spotify/status')]);
+      if (!auth.authenticated || !spotify.authenticated) { location.href = homeUrl; return; }
+      catalog = await api('/api/games/catalog');
+      const defaults = catalog.games.find(item => item.id === 'bingo').defaults;
+      wizard.config = { rows: String(defaults.rows), columns: String(defaults.columns), numbersPerRow: String(defaults.numbersPerRow) };
+      try { playlists = await api('/api/spotify/playlists'); } catch { playlists = []; }
+    }
   } finally { hideLoading(); }
-  let selectedPlaylist = playlists.find(item => item.id === game.playlist.id) || null;
-  app.innerHTML = `<main class="setup-page"><div class="setup-head"><h1>Sala ${esc(id)} preparada</h1><div class="room-code-card"><span>Codi de sala</span><strong>${esc(id)}</strong></div>${isAdminPc ? '<button class="button secondary" id="open-screen" type="button">Obrir pantalla</button>' : ''}</div><section class="setup-layout"><section class="panel setup-playlists"><div class="setup-playlist-header"><div><div class="eyebrow">Playlists de Spotify</div><h2>Quina música sona?</h2></div><button class="button primary setup-start" id="start-game" type="button">Inici Partida</button></div><div class="setup-playlist-list" id="setup-playlists">${playlists.length ? playlists.map(item => `<button class="setup-playlist ${item.id === game.playlist.id ? 'selected' : ''}" data-playlist="${esc(item.id)}" data-playlist-name="${esc(item.name)}" data-playlist-description="${esc(item.description || 'Playlist de Spotify')}" data-spotify-url="${esc(item.spotifyUrl || '')}" data-song-count="${esc(item.songCount)}"><span><strong>${esc(item.name)}</strong><small>${esc(item.description || 'Playlist de Spotify')}</small></span><b>${esc(item.songCount)} <small>cançons</small></b></button>`).join('') : '<span class="empty">No s’han pogut carregar les playlists de Spotify.</span>'}</div><p class="form-hint" id="setup-status"></p></section><aside class="panel setup-participants"><div class="eyebrow">Sala en directe</div><h2>Jugadors connectats</h2><div id="setup-players"><span class="empty">Encara no s’ha connectat ningú.</span></div></aside></section></main>`;
-  let starting = false;
-  const render = data => { game = data; const players = document.querySelector('#setup-players'); if (players) players.innerHTML = data.players.length ? data.players.map(player => `<div class="setup-player"><i></i><span>${esc(player.name)}</span></div>`).join('') : '<span class="empty">Encara no s’ha connectat ningú.</span>'; const startButton = document.querySelector('#start-game'); const connected = data.players.filter(player => player.connected).length; if (startButton && !starting) { startButton.disabled = connected === 0; startButton.textContent = connected ? `Inici Partida · ${connected} ${connected === 1 ? 'jugador' : 'jugadors'}` : 'Inici Partida'; } const hint = document.querySelector('#setup-status'); if (hint && !starting) { if (connected === 0) hint.textContent = 'Cal almenys un jugador connectat per començar.'; else if (hint.textContent === 'Cal almenys un jugador connectat per començar.') hint.textContent = ''; } };
-  render(game);
-  document.querySelector('#open-screen')?.addEventListener('click', () => openTvScreen(id));
-  document.querySelectorAll('.setup-playlist').forEach(button => button.addEventListener('click', () => { document.querySelectorAll('.setup-playlist').forEach(item => item.classList.remove('selected')); button.classList.add('selected'); selectedPlaylist = playlists.find(item => item.id === button.dataset.playlist) || null; document.querySelector('#setup-status').textContent = 'Playlist seleccionada.'; }));
-  document.querySelector('#start-game')?.addEventListener('click', async () => { const button = document.querySelector('#start-game'); const status = document.querySelector('#setup-status'); starting = true; button.disabled = true; button.textContent = 'Iniciant...'; status.textContent = 'Preparant els cartrons...'; try { if (!selectedPlaylist) throw new Error('Selecciona una playlist'); await api(`/api/games/${id}/start`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playlistId:selectedPlaylist.id, playlistName:selectedPlaylist.name, playlistDescription:selectedPlaylist.description, spotifyUrl:selectedPlaylist.spotifyUrl, songCount:selectedPlaylist.songCount})}); location.href = adminUrl(`?admin=${encodeURIComponent(id)}`); } catch (error) { starting = false; render(game); status.textContent = error.message; } });
-  pollTimer = setInterval(async () => { try { render(await api(`/api/games/${id}`)); } catch {} }, 500);
+
+  const limits = catalog?.limits.bingo; const songLimits = catalog?.playlistSongs;
+  const parse = value => /^\s*\d+\s*$/.test(String(value)) ? Number.parseInt(value, 10) : NaN;
+  const numericConfig = () => ({ rows: parse(wizard.config.rows), columns: parse(wizard.config.columns), numbersPerRow: parse(wizard.config.numbersPerRow) });
+  const configErrors = () => {
+    const { rows, columns, numbersPerRow } = numericConfig(); const errors = {};
+    if (!Number.isInteger(rows) || rows < limits.rows.min || rows > limits.rows.max) errors.rows = `Introdueix un enter entre ${limits.rows.min} i ${limits.rows.max}`;
+    if (!Number.isInteger(columns) || columns < limits.columns.min || columns > limits.columns.max) errors.columns = `Introdueix un enter entre ${limits.columns.min} i ${limits.columns.max}`;
+    if (!Number.isInteger(numbersPerRow) || numbersPerRow < 1) errors.numbersPerRow = 'Introdueix un enter d’1 o més';
+    if (!errors.columns && !errors.numbersPerRow && numbersPerRow > columns) errors.numbersPerRow = `No pot superar les columnes (${columns})`;
+    if (!errors.rows && !errors.columns && !errors.numbersPerRow && rows * numbersPerRow < columns) errors.numbersPerRow = `El cartró (${rows * numbersPerRow} cançons) no cobreix les ${columns} columnes`;
+    return errors;
+  };
+  const playlistIssue = item => {
+    const { rows, columns, numbersPerRow } = numericConfig(); const count = Number(item.songCount) || 0;
+    if (count < songLimits.min || count > songLimits.max) return `Ha de tenir entre ${songLimits.min} i ${songLimits.max} cançons`;
+    if (count < columns) return `Necessita almenys ${columns} cançons (una per columna)`;
+    if (count < rows * numbersPerRow) return `Necessita almenys ${rows * numbersPerRow} cançons per al cartró`;
+    return '';
+  };
+  const stepper = () => `<ol class="wizard-steps">${steps.map((label, index) => `<li class="${index + 1 === wizard.step ? 'is-current' : ''} ${index + 1 < wizard.step ? 'is-done' : ''}"><b>${index + 1}</b><span>${esc(label)}</span></li>`).join('')}</ol>`;
+  const frame = (title, content) => { app.innerHTML = `<main class="setup-page wizard-page"><div class="setup-head"><h1>${esc(title)}</h1>${wizard.step === 3 && isAdminPc ? '<button class="button secondary" id="open-screen" type="button">Obrir pantalla</button>' : ''}</div>${stepper()}${content}</main>`; };
+
+  const previewHtml = () => {
+    const { rows, columns, numbersPerRow } = numericConfig();
+    if (!Number.isInteger(rows) || !Number.isInteger(columns) || !Number.isInteger(numbersPerRow) || rows < 1 || columns < 1 || rows > 12 || columns > 30) return '';
+    const cells = [];
+    for (let row = 0; row < rows; row++) {
+      const filled = new Set(Array.from({ length: Math.min(numbersPerRow, columns) }, (_, index) => (Math.floor(index * columns / Math.max(numbersPerRow, 1)) + row) % columns));
+      for (let column = 0; column < columns; column++) cells.push(`<i class="${filled.has(column) ? 'is-filled' : ''}"></i>`);
+    }
+    return `<div class="wizard-preview" style="--preview-columns:${columns}" aria-hidden="true">${cells.join('')}</div>`;
+  };
+
+  const renderStep1 = () => {
+    frame('Nova partida', `<section class="panel wizard-panel"><div class="eyebrow">Pas 1</div><h2>Quin joc vols jugar?</h2><div class="wizard-games">${catalog.games.map(item => `<button type="button" class="wizard-game ${item.id === wizard.gameType ? 'selected' : ''}" data-game="${esc(item.id)}" ${item.available ? '' : 'disabled aria-disabled="true"'}><strong>${esc(item.name)}</strong><small>${esc(item.description)}</small>${item.available ? '' : '<span class="wizard-badge">Aviat</span>'}</button>`).join('')}</div><h2 class="wizard-subtitle">Configuració del Bingo</h2><div class="wizard-fields">${[['rows', 'Files'], ['columns', 'Columnes'], ['numbersPerRow', 'Caselles amb cançó per fila']].map(([key, label]) => `<label class="wizard-field"><span>${label}</span><input type="number" inputmode="numeric" min="1" step="1" id="cfg-${key}" data-config="${key}" value="${esc(wizard.config[key])}" /><small class="wizard-error" id="err-${key}" role="alert"></small></label>`).join('')}</div><p class="form-hint" id="wizard-summary"></p><div id="wizard-preview-slot"></div><div class="wizard-actions"><a class="button secondary" href="${homeUrl}">Cancel·la</a><button class="button primary" id="wizard-next" type="button">Següent</button></div></section>`);
+    const refresh = () => {
+      const errors = configErrors();
+      for (const key of ['rows', 'columns', 'numbersPerRow']) { const input = document.querySelector(`#cfg-${key}`); input.classList.toggle('is-invalid', Boolean(errors[key])); document.querySelector(`#err-${key}`).textContent = errors[key] || ''; }
+      const { rows, numbersPerRow } = numericConfig();
+      document.querySelector('#wizard-summary').textContent = Object.keys(errors).length ? '' : `${rows * numbersPerRow} cançons per cartró (${numbersPerRow} per fila).`;
+      document.querySelector('#wizard-preview-slot').innerHTML = Object.keys(errors).length ? '' : previewHtml();
+      document.querySelector('#wizard-next').disabled = Object.keys(errors).length > 0;
+    };
+    document.querySelectorAll('.wizard-game:not([disabled])').forEach(button => button.addEventListener('click', () => { wizard.gameType = button.dataset.game; document.querySelectorAll('.wizard-game').forEach(item => item.classList.toggle('selected', item === button)); }));
+    document.querySelectorAll('[data-config]').forEach(input => input.addEventListener('input', () => { wizard.config[input.dataset.config] = input.value; refresh(); }));
+    document.querySelector('#wizard-next').addEventListener('click', () => { if (Object.keys(configErrors()).length) return; wizard.step = 2; renderStep2(); });
+    refresh();
+  };
+
+  const renderStep2 = () => {
+    const list = playlists.length ? playlists.map(item => { const issue = playlistIssue(item); const selected = wizard.playlist?.id === item.id && !issue; return `<button type="button" class="setup-playlist ${selected ? 'selected' : ''}" data-playlist="${esc(item.id)}" ${issue ? 'disabled aria-disabled="true"' : ''}><span><strong>${esc(item.name)}</strong><small>${esc(issue || item.description || 'Playlist de Spotify')}</small></span><b>${esc(item.songCount)} <small>cançons</small></b></button>`; }).join('') : '<span class="empty">No s’ha trobat cap playlist al teu compte de Spotify.</span>';
+    if (wizard.playlist && playlistIssue(wizard.playlist)) wizard.playlist = null;
+    frame('Nova partida', `<section class="panel wizard-panel"><div class="eyebrow">Pas 2</div><h2>Quina música sona?</h2><div class="setup-playlist-list" id="setup-playlists">${list}</div><p class="form-hint wizard-error" id="wizard-status" role="alert"></p><div class="wizard-actions"><button class="button secondary" id="wizard-back" type="button">Enrere</button><button class="button primary" id="wizard-create" type="button" ${wizard.playlist ? '' : 'disabled'}>Crea la sala</button></div></section>`);
+    document.querySelector('#wizard-back').addEventListener('click', () => { wizard.step = 1; renderStep1(); });
+    document.querySelectorAll('.setup-playlist:not([disabled])').forEach(button => button.addEventListener('click', () => { wizard.playlist = playlists.find(item => item.id === button.dataset.playlist) || null; document.querySelectorAll('.setup-playlist').forEach(item => item.classList.toggle('selected', item === button)); document.querySelector('#wizard-create').disabled = !wizard.playlist; document.querySelector('#wizard-status').textContent = ''; }));
+    document.querySelector('#wizard-create').addEventListener('click', async () => {
+      if (!wizard.playlist || creating) return;
+      creating = true; const button = document.querySelector('#wizard-create'); const status = document.querySelector('#wizard-status');
+      button.disabled = true; status.textContent = '';
+      const tvWindow = isAdminPc ? openTvScreen() : null;
+      showLoading('Creant la sala...');
+      try {
+        const selected = wizard.playlist;
+        const game = await api('/api/games', json({ gameType: wizard.gameType, config: numericConfig(), playlistId: selected.id, playlistName: selected.name, playlistDescription: selected.description, spotifyUrl: selected.spotifyUrl, songCount: selected.songCount, players: [], cardFields: ['number', 'title', 'artist'] }));
+        if (tvWindow && !tvWindow.closed) tvWindow.location.href = screenUrl(game.id);
+        wizard.game = game; wizard.gameId = game.id; wizard.step = 3;
+        history.replaceState(null, '', adminUrl(`?setup=${encodeURIComponent(game.id)}`));
+        renderStep3();
+      } catch (error) { tvWindow?.close(); status.textContent = error.message; button.disabled = false; } finally { creating = false; hideLoading(); }
+    });
+  };
+
+  const renderStep3 = () => {
+    const id = wizard.gameId;
+    frame(`Sala ${id} preparada`, `<section class="setup-layout"><section class="panel setup-playlists"><div class="setup-playlist-header"><div><div class="eyebrow">Pas 3</div><h2>Tot a punt</h2></div><button class="button primary setup-start" id="start-game" type="button">Inici Partida</button></div><div class="room-code-card"><span>Codi de sala</span><strong>${esc(id)}</strong></div><p class="wizard-recap" id="wizard-recap"></p><p class="form-hint" id="setup-status"></p></section><aside class="panel setup-participants"><div class="eyebrow">Sala en directe</div><h2>Jugadors connectats</h2><div id="setup-players"><span class="empty">Encara no s’ha connectat ningú.</span></div></aside></section>`);
+    const render = data => {
+      wizard.game = data;
+      const recap = document.querySelector('#wizard-recap'); const config = data.config || {};
+      if (recap) recap.textContent = `Bingo · ${config.rows}×${config.columns} · ${config.numbersPerRow} cançons per fila · ${data.playlist?.name || 'Playlist de Spotify'}`;
+      const players = document.querySelector('#setup-players');
+      if (players) players.innerHTML = data.players.length ? data.players.map(player => `<div class="setup-player"><i></i><span>${esc(player.name)}</span></div>`).join('') : '<span class="empty">Encara no s’ha connectat ningú.</span>';
+      const startButton = document.querySelector('#start-game'); const connected = data.players.filter(player => player.connected).length;
+      if (startButton && !starting) { startButton.disabled = connected === 0; startButton.textContent = connected ? `Inici Partida · ${connected} ${connected === 1 ? 'jugador' : 'jugadors'}` : 'Inici Partida'; }
+      const hint = document.querySelector('#setup-status');
+      if (hint && !starting) { if (connected === 0) hint.textContent = 'Cal almenys un jugador connectat per començar.'; else if (hint.textContent === 'Cal almenys un jugador connectat per començar.') hint.textContent = ''; }
+    };
+    render(wizard.game);
+    document.querySelector('#open-screen')?.addEventListener('click', () => openTvScreen(id));
+    document.querySelector('#start-game').addEventListener('click', async () => {
+      const button = document.querySelector('#start-game'); const status = document.querySelector('#setup-status');
+      starting = true; button.disabled = true; button.textContent = 'Iniciant...'; status.textContent = 'Preparant els cartrons...';
+      try { await api(`/api/games/${id}/start`, json({})); location.href = adminUrl(`?admin=${encodeURIComponent(id)}`); }
+      catch (error) { starting = false; render(wizard.game); status.textContent = error.message; }
+    });
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(async () => { try { render(await api(`/api/games/${id}`)); } catch {} }, 500);
+  };
+
+  if (wizard.step === 3) renderStep3(); else renderStep1();
 }
 
 async function legacyHostView(id) {
@@ -306,4 +398,4 @@ function renderCard(id) {
   pollTimer = setInterval(async () => { try { state.game = await api(`/api/games/${id}?view=player`); if (state.game.status === 'finished') return renderFinished(); await api(`/api/games/${id}/heartbeat`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); } catch {} }, 1500);
 }
 
-(async function start() { try { if (pollTimer) clearInterval(pollTimer); setupPwa(); await restoreOAuthSession(); if (isPlayerEntry) { if (room) await mobileView(room); else await playerHome(); } else if (params.get('screen')) await screenView(params.get('screen')); else if (params.get('admin') || params.get('host')) await hostView(params.get('admin') || params.get('host')); else if (params.get('setup')) await setupView(params.get('setup')); else await home(); } catch (error) { app.innerHTML = `<main><div class="panel"><h2>No s’ha pogut obrir la partida</h2><p class="sub">${esc(error.message)}</p><a class="button primary" href="${homeUrl}" style="display:inline-block;text-decoration:none">Tornar a l’inici</a></div></main>`; } })();
+(async function start() { try { if (pollTimer) clearInterval(pollTimer); setupPwa(); await restoreOAuthSession(); if (isPlayerEntry) { if (room) await mobileView(room); else await playerHome(); } else if (params.get('screen')) await screenView(params.get('screen')); else if (params.get('admin') || params.get('host')) await hostView(params.get('admin') || params.get('host')); else if (params.get('setup')) await wizardView(params.get('setup')); else if (params.get('new')) await wizardView(); else await home(); } catch (error) { app.innerHTML = `<main><div class="panel"><h2>No s’ha pogut obrir la partida</h2><p class="sub">${esc(error.message)}</p><a class="button primary" href="${homeUrl}" style="display:inline-block;text-decoration:none">Tornar a l’inici</a></div></main>`; } })();

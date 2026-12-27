@@ -1,12 +1,12 @@
 const crypto = require('crypto');
 const os = require('os');
 const { playlistSummary } = require('./playlists');
-const { bingoNumColumns, bingoNumRows } = require('./config');
+const { configForGame } = require('./games-catalog');
 
 function publicGame(game, audience = 'admin') {
   const drawn = audience === 'player' ? game.drawn.map(song => ({ playlistNumber: song.playlistNumber })) : audience === 'screen' ? game.drawn.map(song => song.revealed ? song : {}) : game.drawn;
   const players = game.players.map(({ joinTokenHash, connectedAt, lastSeenAt, ...player }) => player);
-  return { id: game.id, playlist: playlistSummary(game.playlist), cardFields: game.cardFields, maxSongs: game.maxSongs, players, drawn, paused: game.paused, revealed: game.revealed, status: game.status, createdAt: game.createdAt };
+  return { id: game.id, gameType: game.gameType || 'bingo', config: configForGame(game), playlist: playlistSummary(game.playlist), cardFields: game.cardFields, maxSongs: game.maxSongs, players, drawn, paused: game.paused, revealed: game.revealed, status: game.status, createdAt: game.createdAt };
 }
 
 function randomize(items) { return [...items].sort(() => Math.random() - 0.5); }
@@ -44,13 +44,15 @@ function cardPattern(capacities, rowCount, numbersPerRow) {
   const totalCapacity = capacities.reduce((total, capacity) => total + Math.min(rowCount, capacity), 0);
   if (activeColumns < 1 || totalNumbers < activeColumns || totalCapacity < totalNumbers) throw new Error(`No es pot generar un cartró de ${rowCount} files: calen ${totalNumbers} números i no hi ha prou capacitat per columna`);
   const lastActiveColumn = capacities.reduce((last, capacity, column) => capacity ? column : last, -1);
-  for (let attempt = 0; attempt < 5000; attempt++) {
+  for (let attempt = 0; attempt < 3000; attempt++) {
     const counts = chooseColumnCounts(capacities, rowCount, numbersPerRow);
     if (!counts) continue;
     const rows = Array.from({ length: rowCount }, () => Array(capacities.length).fill(0));
     const rowTotals = Array(rowCount).fill(0);
     const columns = randomize(counts.map((count, column) => ({ count, column })).filter(item => item.count));
+    let budget = 2000;
     const fill = index => {
+      if (--budget < 0) return false;
       if (index === columns.length) return rowTotals.every(total => total === numbersPerRow) && hasNoLongEmptyRuns(rows, lastActiveColumn, rowCount);
       const { count, column } = columns[index];
       const options = randomize(combinations(Array.from({ length: rowCount }, (_, row) => row), count));
@@ -68,9 +70,7 @@ function cardPattern(capacities, rowCount, numbersPerRow) {
 }
 
 function createCard(game, playerId) {
-  const columns = bingoNumColumns();
-  const rowCount = bingoNumRows();
-  const numbersPerRow = 5;
+  const { columns, rows: rowCount, numbersPerRow } = configForGame(game);
   const songs = (game.playlist.songs || []).map((song, index) => ({ ...song, number: index + 1 }));
   if (songs.length < columns) throw new Error(`La playlist necessita almenys ${columns} cançons per omplir les columnes`);
   const baseRangeSize = Math.floor(songs.length / columns);
@@ -112,4 +112,4 @@ function localIp() {
 }
 
 function newGameId() { return crypto.randomBytes(3).toString('hex').toUpperCase(); }
-module.exports = { publicGame, createCard, syncDrawnMarks, localIp, newGameId };
+module.exports = { cardPattern, publicGame, createCard, syncDrawnMarks, localIp, newGameId };

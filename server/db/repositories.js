@@ -1,17 +1,21 @@
 const crypto = require('crypto');
 const { games, groups, importedPlaylists, supabase, supabaseConfigured } = require('./supabase');
-const { bingoNumColumns, bingoNumRows } = require('../config');
+const { configForGame } = require('../games-catalog');
 
 function normalizeId(id) { return String(id || '').toUpperCase(); }
 function playlistFromSnapshot(snapshot) { return snapshot || { id: 'unknown', name: 'Playlist', songs: [], songCount: 0 }; }
 
 function hydrateGame(gameRow, participantRows, cardRows, drawRows) {
+  const gameType = gameRow.game_type || 'bingo';
+  const config = configForGame({ gameType, config: gameRow.game_config });
   const cards = new Map(cardRows.map(row => [row.participant_id, row.cells]));
   const draws = drawRows.map(row => ({ ...(row.song_snapshot || {}), playlistNumber: row.playlist_number, revealed: row.revealed, at: new Date(row.drawn_at).getTime() }));
   return {
     id: gameRow.id,
     groupId: gameRow.group_id,
     hostId: gameRow.host_id || null,
+    gameType,
+    config,
     playlist: playlistFromSnapshot(gameRow.playlist_snapshot),
     cardFields: gameRow.card_fields || ['number', 'title', 'artist'],
     maxSongs: playlistFromSnapshot(gameRow.playlist_snapshot).songs?.length || 0,
@@ -27,7 +31,7 @@ function hydrateGame(gameRow, participantRows, cardRows, drawRows) {
       connectedAt: row.connected_at ? new Date(row.connected_at).getTime() : null,
       lastSeenAt: row.last_seen_at ? new Date(row.last_seen_at).getTime() : null,
       joinTokenHash: row.join_token_hash || null,
-      card: cards.has(row.id) ? { playerId: row.id, rows: bingoNumRows(), columns: bingoNumColumns(), cells: cards.get(row.id) } : null
+      card: cards.has(row.id) ? { playerId: row.id, rows: config.rows, columns: config.columns, cells: cards.get(row.id) } : null
     }))
   };
 }
@@ -63,6 +67,8 @@ async function saveGame(game) {
     playlist_id: game.playlist.id,
     playlist_snapshot: game.playlist,
     card_fields: game.cardFields,
+    game_type: game.gameType || 'bingo',
+    game_config: configForGame(game),
     status: game.status,
     paused: Boolean(game.paused),
     revealed: Boolean(game.revealed),
@@ -141,4 +147,4 @@ async function touchParticipant(gameId, playerId, token) {
   return true;
 }
 
-module.exports = { games, groups, importedPlaylists, findGame, saveGame, listOpenGames, touchParticipant, tokenHash, supabase, supabaseConfigured };
+module.exports = { games, groups, importedPlaylists, findGame, saveGame, listOpenGames, touchParticipant, tokenHash, supabase, supabaseConfigured, hydrateGame };
