@@ -49,3 +49,32 @@ The system SHALL preserve the current waiting, card generation, song marking and
 #### Scenario: Player marks a card cell
 - **WHEN** the player toggles a non-free cell on the card
 - **THEN** the system persists the mark and keeps the card state synchronized with the current game
+
+### Requirement: Player can join through the room link
+
+The system SHALL accept `/player?room=<code>` and show the join form with the room code already filled in, giving the same result as typing that code.
+
+#### Scenario: Player opens the QR link in the browser
+- **WHEN** a player scans the QR with the phone camera and opens `/player?room=<code>`
+- **THEN** the join form is shown with that room code filled in and only the name left to enter
+
+#### Scenario: Room link has an unknown code
+- **WHEN** the player opens `/player?room=<code>` with a code that does not identify a game
+- **THEN** the system shows a recoverable error and keeps the join form available
+
+### Requirement: Player can scan the QR inside the app
+
+The Player view SHALL offer a control to scan the join QR with the device camera, working on iOS Safari and Android browsers, and SHALL fill in the room code like the room link does.
+
+#### Scenario: Player scans a valid QR
+- **WHEN** the player scans a QR whose URL belongs to the application origin and has a `room` parameter
+- **THEN** the room code is filled in and the camera stops
+
+#### Scenario: Player scans an unrelated QR
+- **WHEN** the scanned QR is not a join URL of this application
+- **THEN** the system ignores it and keeps scanning or shows that it is not a valid bingo QR
+
+#### Scenario: Camera is unavailable or denied
+- **WHEN** the camera permission is denied or the page is not served over a secure context
+- **THEN** the system shows a recoverable message and the manual room-code field keeps working
+

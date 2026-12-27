@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const { findGame, saveGame, touchParticipant, tokenHash } = require('../db/repositories');
 const { allPlaylists } = require('../services/playlist-service');
-const { publicGame, createCard } = require('../services/game-service');
+const { publicGame, createCard, syncDrawnMarks } = require('../services/game-service');
 const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify } = require('../services/spotify-service');
 const { authenticateOrganizer } = require('../auth/organizer-auth');
 const { body, send } = require('../response');
@@ -72,9 +72,9 @@ async function handle(req, res, url) {
       player = { id: crypto.randomUUID(), name: requestedName, connected: false, card: null };
       game.players.push(player);
     }
+    if (!player && requestedName && game.status === 'playing') return send(res, 409, { error: 'La partida és plena i no admet més jugadors' });
     if (!player) return send(res, 400, { error: 'Aquest jugador no forma part de la partida' });
-    if (game.status === 'playing' && !player.card) return send(res, 409, { error: 'La partida ja ha començat i no admet nous jugadors' });
-    const recoveryByName = game.status === 'playing' && !data.playerId && Boolean(requestedName) && Boolean(player.card);
+    const recoveryByName = game.status === 'playing' && !data.playerId && Boolean(requestedName);
     const wasPreconfigured = !player.joinTokenHash;
     let joinToken = String(data.joinToken || '');
     if (player.joinTokenHash) {
@@ -88,6 +88,10 @@ async function handle(req, res, url) {
     player.connected = true; player.connectedAt = Date.now(); player.lastSeenAt = Date.now();
     if (legacyPreconfiguredPlayer && !player.card) {
       try { player.card = createCard(game, player.id); game.status = 'playing'; } catch (error) { return send(res, 400, { error: error.message }); }
+    }
+    if (game.status === 'playing') {
+      if (!player.card) { try { player.card = createCard(game, player.id); } catch (error) { return send(res, 400, { error: error.message }); } }
+      else syncDrawnMarks(game, player.card);
     }
     await saveGame(game); await touchParticipant(game.id, player.id, joinToken);
     return send(res, 200, { player: { id: player.id, name: player.name }, joinToken, card: player.card, game: publicGame(game, 'player') });

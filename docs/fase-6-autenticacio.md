@@ -40,6 +40,8 @@ Per activar el botó `Continuar amb Google`:
 4. A `Authentication → URL Configuration`, posa com a Site URL
    `https://bingomusical-pi.vercel.app` i afegeix també
    `https://bingomusical-pi.vercel.app/` a Redirect URLs.
+   Si l'organitzador entra des de `/admin/mobile`, afegeix també
+   `https://bingomusical-pi.vercel.app/admin/mobile` a Redirect URLs.
 
 Supabase gestiona la redirecció de Google i torna a l’aplicació amb la sessió
 al fragment de la URL; el frontend la desa per enviar el JWT a l’API.

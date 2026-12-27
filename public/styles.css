@@ -108,3 +108,19 @@ body[data-entry="player"] #site-topbar { display:none; }
 @media (orientation:portrait) {
   .card-page .card-sheet { width:100vw; height:min(100vh, calc(100vw / 1.4)); height:min(100dvh, calc(100vw / 1.4)); }
 }
+
+/* Entrades Admin PC / mòbil, QR local i escàner */
+.screen-qr .screen-qr-code { width:min(80%,360px); padding:14px; background:#fff; border-radius:18px; margin:22px auto; box-shadow:0 0 35px rgba(216,255,62,.12); }
+.screen-qr .screen-qr-code svg { display:block; width:100%; height:auto; }
+@media (max-width:760px) { .screen-qr .screen-qr-code { width:min(65vw,280px); } }
+.room-code-card { display:flex; flex-direction:column; gap:2px; padding:10px 18px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.04); }
+.room-code-card span { font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+.room-code-card strong { font-size:clamp(2rem,8vw,3rem); letter-spacing:.18em; line-height:1.1; color:var(--lime); }
+body[data-admin-mode="mobile"] .room-code-card { align-self:stretch; text-align:center; }
+.room-field { display:flex; gap:8px; align-items:stretch; }
+.room-field input { flex:1; min-width:0; }
+.room-field .button { white-space:nowrap; }
+.scan-overlay { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.86); }
+.scan-box { width:min(100%,460px); display:flex; flex-direction:column; gap:12px; align-items:stretch; }
+.scan-box video { width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:18px; background:#000; }
+.scan-status { margin:0; text-align:center; color:var(--ink); line-height:1.4; }

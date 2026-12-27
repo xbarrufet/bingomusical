@@ -45,16 +45,25 @@ server/
 
 Els mòduls plans antics es mantenen com a compatibilitat durant aquesta fase i es retiraran quan acabem de moure tota la implementació dels serveis.
 
-En producció hi ha dues entrades separades dins del domini gratuït de Vercel:
+Hi ha tres entrades dins del mateix domini (a Vercel, `https://<projecte>.vercel.app`):
 
-- `https://<projecte>.vercel.app/admin` per a l’organitzador, des de PC o mòbil.
-- `https://<projecte>.vercel.app/player` per als jugadors, des del mòbil.
+| URL | Per a qui | Comportament |
+|---|---|---|
+| `/admin` (i `/`) | Organitzador des de PC | En crear la partida s'obre la pantalla TV (projectable) amb el QR per entrar; el botó «Obrir pantalla» és sempre visible. No és instal·lable com a PWA. |
+| `/admin/mobile` | Organitzador només amb el mòbil | Sense pantalla TV ni QR: es mostra el codi de sala en gran. Instal·lable com a PWA. |
+| `/player` | Jugadors, des del mòbil | Entren amb nom i codi de sala. Instal·lable com a PWA. |
 
-En local, la portada manté el flux d’organitzador a `http://localhost:3000`.
-El Player es pot provar amb `http://localhost:3000/player`.
+En local, el mateix: `http://localhost:3000/admin`, `/admin/mobile` i `/player`.
 
-Per jugar, obre la URL de Player, escriu el nom i introdueix el codi de sala
-que mostra Admin. El flux mòbil no necessita QR ni pantalla TV.
+Un jugador pot entrar de tres maneres equivalents, que acaben al mateix formulari amb el codi omplert:
+
+1. Escrivint el codi de sala a `/player`.
+2. Escanejant el QR amb la càmera del mòbil i obrint l'enllaç (`/player?room=<codi>`).
+3. Prement «Escaneja QR» dins de Player i apuntant a la pantalla TV.
+
+El QR es genera al navegador (`public/vendor/qrcode.js`) i l'escàner usa `public/vendor/jsQR.js`; cap codi de sala surt cap a serveis externs. La càmera només funciona sobre HTTPS o `localhost`: amb `http://192.168.x.x` el botó d'escaneig mostra un avís i cal escriure el codi o fer servir la càmera nativa.
+
+Si s'usa Google Auth des de `/admin/mobile`, cal afegir `https://<projecte>.vercel.app/admin/mobile` a les Redirect URLs de Supabase (vegeu `docs/fase-6-autenticacio.md`). La Redirect URI de Spotify no canvia (`/api/spotify/callback`).
 
 ## Configuració de Spotify
 
@@ -77,6 +86,7 @@ columnes a partir del nombre de cançons disponible.
 - Carregar una playlist directament des de la seva URL de Spotify; les playlists locals continuen disponibles.
 - Generar i mostrar un codi de sala.
 - Registrar el jugador des de la URL Player amb el seu nom i el codi de sala.
+- Entrar un cop la partida ha començat: un nom nou rep un cartró aleatori i un nom existent recupera el seu cartró original, en ambdós casos amb les cançons ja extretes marcades (màxim 40 jugadors).
 - Mostrar les playlists disponibles en una taula amb nom, descripció i nombre de temes.
 - Generar un cartró aleatori 5×5 amb casella lliure central a partir de la playlist seleccionada.
 - Extreure cançons des de la pantalla de control.

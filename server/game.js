@@ -99,6 +99,12 @@ function createCard(game, playerId) {
   return { playerId, rows: rowCount, columns, cells };
 }
 
+function syncDrawnMarks(game, card) {
+  const drawnNumbers = new Set((game.drawn || []).map(song => String(song.playlistNumber ?? song.number ?? '')));
+  for (const cell of card.cells || []) if (!cell.empty && drawnNumbers.has(String(cell.number))) cell.marked = true;
+  return card;
+}
+
 function localIp() {
   const interfaces = os.networkInterfaces();
   for (const entries of Object.values(interfaces)) for (const entry of entries || []) if (entry.family === 'IPv4' && !entry.internal) return entry.address;
@@ -106,4 +112,4 @@ function localIp() {
 }
 
 function newGameId() { return crypto.randomBytes(3).toString('hex').toUpperCase(); }
-module.exports = { publicGame, createCard, localIp, newGameId };
+module.exports = { publicGame, createCard, syncDrawnMarks, localIp, newGameId };

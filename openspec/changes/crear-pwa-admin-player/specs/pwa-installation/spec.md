@@ -2,21 +2,25 @@
 
 ## Purpose
 
-Fa que les experiències Admin i Player es puguin instal·lar i utilitzar com a PWA des dels seus punts d’entrada, mantenint una interfície usable en mòbil i dades de partida actualitzades.
+Fa que les experiències Admin mòbil i Player es puguin instal·lar i utilitzar com a PWA des dels seus punts d’entrada, mantenint una interfície usable en mòbil i dades de partida actualitzades.
 
 ## ADDED Requirements
 
-### Requirement: Admin and Player are independently installable
+### Requirement: Admin mobile and Player are independently installable
 
-The system SHALL provide install metadata for Admin and Player with distinct application names, icons and start URLs.
+The system SHALL provide two install manifests, one for Admin mobile and one for Player, with distinct application names, icons and start URLs. Admin PC SHALL NOT be offered as an installable application.
 
-#### Scenario: User installs Admin
-- **WHEN** a user installs the application from the Admin URL
-- **THEN** the installed application opens the Admin entry point with Admin branding
+#### Scenario: User installs Admin mobile
+- **WHEN** a user installs the application from `/admin/mobile`
+- **THEN** the installed application opens `/admin/mobile` with Admin branding
 
 #### Scenario: User installs Player
-- **WHEN** a user installs the application from the Player URL
-- **THEN** the installed application opens the Player entry point with Player branding
+- **WHEN** a user installs the application from `/player`
+- **THEN** the installed application opens `/player` with Player branding
+
+#### Scenario: Admin PC has no install manifest
+- **WHEN** the page is opened at `/admin`
+- **THEN** it does not reference an install manifest
 
 ### Requirement: Mobile views remain usable without horizontal overflow
 
@@ -27,7 +31,7 @@ The Admin and Player experiences SHALL adapt their layout and controls to common
 - **THEN** the name and room-code form is readable, usable and does not overflow horizontally
 
 #### Scenario: Admin controls a game on a mobile viewport
-- **WHEN** the Admin URL is opened on a narrow mobile viewport
+- **WHEN** `/admin/mobile` is opened on a narrow mobile viewport
 - **THEN** the room code, participants and game controls remain accessible without requiring the TV screen view
 
 ### Requirement: Live game API responses are not served stale by the PWA cache
