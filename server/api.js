@@ -1,10 +1,11 @@
-const { port } = require('./db/supabase');
+const { port } = require('./state');
 const { send } = require('./response');
 const { localIp } = require('./services/game-service');
 const { handle: handleGroups } = require('./routes/groups');
 const { handle: handleGames } = require('./routes/games');
 const { handle: handlePlaylists } = require('./routes/playlists');
 const { handle: handleSpotify } = require('./routes/spotify');
+const { handle: handleSpotifyCredentials } = require('./routes/spotify-credentials');
 const { handle: handleAuth } = require('./routes/auth');
 
 async function api(req, res, url) {
@@ -19,6 +20,8 @@ async function api(req, res, url) {
   if (parts[1] === 'games') await handleGames(req, res, url);
   if (res.headersSent) return true;
   if (parts[1] === 'playlists') await handlePlaylists(req, res, url);
+  if (res.headersSent) return true;
+  if (parts[1] === 'spotify') await handleSpotifyCredentials(req, res, url);
   if (res.headersSent) return true;
   if (parts[1] === 'spotify') await handleSpotify(req, res, url);
   if (res.headersSent) return true;

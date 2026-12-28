@@ -22,7 +22,7 @@ async function main() {
     const playlist = (await call(base, '/api/playlists', null, 'GET')).data.find(item => item.songCount >= 25);
     const id = (await call(base, '/api/games', { playlistId: playlist.id })).data.id;
     assert.strictEqual((await call(base, '/api/games', null, 'GET')).status, 200);
-    const { games } = require('../server/db/supabase');
+    const { games } = require('../server/state');
     const playingId = (await call(base, '/api/games', { playlistId: playlist.id })).data.id;
     games.get(playingId).status = 'playing';
     const closedPlaying = await call(base, `/api/games/${playingId}/close`);

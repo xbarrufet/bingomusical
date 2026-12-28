@@ -46,7 +46,8 @@ server/
   http.js                       HTTP, fitxers estàtics, callback d'OAuth
   api.js                        enrutament /api/*
   routes/ auth|groups|games|playlists|spotify
-  services/                     capes de servei (game, group, playlist, spotify)
+  services/game-service.js      regles de joc (crear, entrar, extreure, marcar...), errors GameError
+  services/                     altres capes (group, playlist, spotify)
   auth/organizer-auth.js        valida el Bearer token amb Supabase Auth
   db/supabase.js                carrega l'entorn i crea el client (service role)
   db/repositories.js            lectura/escriptura de partides i grups; hidratació
@@ -54,11 +55,34 @@ server/
   games-catalog.js              jocs, configuració i límits del cartró
   playback.js                   rellotge de reproducció per sincronitzar lletres
   lyrics.js                     lletres de LRCLIB amb cache
-  spotify.js, spotify-secrets.js  Spotify, credencials, xifratge i state
-public/                         app.js, styles.css, manifests i service workers, vendor/
+  spotify.js                    API de Spotify i reproducció (sense saber on es guarden les credencials)
+  spotify-config.js             scopes i redirect URI
+  spotify-credentials.js        credencials, refresh token i state d'OAuth (Supabase)
+  spotify-secrets.js            xifratge i signatura de l'state
+public/                         app.js, admin-home.js, styles.css, manifests i service workers, vendor/
 supabase/migrations/            esquema SQL, append-only
 scripts/                        tests i comprovacions
 ```
+
+### Fitxers substituïbles entre versions
+
+El codi està organitzat perquè dues versions comparteixin el nucli (jocs, cartrons, lletres, playback, pantalles) i només difereixin en aquests fitxers. La resta ha de ser idèntica.
+
+| Costura | Fitxers | Versió Supabase (aquesta) |
+|---|---|---|
+| Auth | `server/auth/organizer-auth.js`, `server/routes/auth.js` | Supabase Auth + Bearer token |
+| Persistència | `server/db/supabase.js`, `server/db/repositories.js` | Supabase, amb memòria si no està configurat |
+| Credencials Spotify | `server/spotify-credentials.js`, `server/spotify-secrets.js`, `server/routes/spotify-credentials.js` | credencials per organitzador xifrades a la BD |
+| Estat OAuth | dins `server/spotify-credentials.js` | signat amb HMAC |
+| UI d'accés | `public/admin-home.js` i el `<script>` de supabase-js a `public/index.html` | login (Google/correu) i credencials de Spotify |
+
+`ownerId` (l'identificador de l'organitzador) és opac per al codi compartit. Les rutes obtenen l'organitzador amb `requireOrganizer(req, res, game?)`.
+
+### Afegir un joc nou
+
+1. Definir el joc a `server/games-catalog.js`: `id`, `name`, `available`, `defaults`, `normalizeConfig`, `validate` i, si cal, `validateSetup(config, { songCount })` per a comprovacions que depenen de la playlist.
+2. Posar les regles pròpies (cartró, extracció, guanyar) en un mòdul nou, no a `routes/games.js`; les rutes només delegen a `services/game-service.js`.
+3. No tocar cap fitxer substituïble: així el joc arriba a l'altra versió amb un `git merge` sense conflictes.
 
 ## 2. Model de dades
 

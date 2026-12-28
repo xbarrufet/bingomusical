@@ -6,7 +6,7 @@ for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE
 const http = require('http');
 const assert = require('assert');
 const { handleHttpRequest } = require('../server/http');
-const { games } = require('../server/db/supabase');
+const { games } = require('../server/state');
 
 const server = http.createServer(handleHttpRequest);
 

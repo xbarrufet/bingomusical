@@ -1,5 +1,6 @@
 const crypto = require('crypto');
-const { games, groups, importedPlaylists, supabase, supabaseConfigured } = require('./supabase');
+const { games, groups, importedPlaylists } = require('../state');
+const { supabase, supabaseConfigured } = require('./supabase');
 const { configForGame } = require('../games-catalog');
 
 function normalizeId(id) { return String(id || '').toUpperCase(); }
@@ -156,4 +157,60 @@ async function touchParticipant(gameId, playerId, token) {
   return true;
 }
 
-module.exports = { games, groups, importedPlaylists, findGame, saveGame, savePlayback, listOpenGames, touchParticipant, tokenHash, supabase, supabaseConfigured, hydrateGame };
+
+// Cache de lletres: Supabase si està configurat, memòria en cas contrari. Les lletres no trobades caduquen.
+const NOT_FOUND_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const lyricsMemoryCache = new Map();
+function freshLyrics(record) { return record && (record.status === 'found' || Date.now() - new Date(record.fetchedAt).getTime() < NOT_FOUND_TTL_MS); }
+function lyricsFromRow(row) { return { key: row.key, status: row.status, syncedLrc: row.synced_lrc, plain: row.plain, fetchedAt: row.fetched_at }; }
+
+async function readLyricsCache(keys) {
+  const wanted = [...new Set(keys)]; const result = new Map();
+  if (!supabaseConfigured) { for (const key of wanted) if (freshLyrics(lyricsMemoryCache.get(key))) result.set(key, lyricsMemoryCache.get(key)); return result; }
+  if (!wanted.length) return result;
+  const { data, error } = await supabase.from('song_lyrics').select('*').in('key', wanted);
+  if (error) throw error;
+  for (const row of data || []) { const record = lyricsFromRow(row); if (freshLyrics(record)) result.set(record.key, record); }
+  return result;
+}
+
+async function writeLyricsCache(key, found) {
+  const record = { key, status: found.status, syncedLrc: found.syncedLrc, plain: found.plain, fetchedAt: new Date().toISOString() };
+  if (!supabaseConfigured) { lyricsMemoryCache.set(key, record); return record; }
+  const { error } = await supabase.from('song_lyrics').upsert({ key, status: found.status, synced_lrc: found.syncedLrc, plain: found.plain, source: 'lrclib', duration_seconds: found.durationSeconds, fetched_at: record.fetchedAt });
+  if (error) throw error;
+  return record;
+}
+
+// Grups (llegat): mateixa estratègia, Supabase o memòria.
+
+async function createGroup(name = 'Nova família', hostId = null) {
+  const id = crypto.randomBytes(3).toString('hex').toUpperCase();
+  const group = { id, name: String(name).trim() || 'Nova família', members: [], createdAt: Date.now() };
+  if (supabaseConfigured) {
+    const result = await supabase.from('groups').insert({ id, host_id: hostId, name: group.name, status: 'lobby' });
+    if (result.error) throw result.error;
+  } else groups.set(id, group);
+  return group;
+}
+
+async function getGroup(id) {
+  const key = String(id).toUpperCase();
+  if (!supabaseConfigured) return groups.get(key);
+  const group = await supabase.from('groups').select('*').eq('id', key).maybeSingle();
+  if (group.error) throw group.error;
+  if (!group.data) return null;
+  const members = await supabase.from('participants').select('id,name,connected_at,last_seen_at').eq('group_id', key).order('created_at');
+  if (members.error) throw members.error;
+  return { id: group.data.id, name: group.data.name, status: group.data.status, members: (members.data || []).map(member => ({ id: member.id, name: member.name, connected: Boolean(member.last_seen_at && Date.now() - new Date(member.last_seen_at).getTime() < 30000) })), createdAt: new Date(group.data.created_at).getTime() };
+}
+async function addMember(group, name) {
+  const member = { id: crypto.randomUUID(), name: String(name).trim() };
+  if (supabaseConfigured) {
+    const result = await supabase.from('participants').insert({ id: member.id, group_id: group.id, name: member.name });
+    if (result.error) throw result.error;
+  } else group.members.push(member);
+  return member;
+}
+
+module.exports = { createGroup, getGroup, addMember, readLyricsCache, writeLyricsCache, lyricsMemoryCache, games, groups, importedPlaylists, findGame, saveGame, savePlayback, listOpenGames, touchParticipant, tokenHash, hydrateGame };

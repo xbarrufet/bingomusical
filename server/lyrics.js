@@ -1,9 +1,7 @@
-const { supabase, supabaseConfigured } = require('./db/supabase');
+const { readLyricsCache: readCache, writeLyricsCache: writeCache, lyricsMemoryCache: memoryCache } = require('./db/repositories');
 const { configForGame } = require('./games-catalog');
 
 const LRCLIB_USER_AGENT = 'BingoMusical/1.0';
-const NOT_FOUND_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const memoryCache = new Map();
 
 function lrclibBase() { return String(process.env.LRCLIB_BASE_URL || 'https://lrclib.net').replace(/\/+$/, ''); }
 function normalizeText(value) { return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
@@ -70,27 +68,6 @@ async function fetchLrclib(song, options = {}) {
   }
   if (!match) return { status: 'not_found', syncedLrc: null, plain: null, durationSeconds };
   return { status: 'found', syncedLrc: match.syncedLyrics || null, plain: match.plainLyrics || null, durationSeconds: Number(match.duration) || durationSeconds };
-}
-
-function fresh(record) { return record && (record.status === 'found' || Date.now() - new Date(record.fetchedAt).getTime() < NOT_FOUND_TTL_MS); }
-function fromRow(row) { return { key: row.key, status: row.status, syncedLrc: row.synced_lrc, plain: row.plain, fetchedAt: row.fetched_at }; }
-
-async function readCache(keys) {
-  const wanted = [...new Set(keys)]; const result = new Map();
-  if (!supabaseConfigured) { for (const key of wanted) if (fresh(memoryCache.get(key))) result.set(key, memoryCache.get(key)); return result; }
-  if (!wanted.length) return result;
-  const { data, error } = await supabase.from('song_lyrics').select('*').in('key', wanted);
-  if (error) throw error;
-  for (const row of data || []) { const record = fromRow(row); if (fresh(record)) result.set(record.key, record); }
-  return result;
-}
-
-async function writeCache(key, found) {
-  const record = { key, status: found.status, syncedLrc: found.syncedLrc, plain: found.plain, fetchedAt: new Date().toISOString() };
-  if (!supabaseConfigured) { memoryCache.set(key, record); return record; }
-  const { error } = await supabase.from('song_lyrics').upsert({ key, status: found.status, synced_lrc: found.syncedLrc, plain: found.plain, source: 'lrclib', duration_seconds: found.durationSeconds, fetched_at: record.fetchedAt });
-  if (error) throw error;
-  return record;
 }
 
 // Obté la lletra d'una cançó: de la cache o de LRCLIB. No llança: si LRCLIB falla retorna { status: 'error' } sense guardar res.

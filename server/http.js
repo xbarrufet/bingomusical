@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { publicDir } = require('./db/supabase');
+const { publicDir } = require('./state');
 const { api } = require('./api');
 const { spotifyCallback } = require('./services/spotify-service');
 const { send } = require('./response');

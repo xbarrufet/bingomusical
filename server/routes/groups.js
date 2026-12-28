@@ -1,12 +1,12 @@
 const { body, send } = require('../response');
 const { createGroup, getGroup, addMember } = require('../services/group-service');
-const { authenticateOrganizer } = require('../auth/organizer-auth');
+const { requireOrganizer } = require('../auth/organizer-auth');
 
 async function handle(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean);
   if (req.method === 'POST' && parts.length === 2) {
-    const organizer = await authenticateOrganizer(req);
-    if (!organizer) return send(res, 401, { error: 'Cal iniciar sessió com a organitzador', code: 'organizer_auth_required' });
+    const organizer = await requireOrganizer(req, res);
+    if (!organizer) return true;
     return send(res, 201, await createGroup((await body(req)).name, organizer.testBypass ? null : organizer.id));
   }
   if (parts.length >= 3) {

@@ -43,8 +43,16 @@ function bingoValidate(config, { songCount } = {}) {
   return errors;
 }
 
+// Comprovació addicional un cop la configuració i la mida de la playlist són vàlides: es pot generar un cartró?
+function bingoValidateSetup(config, { songCount } = {}) {
+  const { cardPattern } = require('./game'); // lazy: game.js depèn d'aquest catàleg
+  const capacities = Array.from({ length: config.columns }, (_, column) => Math.floor(songCount / config.columns) + (column < songCount % config.columns ? 1 : 0));
+  try { cardPattern(capacities, config.rows, config.numbersPerRow); } catch { return [{ field: 'numbersPerRow', message: 'Amb aquesta combinació de files, columnes i caselles per fila no es pot generar un cartró vàlid' }]; }
+  return [];
+}
+
 const games = {
-  bingo: { id: 'bingo', name: 'Bingo', description: 'Cartrons amb cançons: marca les que van sonant.', available: true, defaults: bingoDefaults, normalizeConfig: bingoNormalize, validate: bingoValidate },
+  bingo: { id: 'bingo', name: 'Bingo', description: 'Cartrons amb cançons: marca les que van sonant.', available: true, defaults: bingoDefaults, normalizeConfig: bingoNormalize, validate: bingoValidate, validateSetup: bingoValidateSetup },
   hitster: { id: 'hitster', name: 'Hitster', description: 'Ordena les cançons per any de publicació.', available: false, defaults: () => ({}), normalizeConfig: () => ({}), validate: () => [{ field: 'gameType', message: 'El Hitster encara no està disponible' }] }
 };
 

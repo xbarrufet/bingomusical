@@ -1,1 +1,215 @@
-module.exports = require('../game');
+// Regles de joc compartides entre versions: sense HTTP, sense auth i sense saber on es persisteix res
+// (només es crida a repositories). Els errors de domini es llancen com a GameError.
+const crypto = require('crypto');
+const { saveGame, savePlayback, touchParticipant, tokenHash } = require('../db/repositories');
+const { allPlaylists } = require('./playlist-service');
+const core = require('../game');
+const { publicGame, createCard, syncDrawnMarks } = core;
+const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, spotifyPlaybackProgress } = require('./spotify-service');
+const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics');
+const { startPlayback, pausePlayback, resumePlayback, setOffset, applyProgress } = require('../playback');
+const { minimumPlaylistSongs, maximumPlaylistSongs } = require('../config');
+const { getGame } = require('../games-catalog');
+
+const PLAYBACK_SYNC_INTERVAL_MS = 12000;
+const LYRICS_DRAW_WAIT_MS = 2500;
+const lastPlaybackSync = new Map();
+
+class GameError extends Error {
+  constructor(status, message, extra = {}) { super(message); this.status = status; this.extra = extra; }
+}
+const fail = (status, message, extra) => { throw new GameError(status, message, extra); };
+
+// Corregeix el rellotge de la cançó amb la posició real de Spotify (com a molt un cop cada 12 s per partida).
+async function syncPlayback(game) {
+  const last = game.drawn.at(-1);
+  if (game.status !== 'playing' || game.paused || !last?.spotifyUri || !game.playback || game.playback.pausedAt || !game.hostId || lyricsMode(game) === 'off') return;
+  const now = Date.now();
+  if (now - (lastPlaybackSync.get(game.id) || 0) < PLAYBACK_SYNC_INTERVAL_MS) return;
+  lastPlaybackSync.set(game.id, now);
+  const previousStartedAt = game.playback.startedAt;
+  try {
+    const progress = await spotifyPlaybackProgress(game.hostId);
+    if (!progress?.isPlaying || progress.uri !== last.spotifyUri) return;
+    if (applyProgress(game.playback, progress.progressMs)) await savePlayback(game, previousStartedAt);
+  } catch {}
+}
+
+function normalizePlaylistNumbers(playlist) {
+  if (!playlist?.songs?.length) return playlist;
+  return { ...playlist, songs: playlist.songs.map((song, index) => ({ ...song, number: index + 1 })) };
+}
+
+// Playlist de Spotify sense cançons: es carregaran en iniciar la partida.
+function spotifyPlaylistStub(data) {
+  const id = String(data.playlistId);
+  return { id, file: null, name: String(data.playlistName || 'Playlist de Spotify'), description: String(data.playlistDescription || 'Playlist de Spotify'), spotifyUrl: String(data.spotifyUrl || `https://open.spotify.com/playlist/${id.replace(/^spotify-/, '')}`), songCount: Number(data.songCount || 0), songs: [] };
+}
+const isSpotifyId = data => String(data.playlistId || '').startsWith('spotify-');
+function playlistCount(playlist) { return playlist.songs.length || Number(playlist.songCount || 0); }
+function assertPlaylistSize(count) {
+  if (count < minimumPlaylistSongs() || count > maximumPlaylistSongs()) fail(400, `La playlist ha de tenir entre ${minimumPlaylistSongs()} i ${maximumPlaylistSongs()} cançons`);
+}
+const hasStarted = game => game.drawn.length || game.players.some(player => player.card);
+
+async function getGameView(game, audience) {
+  if (audience === 'screen') await syncPlayback(game);
+  return publicGame(game, audience);
+}
+const getLyrics = game => lyricsPayload(game);
+
+async function createGame(data, organizer) {
+  const gameType = String(data.gameType || 'bingo');
+  const definition = getGame(gameType);
+  if (!definition) fail(400, `Joc desconegut: ${gameType}`);
+  if (!definition.available) fail(400, `El joc ${definition.name} encara no està disponible`, { field: 'gameType' });
+  const config = definition.normalizeConfig(data.config);
+  let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
+  if (!playlist && isSpotifyId(data)) playlist = spotifyPlaylistStub(data);
+  if (!playlist) fail(400, 'Selecciona una playlist vàlida');
+  const count = playlistCount(playlist);
+  assertPlaylistSize(count);
+  const configErrors = definition.validate(config, { songCount: count });
+  if (!configErrors.length && definition.validateSetup) configErrors.push(...definition.validateSetup(config, { songCount: count }));
+  if (configErrors.length) fail(400, configErrors[0].message, { field: configErrors[0].field, errors: configErrors });
+  playlist = normalizePlaylistNumbers(playlist);
+  const players = (Array.isArray(data.players) ? data.players : []).map(name => String(name).trim()).filter(Boolean).slice(0, 40);
+  const requestedFields = Array.isArray(data.cardFields) ? data.cardFields : ['number', 'title', 'artist'];
+  const cardFields = ['number', 'title', 'artist'].filter(field => requestedFields.includes(field));
+  if (!cardFields.length) fail(400, 'Selecciona com a mínim un camp del cartró');
+  const id = core.newGameId();
+  const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, gameType, config, playlist, cardFields, maxSongs: count, status: 'lobby', drawn: [], paused: false, revealed: false, createdAt: Date.now(), players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })) };
+  await saveGame(game);
+  return publicGame(game);
+}
+
+async function closeGame(game, organizer) {
+  if (game.status === 'playing') { try { await pauseSpotify(organizer.id); } catch {} }
+  game.status = 'finished'; game.paused = false;
+  await saveGame(game);
+  return publicGame(game);
+}
+
+async function prefetchLyricsFor(game, data, organizer) {
+  if (lyricsMode(game) === 'off') return prefetchBatch(game);
+  if (!game.playlist.songs?.length) {
+    if (!game.playlist.spotifyUrl && !String(game.playlist.id || '').startsWith('spotify-')) return { mode: lyricsMode(game), done: 0, total: 0, found: 0, missing: 0, pending: 0, fetched: 0, tookMs: 0 };
+    game.playlist = await loadSpotifyPlaylist(game.playlist.spotifyUrl || game.playlist.id.replace(/^spotify-/, ''), organizer.id);
+    game.maxSongs = game.playlist.songs.length;
+    await saveGame(game);
+  }
+  return prefetchBatch(game, { offset: data.offset });
+}
+
+async function setLyricsOffset(game, data) {
+  game.playback ||= startPlayback(null, Date.now());
+  const hasAbsolute = data.offsetMs !== undefined && data.offsetMs !== null;
+  const offsetMs = setOffset(game.playback, hasAbsolute ? data.offsetMs : (game.playback.offsetMs || 0) + (Number(data.deltaMs) || 0));
+  await saveGame(game);
+  return { offsetMs };
+}
+
+async function startGame(game, data, organizer) {
+  if (game.status === 'playing') fail(409, 'La partida ja ha començat');
+  if (data.playlistId) {
+    let selected = allPlaylists().find(item => item.id === String(data.playlistId));
+    if (isSpotifyId(data)) selected = spotifyPlaylistStub(data);
+    if (!selected) fail(400, 'Selecciona una playlist vàlida');
+    assertPlaylistSize(playlistCount(selected));
+    if (hasStarted(game)) fail(409, 'No pots canviar la playlist quan la partida ja ha començat');
+    game.playlist = normalizePlaylistNumbers(selected);
+  }
+  if (!game.playlist.songs?.length) game.playlist = await loadSpotifyPlaylist(game.playlist.spotifyUrl || game.playlist.id.replace(/^spotify-/, ''), organizer.id);
+  game.maxSongs = game.playlist.songs.length;
+  const connectedPlayers = game.players.filter(player => player.connected || (player.lastSeenAt && Date.now() - player.lastSeenAt < 30000));
+  if (!connectedPlayers.length) fail(400, 'Encara no hi ha cap jugador connectat');
+  try { connectedPlayers.forEach(player => { if (!player.card) player.card = createCard(game, player.id); }); } catch (error) { fail(400, error.message); }
+  game.status = 'playing';
+  await saveGame(game);
+  return publicGame(game);
+}
+
+async function joinGame(game, data) {
+  const requestedName = String(data.name || '').trim().replace(/\s+/g, ' ');
+  let player = game.players.find(p => p.id === data.playerId) || game.players[Number(String(data.playerId || '').replace(/^p/, '')) - 1] || game.players.find(p => p.name.toLowerCase() === requestedName.toLowerCase());
+  if (!player && requestedName && game.players.length < 40) {
+    if (game.players.some(p => p.name.toLowerCase() === requestedName.toLowerCase())) fail(409, 'Aquest nom ja està en ús. Tria’n un altre.');
+    player = { id: crypto.randomUUID(), name: requestedName, connected: false, card: null };
+    game.players.push(player);
+  }
+  if (!player && requestedName && game.status === 'playing') fail(409, 'La partida és plena i no admet més jugadors');
+  if (!player) fail(400, 'Aquest jugador no forma part de la partida');
+  const recoveryByName = game.status === 'playing' && !data.playerId && Boolean(requestedName);
+  const wasPreconfigured = !player.joinTokenHash;
+  let joinToken = String(data.joinToken || '');
+  if (player.joinTokenHash) {
+    if (recoveryByName) { joinToken = crypto.randomBytes(24).toString('hex'); player.joinTokenHash = tokenHash(joinToken); }
+    else if (!joinToken || player.joinTokenHash !== tokenHash(joinToken)) fail(401, 'Token de jugador invàlid', { code: 'participant_auth_required' });
+  } else {
+    joinToken = crypto.randomBytes(24).toString('hex');
+    player.joinTokenHash = tokenHash(joinToken);
+  }
+  const legacyPreconfiguredPlayer = wasPreconfigured && Boolean(data.playerId) && !requestedName;
+  player.connected = true; player.connectedAt = Date.now(); player.lastSeenAt = Date.now();
+  if (legacyPreconfiguredPlayer && !player.card) {
+    try { player.card = createCard(game, player.id); game.status = 'playing'; } catch (error) { fail(400, error.message); }
+  }
+  if (game.status === 'playing') {
+    if (!player.card) { try { player.card = createCard(game, player.id); } catch (error) { fail(400, error.message); } }
+    else syncDrawnMarks(game, player.card);
+  }
+  await saveGame(game); await touchParticipant(game.id, player.id, joinToken);
+  return { player: { id: player.id, name: player.name }, joinToken, card: player.card, game: publicGame(game, 'player') };
+}
+
+async function changePlaylist(game, data) {
+  let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
+  if (isSpotifyId(data)) playlist = spotifyPlaylistStub(data);
+  if (!playlist) fail(400, 'Selecciona una playlist vàlida');
+  assertPlaylistSize(playlistCount(playlist));
+  playlist = normalizePlaylistNumbers(playlist);
+  if (hasStarted(game)) fail(409, 'No pots canviar la playlist quan la partida ja ha començat');
+  game.playlist = playlist; game.maxSongs = playlist.songs.length; await saveGame(game);
+  return publicGame(game);
+}
+
+async function heartbeat(game, data) {
+  if (!await touchParticipant(game.id, data.playerId, data.joinToken)) fail(401, 'Token de jugador invàlid', { code: 'participant_auth_required' });
+  return { ok: true, at: Date.now() };
+}
+
+async function markCell(game, data) {
+  if (!await touchParticipant(game.id, data.playerId, data.joinToken)) fail(401, 'Token de jugador invàlid', { code: 'participant_auth_required' });
+  const player = game.players.find(item => item.id === data.playerId);
+  const cell = player?.card?.cells?.find(item => item.id === String(data.cellId || ''));
+  if (!cell || cell.empty) fail(404, 'Casella no trobada');
+  cell.marked = Boolean(data.marked);
+  await saveGame(game);
+  return { ok: true, cell: { id: cell.id, marked: cell.marked } };
+}
+
+async function pauseGame(game, organizer) { await pauseSpotify(organizer.id); game.paused = true; pausePlayback(game.playback); await saveGame(game); return publicGame(game); }
+async function resumeGame(game, organizer) { await resumeSpotify(organizer.id); game.paused = false; resumePlayback(game.playback); await saveGame(game); return publicGame(game); }
+
+async function revealSong(game) {
+  if (!game.drawn.length) fail(400, 'Encara no hi ha cap cançó per revelar');
+  game.revealed = true; game.drawn.at(-1).revealed = true; await saveGame(game);
+  return publicGame(game);
+}
+
+async function drawSong(game, organizer) {
+  if (game.drawn.length >= game.maxSongs) fail(400, 'Ja s’han extret totes les cançons configurades');
+  const remaining = game.playlist.songs.filter(song => !game.drawn.some(d => d.title === song.title && d.artist === song.artist));
+  const selected = remaining[Math.floor(Math.random() * remaining.length)];
+  // La lletra es busca en paral·lel a la reproducció; no la retarda i, si falla, la jugada continua.
+  const lyricsTask = lyricsMode(game) === 'off' ? null : ensureLyrics(selected);
+  const playback = await playSpotifySong(game, selected, organizer.id);
+  game.paused = false; game.revealed = false;
+  game.playback = startPlayback(game.playback, Date.now());
+  game.drawn.push({ number: game.drawn.length + 1, playlistNumber: selected.number, title: selected.title, artist: selected.artist, year: playback.year || selected.year || null, image: playback.image, spotifyUri: playback.uri, durationMs: playback.durationMs || selected.durationMs || null, at: Date.now(), revealed: false });
+  if (lyricsTask) await Promise.race([lyricsTask, new Promise(resolve => setTimeout(resolve, LYRICS_DRAW_WAIT_MS))]);
+  await saveGame(game);
+  return publicGame(game);
+}
+
+module.exports = { ...core, GameError, getGameView, getLyrics, createGame, closeGame, prefetchLyricsFor, setLyricsOffset, startGame, joinGame, changePlaylist, heartbeat, markCell, pauseGame, resumeGame, revealSong, drawSong };

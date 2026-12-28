@@ -1,6 +1,5 @@
 const { supabase, supabaseConfigured, supabasePublishableKey } = require('../db/supabase');
-
-const spotifyScopes = 'streaming user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private';
+const { send } = require('../response');
 
 function bearerToken(req) {
   const value = req.headers?.authorization || '';
@@ -19,8 +18,16 @@ async function authenticateOrganizer(req) {
   return user;
 }
 
+// Retorna l'organitzador o respon 401/403 i retorna null. Si es passa `game`, ha de ser-ne el propietari.
+async function requireOrganizer(req, res, game) {
+  const user = await authenticateOrganizer(req);
+  if (!user) { send(res, 401, { error: 'Cal iniciar sessió com a organitzador', code: 'organizer_auth_required' }); return null; }
+  if (!user.testBypass && game && game.hostId !== user.id) { send(res, 403, { error: 'No tens permisos sobre aquesta partida' }); return null; }
+  return user;
+}
+
 function authConfig() {
   return { configured: Boolean(process.env.SUPABASE_URL && supabasePublishableKey), url: process.env.SUPABASE_URL || null, publishableKey: supabasePublishableKey || null };
 }
 
-module.exports = { spotifyScopes, bearerToken, authenticateOrganizer, authConfig };
+module.exports = { bearerToken, authenticateOrganizer, requireOrganizer, authConfig };

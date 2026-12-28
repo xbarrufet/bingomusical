@@ -48,8 +48,11 @@ global.fetch = async (url, options = {}) => {
   throw new Error(`Petició inesperada: ${target}`);
 };
 
-const { handle } = require('../server/routes/spotify');
+const { handle: handleCredentialsRoute } = require('../server/routes/spotify-credentials');
+const { handle: handleSpotifyRoute } = require('../server/routes/spotify');
+const handle = async (req, res, url) => { await handleCredentialsRoute(req, res, url); if (!res.headersSent) await handleSpotifyRoute(req, res, url); };
 const spotify = require('../server/spotify');
+const credentialsStore = require('../server/spotify-credentials');
 const { decrypt } = require('../server/spotify-secrets');
 
 async function call(method, path, token, payload) {
@@ -62,7 +65,7 @@ async function call(method, path, token, payload) {
   return { status, raw: text, body: text ? JSON.parse(text) : null, location: null };
 }
 async function callback(organizer, query = {}) {
-  const state = spotify.spotifyOAuthState(organizer, '/');
+  const state = credentialsStore.createOAuthState(organizer, '/');
   const url = new URL(`http://localhost/api/spotify/callback?${new URLSearchParams({ state, code: 'abc', ...query })}`);
   let status; let headers;
   const res = { writeHead(code, h) { status = code; headers = h; }, end() {} };
@@ -154,7 +157,7 @@ const status = org => call('GET', '/api/spotify/status', org);
 
   // Secret il·legible (clau canviada) → 409 amb missatge clar, no 500 opac
   db.spotify_credentials.find(c => c.organizer_id === 'org2').client_secret_encrypted = 'v1.a.b.c';
-  await assert.rejects(() => spotify.spotifyCredentials('org2'), error => error.status === 409 && /Torna-les a introduir/.test(error.message));
+  await assert.rejects(() => credentialsStore.getCredentials('org2'), error => error.status === 409 && /Torna-les a introduir/.test(error.message));
 
   // Sense clau de xifratge: error explícit, no es desa res
   const savedKey = process.env.SPOTIFY_TOKEN_ENCRYPTION_KEY; delete process.env.SPOTIFY_TOKEN_ENCRYPTION_KEY;
