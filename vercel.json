@@ -1,8 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
+  "functions": {
+    "api/index.js": { "includeFiles": "public/modes/**" }
+  },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index" },
+    { "source": "/admin-home.js", "destination": "/api/index" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "headers": [
