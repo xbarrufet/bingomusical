@@ -1,4 +1,5 @@
 const { findGame, listOpenGames } = require('../db/repositories');
+const { getTvSession, pairTvSession } = require('../db/tv-sessions');
 const service = require('../services/game-service');
 const { requireOrganizer } = require('../auth/organizer-auth');
 const { body, send } = require('../response');
@@ -11,6 +12,9 @@ const organizerActions = {
   reveal: game => service.revealSong(game),
   draw: (game, data, organizer) => service.drawSong(game, organizer)
 };
+
+// Una TV vinculada només pot executar aquestes accions, i només sobre la seva partida.
+const TV_ACTIONS = new Set(['pause', 'resume', 'reveal', 'draw', 'lyrics/offset']);
 
 async function handle(req, res, url) {
   try { return await route(req, res, url); }
@@ -45,9 +49,18 @@ async function route(req, res, url) {
     if (audience === 'admin' && !await requireOrganizer(req, res, game)) return true;
     return send(res, 200, await service.getGameView(game, audience));
   }
+  if (req.method === 'GET' && parts.length === 4 && parts[3] === 'songs') return send(res, 200, service.getSongs(game));
   if (req.method === 'GET' && parts.length === 4 && parts[3] === 'lyrics') return send(res, 200, await service.getLyrics(game));
   if (parts.length < 3 || req.method !== 'POST') return false;
-  const action = parts[3] === 'lyrics' ? `lyrics/${parts[4]}` : parts[3];
+  const action = parts[3] === 'lyrics' || parts[3] === 'tv' ? `${parts[3]}/${parts[4]}` : parts[3];
+  // Credencial de TV: es resol abans de qualsevol altra autorització perquè mai pugui actuar com a organitzador.
+  let tvOrganizer = null;
+  if (req.headers['x-tv-secret']) {
+    if (!TV_ACTIONS.has(action)) return send(res, 403, { error: 'Aquesta acció no està permesa des de la TV' });
+    const session = await getTvSession(req.headers['x-tv-session'], req.headers['x-tv-secret']);
+    if (!session || session.gameId !== game.id) return send(res, 403, { error: 'La TV no està vinculada a aquesta partida' });
+    tvOrganizer = { id: game.hostId, viaTv: true };
+  }
   if (action === 'close') {
     const organizer = await requireOrganizer(req, res, game);
     if (!organizer) return true;
@@ -58,13 +71,22 @@ async function route(req, res, url) {
   if (action === 'join') return send(res, 200, await service.joinGame(game, await body(req)));
   if (action === 'heartbeat') return send(res, 200, await service.heartbeat(game, await body(req)));
   if (action === 'mark') return send(res, 200, await service.markCell(game, await body(req)));
-  const organizer = await requireOrganizer(req, res, game);
+  const organizer = tvOrganizer || await requireOrganizer(req, res, game);
   if (!organizer) return true;
+  if (action === 'tv/pair') {
+    const paired = await pairTvSession((await body(req)).code, game.id);
+    if (!paired) return send(res, 400, { error: 'El codi de la TV no és vàlid o ha caducat', code: 'tv_code_invalid' });
+    return send(res, 200, { paired: true });
+  }
   if (action === 'lyrics/prefetch') return send(res, 200, await service.prefetchLyricsFor(game, await body(req), organizer));
   if (action === 'lyrics/offset') return send(res, 200, await service.setLyricsOffset(game, await body(req)));
   if (action === 'start') return send(res, 200, await service.startGame(game, await body(req), organizer));
   if (action === 'playlist') return send(res, 200, await service.changePlaylist(game, await body(req)));
-  if (organizerActions[action]) return send(res, 200, await organizerActions[action](game, {}, organizer));
+  if (organizerActions[action]) {
+    const result = await organizerActions[action](game, {}, organizer);
+    // A la TV se li retorna la vista de pantalla: la d'administració inclou les cançons encara no revelades.
+    return send(res, 200, tvOrganizer ? await service.getGameView(game, 'screen') : result);
+  }
   return false;
 }
 module.exports = { handle };

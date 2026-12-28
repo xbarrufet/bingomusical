@@ -13,6 +13,7 @@ L'aplicació té tres rols, tots dins del mateix domini:
 |---|---|---|
 | **Organitzador** | `/admin` (PC) o `/admin/mobile` (mòbil) | Connecta el seu Spotify, crea la partida i va extraient cançons (en mode Supabase, inicia sessió abans). |
 | **Pantalla TV** | `/?screen=<codi>` | Es projecta a la sala: codi de sala, QR per entrar, cançó que sona i, opcionalment, la lletra. |
+| **Smart TV** | `/smarttv` | Una TV amb navegador la vincula amb un codi i permet pausar, reprendre, revelar i passar de cançó amb el comandament. |
 | **Jugadors** | `/player` | Entren amb nom i codi de sala, reben un cartró i el marquen a mesura que sonen les cançons. |
 
 ### Com es juga
@@ -25,6 +26,14 @@ L'aplicació té tres rols, tots dins del mateix domini:
 6. Qui completa el cartró ho canta i l'organitzador decideix qui guanya: l'aplicació no valida guanyadors.
 
 Es pot entrar a una partida ja començada: un nom nou rep un cartró i un nom que ja hi era recupera el seu.
+
+### Joc «Descobriment» (cartrons físics)
+
+Per a quan el grup ja té cartrons físics (de bingo o Hitster) i només cal anar descobrint les cançons. Al wizard tria **Descobriment** i una playlist:
+
+- No hi ha sala, jugadors ni cartrons: la partida comença directament al control de l'organitzador (cançó següent, pausa, revela, lletra, finalitzar).
+- Al pas de playlist, **Mostrar playlist** fa que la TV mostri un QR cap a `/player?room=<codi>`, una pàgina de només lectura amb `número - títol - intèrpret` ordenat per número. Amb **Mostrar només cançons ja descobertes** només hi surten les revelades; sense aquesta opció hi surt tota la playlist, com a pistes.
+- La llista pública es serveix a `GET /api/games/:id/songs` i només existeix per a partides de Descobriment amb la playlist visible.
 
 ## Dos modes de funcionament
 
@@ -154,7 +163,8 @@ L'aplicació queda disponible a `http://localhost:3000`:
 |---|---|
 | `http://localhost:3000/admin` (o `/`) | Organitzador des del PC. En crear la partida s'obre la pantalla TV en una finestra pròpia, per projectar-la. |
 | `http://localhost:3000/player` | Jugador (per provar des del mateix PC). |
-| `http://localhost:3000/?screen=<codi>` | Pantalla TV d'una partida. |
+| `http://localhost:3000/?screen=<codi>` | Pantalla TV d'una partida (només lectura, pensada per a un PC o un mirall de pantalla). |
+| `http://localhost:3000/smarttv` | Pantalla per a una Smart TV, amb controls pel comandament (vegeu més avall). |
 
 Per organitzar una partida:
 
@@ -162,6 +172,18 @@ Per organitzar una partida:
 2. **Obre Spotify en algun dispositiu** (mòbil, PC o altaveu) i deixa'l actiu: la música sona allà, no a l'aplicació.
 3. Prem **Nova Partida**, tria el joc, el cartró i la playlist, i prem **Inici Partida** quan els jugadors hagin entrat.
 4. Arrossega la finestra de la pantalla TV al projector o a la televisió.
+
+### Controlar la partida des d'una Smart TV
+
+Si la TV té navegador, no cal portar-hi la finestra des del PC: pots vincular-la a la partida i controlar-la amb el comandament.
+
+1. A la TV, obre l'adreça de l'aplicació seguida de `/smarttv` (ha de ser accessible des de la TV; en una xarxa local, l'IP del PC, p. ex. `http://192.168.1.20:3000/smarttv`). Surt un **codi de 6 caràcters**. No cal iniciar cap sessió a la TV.
+2. Al panell de la partida (a `/admin` o `/admin/mobile`) prem **Vincular TV**, escriu el codi i prem **Vincula**. El codi caduca als 10 minuts si no es fa servir.
+3. La TV passa a mostrar la partida (cançó, QR i lletra) i, en prémer qualsevol tecla del comandament, una barra amb **Pausa/Reprèn**, **Revela** i **Nova cançó**. Es mou amb les fletxes esquerra i dreta i s'activa amb OK; s'amaga sola als 7 segons.
+
+La vinculació dona a la TV un permís limitat: només pot pausar, reprendre, revelar, passar de cançó i ajustar la sincronització de la lletra, i només sobre aquesta partida. No pot tancar-la, canviar-ne la playlist ni tocar Spotify o el compte de l'organitzador; la música continua sonant al dispositiu de Spotify de l'organitzador. La vinculació es manté si la TV es reinicia i es revoca en tancar la partida, moment en què la TV torna a mostrar un codi nou. A les partides de Descobriment funciona igual.
+
+En mode Supabase cal aplicar la migració `supabase/migrations/202612280001_tv_sessions.sql` (taula `tv_sessions`).
 
 ## 3. Executar-la des del mòbil
 
@@ -259,7 +281,7 @@ npm run test:simple              # tots els tests del mode simple
 npm run test:supabase-mode       # tests del mode Supabase
 npm run test:all                 # els dos modes
 
-# Tests individuals:
+# Tests individuals (p. ex. npm run test:discovery per al joc Descobriment):
 npm run test:mode                # selecció de BINGO_MODE
 npm run test:simple-mode         # organitzador únic, Spotify per entorn, token en fitxer
 npm run test:smoke               # partida completa en memòria
@@ -270,6 +292,8 @@ npm run test:lyrics-limits       # 429 sense cache i precàrrega amb pausa
 npm run test:lyrics-prefetch     # bucle de precàrrega del wizard
 npm run test:persistence         # reconstrucció de partides
 npm run test:auth                # rutes protegides sense sessió
+npm run test:tv-sessions          # sessions i codis de vinculació de la Smart TV
+npm run test:smarttv              # vinculació, permisos del token i revocació de la Smart TV
 npm run test:finished            # final de partida
 npm run test:late-join           # entrada amb la partida començada
 npm run test:spotify-secrets     # xifratge de secrets de Spotify

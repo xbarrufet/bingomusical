@@ -1,0 +1,138 @@
+# Spec Delta
+
+## Purpose
+
+Permet vincular una Smart TV a una partida mitjançant un codi curt, sense cap login a la TV, i controlar-hi la reproducció amb el comandament a distància amb permisos limitats a aquella partida.
+
+## ADDED Requirements
+
+### Requirement: La TV obté un codi de vinculació
+En obrir `/smarttv` sense cap vinculació activa, el sistema SHALL mostrar un codi de vinculació curt i temporal, diferent del codi de sala, i SHALL esperar que un organitzador el vinculi a una partida.
+
+#### Scenario: TV sense vinculació
+- **WHEN** s'obre `/smarttv` en una TV que no està vinculada
+- **THEN** es mostra un codi de vinculació i la indicació d'escriure'l al panell d'administració de la partida
+- **AND** no es demana cap inici de sessió a la TV
+
+#### Scenario: Codi caducat
+- **WHEN** el codi mostrat caduca sense haver estat vinculat
+- **THEN** la TV obté i mostra un codi nou automàticament
+
+### Requirement: Vinculació des del panell d'administració
+L'organitzador SHALL poder vincular una TV a la seva partida escrivint al panell d'administració el codi que mostra la TV. El codi de vinculació NO SHALL coincidir ni derivar del codi de sala, i només l'amfitrió de la partida SHALL poder vincular-hi una TV.
+
+#### Scenario: Vinculació correcta
+- **WHEN** l'amfitrió escriu un codi vàlid i vigent al panell d'una partida
+- **THEN** la TV passa a mostrar la vista d'aquella partida amb els controls
+
+#### Scenario: Codi invàlid o caducat
+- **WHEN** l'organitzador escriu un codi inexistent, caducat o ja vinculat
+- **THEN** la vinculació es rebutja amb un missatge d'error i cap TV queda vinculada
+
+#### Scenario: Altre organitzador
+- **WHEN** un organitzador que no és l'amfitrió intenta vincular una TV a la partida
+- **THEN** la petició es rebutja amb 403
+
+#### Scenario: Codi de sala no serveix
+- **WHEN** algú intenta vincular una TV amb el codi de sala de la partida
+- **THEN** la vinculació es rebutja
+
+### Requirement: Vinculació en partides sense sala
+La vinculació SHALL funcionar igual en les partides de Descobriment, que no tenen codi de sala visible.
+
+#### Scenario: Descobriment
+- **WHEN** l'organitzador vincula una TV a una partida de Descobriment
+- **THEN** la TV mostra la vista d'aquella partida amb els controls
+
+### Requirement: Token de control limitat
+En vincular-se, la TV SHALL rebre un token de control limitat a aquella partida i a les accions `pause`, `resume`, `reveal`, `draw` i l'ajust de la sincronització de la lletra. El token NO SHALL permetre cap altra acció, ni sobre aquella partida ni sobre una altra.
+
+#### Scenario: Acció permesa
+- **WHEN** la TV vinculada executa `pause`, `resume`, `reveal`, `draw` o l'ajust de la sincronització de la lletra amb el seu token
+- **THEN** l'acció s'aplica igual que si l'hagués executada l'organitzador
+
+#### Scenario: Acció no permesa
+- **WHEN** la TV intenta amb el seu token tancar la partida, canviar la playlist, iniciar-la, crear-ne una o accedir a Spotify
+- **THEN** la petició es rebutja amb 403
+
+#### Scenario: Una altra partida
+- **WHEN** la TV intenta executar una acció sobre una partida diferent de la vinculada
+- **THEN** la petició es rebutja amb 403
+
+### Requirement: La vista de la TV amb controls
+Una TV vinculada SHALL mostrar la mateixa informació que la pantalla pública (cançó, QR, lletra i, a Descobriment, la llista de cançons) i SHALL afegir una barra de controls amb Pausa, Reprèn, Revela i Nova cançó, navegable i activable només amb el comandament a distància.
+
+#### Scenario: Mateixa informació
+- **WHEN** una TV vinculada mostra la partida
+- **THEN** la cançó, el QR, la lletra i la llista es comporten igual que a la pantalla pública
+
+#### Scenario: Control amb el comandament
+- **WHEN** l'usuari mou el focus per la barra amb les fletxes i prem OK sobre un control
+- **THEN** s'executa l'acció corresponent i la vista es refresca amb el nou estat
+
+#### Scenario: Pausa i represa alternes
+- **WHEN** la partida està en pausa
+- **THEN** la barra ofereix Reprèn; i quan no ho està, ofereix Pausa
+
+#### Scenario: Barra amagable
+- **WHEN** passa un temps sense cap tecla del comandament
+- **THEN** la barra s'amaga perquè no tapi la lletra, i reapareix en prémer qualsevol tecla
+
+### Requirement: La TV conserva la vinculació
+Una TV vinculada SHALL continuar vinculada després de recarregar-se o reiniciar-se, mentre la partida estigui activa.
+
+#### Scenario: Reinici de la TV
+- **WHEN** la TV es reinicia o es recarrega a mitja partida
+- **THEN** torna a mostrar la vista de la partida amb els controls sense demanar un codi nou
+
+### Requirement: Revocació en tancar la partida
+El token de control SHALL deixar de ser vàlid quan la partida es tanca o acaba, i la TV SHALL tornar a mostrar un codi de vinculació nou.
+
+#### Scenario: Partida tancada
+- **WHEN** l'organitzador tanca la partida
+- **THEN** el token deixa de ser vàlid i la TV mostra un codi nou
+
+#### Scenario: Ús després del tancament
+- **WHEN** la TV intenta una acció amb un token d'una partida tancada
+- **THEN** la petició es rebutja
+
+### Requirement: Control concurrent
+L'organitzador i la TV vinculada SHALL poder controlar la mateixa partida alhora, i l'estat resultant SHALL ser coherent per als dos.
+
+#### Scenario: Ordre des de la TV
+- **WHEN** la TV pausa la partida
+- **THEN** el panell d'administració mostra la partida en pausa en el següent refresc
+
+#### Scenario: Ordre repetida
+- **WHEN** l'organitzador i la TV envien la mateixa ordre gairebé alhora
+- **THEN** la partida acaba en l'estat esperat sense error visible per a cap dels dos
+
+### Requirement: Ajust de la sincronització de la lletra
+Quan la partida té lletra activada i la lletra de la cançó actual té temps, la barra de controls de la TV vinculada SHALL oferir els controls «− 0,5 s» i «+ 0,5 s» de la sincronització i mostrar el desfasament actual. La pantalla pública oberta per un navegador amb sessió d'organitzador SHALL oferir-ne els mateixos controls; la que no en té, no.
+
+#### Scenario: Ajust des de la TV
+- **WHEN** l'usuari prem «+ 0,5 s» a la barra de la TV vinculada
+- **THEN** el desfasament de la lletra augmenta 0,5 s, es mostra el valor nou i la lletra queda sincronitzada amb aquest desfasament
+
+#### Scenario: Lletra sense temps
+- **WHEN** la cançó actual només té la lletra en text pla
+- **THEN** els controls de sincronització no apareixen, perquè no hi ha res a desplaçar
+
+#### Scenario: Partida sense lletra
+- **WHEN** la lletra està desactivada
+- **THEN** els controls de sincronització no apareixen
+
+#### Scenario: Pantalla pública sense sessió
+- **WHEN** la pantalla pública és oberta des d'un navegador sense sessió d'organitzador (per exemple, un mirall)
+- **THEN** no mostra cap control
+
+### Requirement: Lletra sense temps a la pantalla de TV
+Quan la lletra de la cançó només existeix en text pla, la pantalla de TV (pública o vinculada) SHALL mostrar-la sencera, repartida en columnes i amb una mida de text adaptada perquè hi càpiga sense tallar-se.
+
+#### Scenario: Lletra llarga en text pla
+- **WHEN** la cançó revelada té una lletra llarga sense temps
+- **THEN** la TV la mostra sencera en diverses columnes dins de la zona de la lletra, sense que cap línia quedi tallada
+
+#### Scenario: Canvi de mida de la pantalla
+- **WHEN** la finestra de la pantalla de TV canvia de mida
+- **THEN** el text es torna a ajustar perquè es continuï veient sencer

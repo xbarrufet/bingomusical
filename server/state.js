@@ -20,5 +20,6 @@ const port = Number(process.env.PORT || 3000);
 const games = new Map();
 const groups = new Map();
 const importedPlaylists = new Map();
+const tvSessions = new Map();
 
-module.exports = { publicDir, playlistsDir, port, games, groups, importedPlaylists };
+module.exports = { publicDir, playlistsDir, port, games, groups, importedPlaylists, tvSessions };

@@ -51,20 +51,44 @@ function bingoValidateSetup(config, { songCount } = {}) {
   return [];
 }
 
+// Opció general de visualització de la playlist (compartida entre jocs; cada joc en defineix els valors per defecte).
+function playlistDisplayDefaults(definition) { return { show: false, onlyDiscovered: false, ...(definition?.playlistDisplay || {}) }; }
+
+// Retorna { value } o { error: { field, message } }. onlyDiscovered només té efecte si show és cert.
+function normalizePlaylistDisplay(input, gameType) {
+  const defaults = playlistDisplayDefaults(getGame(gameType));
+  const source = input && typeof input === 'object' ? input : {};
+  const pick = key => source[key] === undefined || source[key] === null ? defaults[key] : source[key];
+  const show = pick('show'); const onlyDiscovered = pick('onlyDiscovered');
+  if (typeof show !== 'boolean') return { error: { field: 'playlistDisplay.show', message: 'Mostrar playlist ha de ser cert o fals' } };
+  if (typeof onlyDiscovered !== 'boolean') return { error: { field: 'playlistDisplay.onlyDiscovered', message: 'Mostrar només cançons descobertes ha de ser cert o fals' } };
+  return { value: { show, onlyDiscovered: show && onlyDiscovered } };
+}
+
+function discoveryNormalize(input) {
+  const lyrics = input && typeof input === 'object' && input.lyrics ? input.lyrics : DEFAULT_LYRICS_MODE;
+  return { lyrics };
+}
+function discoveryValidate(config) {
+  return LYRICS_MODES.includes(config.lyrics) ? [] : [{ field: 'lyrics', message: 'El mode de lletra ha de ser off, after-reveal o always' }];
+}
+
 const games = {
   bingo: { id: 'bingo', name: 'Bingo', description: 'Cartrons amb cançons: marca les que van sonant.', available: true, defaults: bingoDefaults, normalizeConfig: bingoNormalize, validate: bingoValidate, validateSetup: bingoValidateSetup },
+  discovery: { id: 'discovery', name: 'Descobriment', description: 'Sense sala ni cartrons: només anar descobrint les cançons (per a cartrons físics de bingo o Hitster).', available: true, usesPlayers: false, playlistDisplay: { show: true, onlyDiscovered: false }, defaults: () => ({ lyrics: DEFAULT_LYRICS_MODE }), normalizeConfig: discoveryNormalize, validate: discoveryValidate },
   hitster: { id: 'hitster', name: 'Hitster', description: 'Ordena les cançons per any de publicació.', available: false, defaults: () => ({}), normalizeConfig: () => ({}), validate: () => [{ field: 'gameType', message: 'El Hitster encara no està disponible' }] }
 };
 
 function getGame(id) { return games[String(id || 'bingo')] || null; }
 function publicCatalog() {
   return {
-    games: Object.values(games).map(({ id, name, description, available, defaults }) => ({ id, name, description, available, defaults: defaults() })),
+    games: Object.values(games).map(definition => ({ id: definition.id, name: definition.name, description: definition.description, available: definition.available, usesPlayers: definition.usesPlayers !== false, playlistDisplay: playlistDisplayDefaults(definition), defaults: definition.defaults() })),
     limits: { bingo: bingoLimits },
     playlistSongs: { min: minimumPlaylistSongs(), max: maximumPlaylistSongs() }
   };
 }
+function usesPlayers(game) { return (getGame(game?.gameType) || games.bingo).usesPlayers !== false; }
 function configForGame(game) { const definition = getGame(game?.gameType) || games.bingo; return definition.normalizeConfig(game?.config); }
 function minimumSongsForConfig(config) { return Math.max(config.columns, config.rows * config.numbersPerRow); }
 
-module.exports = { getGame, publicCatalog, configForGame, minimumSongsForConfig, bingoDefaults };
+module.exports = { usesPlayers, normalizePlaylistDisplay, getGame, publicCatalog, configForGame, minimumSongsForConfig, bingoDefaults };

@@ -9,7 +9,7 @@ const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, spoti
 const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics');
 const { startPlayback, pausePlayback, resumePlayback, setOffset, applyProgress } = require('../playback');
 const { minimumPlaylistSongs, maximumPlaylistSongs } = require('../config');
-const { getGame } = require('../games-catalog');
+const { getGame, usesPlayers, normalizePlaylistDisplay } = require('../games-catalog');
 
 const PLAYBACK_SYNC_INTERVAL_MS = 12000;
 const LYRICS_DRAW_WAIT_MS = 2500;
@@ -50,6 +50,7 @@ function playlistCount(playlist) { return playlist.songs.length || Number(playli
 function assertPlaylistSize(count) {
   if (count < minimumPlaylistSongs() || count > maximumPlaylistSongs()) fail(400, `La playlist ha de tenir entre ${minimumPlaylistSongs()} i ${maximumPlaylistSongs()} cançons`);
 }
+const assertAcceptsPlayers = game => { if (!usesPlayers(game)) fail(400, 'Aquesta partida no admet jugadors'); };
 const hasStarted = game => game.drawn.length || game.players.some(player => player.card);
 
 async function getGameView(game, audience) {
@@ -73,14 +74,37 @@ async function createGame(data, organizer) {
   if (!configErrors.length && definition.validateSetup) configErrors.push(...definition.validateSetup(config, { songCount: count }));
   if (configErrors.length) fail(400, configErrors[0].message, { field: configErrors[0].field, errors: configErrors });
   playlist = normalizePlaylistNumbers(playlist);
+  const display = normalizePlaylistDisplay(data.playlistDisplay, gameType);
+  if (display.error) fail(400, display.error.message, { field: display.error.field });
+  const playlistDisplay = display.value;
+  if (definition.usesPlayers === false) return createDiscoveryGame({ gameType, config, playlist, playlistDisplay, count }, organizer);
   const players = (Array.isArray(data.players) ? data.players : []).map(name => String(name).trim()).filter(Boolean).slice(0, 40);
   const requestedFields = Array.isArray(data.cardFields) ? data.cardFields : ['number', 'title', 'artist'];
   const cardFields = ['number', 'title', 'artist'].filter(field => requestedFields.includes(field));
   if (!cardFields.length) fail(400, 'Selecciona com a mínim un camp del cartró');
   const id = core.newGameId();
-  const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, gameType, config, playlist, cardFields, maxSongs: count, status: 'lobby', drawn: [], paused: false, revealed: false, createdAt: Date.now(), players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })) };
+  const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, gameType, config, playlist, cardFields, maxSongs: count, playlistDisplay, status: 'lobby', drawn: [], paused: false, revealed: false, createdAt: Date.now(), players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })) };
   await saveGame(game);
   return publicGame(game);
+}
+
+// Partida sense sala ni cartrons: neix en 'playing' i no té jugadors.
+async function createDiscoveryGame({ gameType, config, playlist, playlistDisplay, count }, organizer) {
+  if (!playlist.songs?.length) playlist = normalizePlaylistNumbers(await loadSpotifyPlaylist(playlist.spotifyUrl || playlist.id.replace(/^spotify-/, ''), organizer.id));
+  const id = core.newGameId();
+  const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, gameType, config, playlist, cardFields: ['number', 'title', 'artist'], maxSongs: playlist.songs.length || count, playlistDisplay, status: 'playing', drawn: [], paused: false, revealed: false, createdAt: Date.now(), players: [] };
+  await saveGame(game);
+  return publicGame(game);
+}
+
+// Llista pública de la playlist (QR de Descobriment): només número, títol i intèrpret.
+function getSongs(game) {
+  if (usesPlayers(game) || !game.playlistDisplay?.show) fail(404, 'Llista no disponible');
+  const onlyDiscovered = Boolean(game.playlistDisplay.onlyDiscovered);
+  const revealed = new Set(game.drawn.filter(song => song.revealed).map(song => Number(song.playlistNumber)));
+  const songs = (game.playlist.songs || []).filter(song => !onlyDiscovered || revealed.has(Number(song.number)))
+    .map(song => ({ number: song.number, title: song.title, artist: song.artist })).sort((a, b) => a.number - b.number);
+  return { status: game.status, onlyDiscovered, songs };
 }
 
 async function closeGame(game, organizer) {
@@ -110,6 +134,7 @@ async function setLyricsOffset(game, data) {
 }
 
 async function startGame(game, data, organizer) {
+  assertAcceptsPlayers(game);
   if (game.status === 'playing') fail(409, 'La partida ja ha començat');
   if (data.playlistId) {
     let selected = allPlaylists().find(item => item.id === String(data.playlistId));
@@ -130,6 +155,7 @@ async function startGame(game, data, organizer) {
 }
 
 async function joinGame(game, data) {
+  assertAcceptsPlayers(game);
   const requestedName = String(data.name || '').trim().replace(/\s+/g, ' ');
   let player = game.players.find(p => p.id === data.playerId) || game.players[Number(String(data.playerId || '').replace(/^p/, '')) - 1] || game.players.find(p => p.name.toLowerCase() === requestedName.toLowerCase());
   if (!player && requestedName && game.players.length < 40) {
@@ -174,11 +200,13 @@ async function changePlaylist(game, data) {
 }
 
 async function heartbeat(game, data) {
+  assertAcceptsPlayers(game);
   if (!await touchParticipant(game.id, data.playerId, data.joinToken)) fail(401, 'Token de jugador invàlid', { code: 'participant_auth_required' });
   return { ok: true, at: Date.now() };
 }
 
 async function markCell(game, data) {
+  assertAcceptsPlayers(game);
   if (!await touchParticipant(game.id, data.playerId, data.joinToken)) fail(401, 'Token de jugador invàlid', { code: 'participant_auth_required' });
   const player = game.players.find(item => item.id === data.playerId);
   const cell = player?.card?.cells?.find(item => item.id === String(data.cellId || ''));
@@ -212,4 +240,4 @@ async function drawSong(game, organizer) {
   return publicGame(game);
 }
 
-module.exports = { ...core, GameError, getGameView, getLyrics, createGame, closeGame, prefetchLyricsFor, setLyricsOffset, startGame, joinGame, changePlaylist, heartbeat, markCell, pauseGame, resumeGame, revealSong, drawSong };
+module.exports = { ...core, GameError, getGameView, getLyrics, getSongs, createGame, closeGame, prefetchLyricsFor, setLyricsOffset, startGame, joinGame, changePlaylist, heartbeat, markCell, pauseGame, resumeGame, revealSong, drawSong };

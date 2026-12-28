@@ -11,7 +11,7 @@ async function handleHttpRequest(req, res) {
   try {
     if (req.method === 'GET' && (url.pathname === '/callback' || url.pathname === '/api/spotify/callback')) { await spotifyCallback(req, res, url); return; }
     if (url.pathname.startsWith('/api/')) { await api(req, res, url); return; }
-    const shellRoute = url.pathname === '/' || url.pathname === '/admin' || url.pathname.startsWith('/admin/') || url.pathname === '/player' || url.pathname.startsWith('/player/');
+    const shellRoute = url.pathname === '/' || url.pathname === '/admin' || url.pathname.startsWith('/admin/') || url.pathname === '/player' || url.pathname.startsWith('/player/') || url.pathname === '/smarttv' || url.pathname.startsWith('/smarttv/');
     // /admin-home.js és l'única peça del front que depèn del mode: se serveix el fitxer del mode actiu.
     const requested = url.pathname === '/admin-home.js' ? `/modes/${mode}.js` : shellRoute ? '/index.html' : url.pathname;
     const file = path.normalize(path.join(publicDir, requested));

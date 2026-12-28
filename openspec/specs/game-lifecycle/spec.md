@@ -7,11 +7,11 @@ Creació i control d’una partida pel seu organitzador: estats, extracció de c
 ## Requirements
 
 ### Requirement: Creació de partida
-`POST /api/games` SHALL crear una partida en estat `lobby` amb un codi de sala de 6 caràcters hexadecimals en majúscules, per a un organitzador autenticat.
+`POST /api/games` SHALL crear una partida en estat `lobby` amb un codi de sala de 6 caràcters hexadecimals en majúscules, per a un organitzador autenticat. La petició pot indicar el tipus de joc (`gameType`, per defecte `bingo`) i la seva configuració (`config`); tots dos es desen amb la partida i es retornen a la resposta.
 
 #### Scenario: Creació correcta
-- **WHEN** l’organitzador envia una playlist vàlida i camps de cartró
-- **THEN** respon 201 amb la partida, `status: lobby`, el codi de sala i l’organitzador com a amfitrió
+- **WHEN** l'organitzador envia una playlist vàlida i camps de cartró
+- **THEN** respon 201 amb la partida, `status: lobby`, el codi de sala, l'organitzador com a amfitrió, `gameType` i `config`
 
 #### Scenario: Playlist no vàlida o fora de rang
 - **WHEN** la playlist no existeix o no té entre el mínim i el màxim de cançons
@@ -23,14 +23,30 @@ Creació i control d’una partida pel seu organitzador: estats, extracció de c
 
 #### Scenario: Jugadors preconfigurats
 - **WHEN** la petició inclou noms de jugadors
-- **THEN** es retallen, s’eliminen els buits i se’n conserven com a màxim 40
+- **THEN** es retallen, s'eliminen els buits i se'n conserven com a màxim 40
 
 #### Scenario: Playlist de Spotify
 - **WHEN** el `playlistId` comença per `spotify-`
 - **THEN** la partida es crea sense cançons i aquestes es carreguen en iniciar-la
 
+#### Scenario: Joc per defecte
+- **WHEN** la petició no inclou `gameType` ni `config`
+- **THEN** la partida es crea com a `bingo` amb la configuració per defecte
+
+#### Scenario: Joc desconegut o no disponible
+- **WHEN** `gameType` no és un joc disponible (per exemple `hitster`)
+- **THEN** respon 400 amb un missatge explicatiu i no es crea cap partida
+
+#### Scenario: Configuració del Bingo no vàlida
+- **WHEN** la configuració trenca els límits o és incompatible amb el nombre de cançons de la playlist
+- **THEN** respon 400 indicant quin valor és incorrecte i no es crea cap partida
+
+#### Scenario: Partides anteriors
+- **WHEN** es carrega una partida creada abans d'aquest canvi, sense tipus ni configuració desats
+- **THEN** es tracta com a `bingo` amb la configuració per defecte
+
 ### Requirement: Permisos de l’amfitrió
-Només l’organitzador que ha creat la partida SHALL poder consultar la vista d’administració i controlar-la.
+Només l’organitzador que ha creat la partida SHALL poder consultar la vista d’administració i controlar-la. Com a única excepció, una TV vinculada a la partida SHALL poder executar `pause`, `resume`, `reveal`, `draw` i l'ajust de la sincronització de la lletra (`lyrics/offset`) amb el seu token de control; qualsevol altra acció continua reservada a l’organitzador.
 
 #### Scenario: Altre organitzador
 - **WHEN** un organitzador diferent de l’amfitrió intenta controlar la partida
@@ -39,6 +55,18 @@ Només l’organitzador que ha creat la partida SHALL poder consultar la vista d
 #### Scenario: Partida inexistent
 - **WHEN** el codi no existeix (la cerca no distingeix majúscules)
 - **THEN** respon 404 “Partida no trobada”
+
+#### Scenario: TV vinculada executa una acció permesa
+- **WHEN** una TV vinculada a la partida executa `pause`, `resume`, `reveal`, `draw` o `lyrics/offset` amb el seu token
+- **THEN** l’acció s’aplica com si l’hagués executada l’amfitrió
+
+#### Scenario: TV vinculada intenta una altra acció
+- **WHEN** una TV vinculada intenta `close`, `start`, `playlist` o qualsevol altra acció amb el seu token
+- **THEN** respon 403
+
+#### Scenario: Token d’una partida tancada
+- **WHEN** una TV usa el token d’una partida `finished`
+- **THEN** la petició es rebutja i no es modifica la partida
 
 ### Requirement: Vistes segons l’audiència
 `GET /api/games/:id?view=` SHALL retornar la partida segons l’audiència: `admin` (per defecte, requereix organitzador) amb tota la informació de les cançons extretes; `player` només amb els números de les cançons extretes; `screen` només amb les cançons ja revelades. En totes, la informació d’autenticació dels jugadors NO s’exposa.

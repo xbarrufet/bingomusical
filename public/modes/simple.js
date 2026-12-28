@@ -1,6 +1,8 @@
 // Mode simple: sense login ni credencials a la pantalla. Spotify es configura a l'entorn del servidor.
 // El servidor el serveix com a /admin-home.js quan BINGO_MODE=simple. Exposa les mateixes globals que modes/supabase.js.
 const adminAuthToken = () => null;
+// Mode simple: no hi ha login, així que qualsevol navegador pot ajustar la partida.
+const hasOrganizerSession = () => true;
 async function restoreOAuthSession() {}
 async function ensureAdminReady() { const spotify = await api('/api/spotify/status'); return Boolean(spotify.configured && spotify.authenticated); }
 
@@ -16,7 +18,8 @@ async function home() {
   const openGamesHtml = () => openGames.length ? `<section class="open-games" id="open-games"><h2>Partides obertes</h2>${openGames.map(item => `<article class="open-game"><div><strong>Sala ${esc(item.id)}</strong><small>${esc(formatDate(item.createdAt))}</small><span>${esc(item.playerCount)} jugadors · ${esc(item.drawnCount)} cançons reproduïdes</span></div><div class="open-game-actions"><button class="button primary" type="button" data-recover="${esc(item.id)}">Recuperar</button><button class="button secondary" type="button" data-close="${esc(item.id)}">Tancar</button></div></article>`).join('')}</section>` : '';
   const actionLabel = spotify.authenticated ? 'Nova Partida' : 'Connecta Spotify';
   const setupHelp = spotify.configured ? '' : `<div class="panel spotify-setup-guide"><div class="eyebrow">Configura Spotify</div><h3>Falta configuració al servidor</h3><p class="spotify-guide-intro">Defineix aquestes variables a l’entorn (<code>.env</code>) i reinicia el servidor:</p><ul>${(spotify.missing?.length ? spotify.missing : ['SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET']).map(name => `<li><code>${esc(name)}</code></li>`).join('')}</ul><p class="spotify-guide-intro">A l’app de Spotify Developer, registra aquesta Redirect URI: <code>${esc(spotify.redirectUri || `${location.origin}/api/spotify/callback`)}</code></p></div>`;
-  app.innerHTML = `<main class="home-page"><section class="home-hero"><img class="home-logo" src="/imgs/bingo_logo.png" alt="Bingo Musical" /><p>Una festa. Una playlist. Un guanyador.</p><div class="home-actions"><button class="button home-action" id="home-action" type="button" ${spotify.configured ? '' : 'disabled'}>${actionLabel}</button></div><small class="home-auth-status" id="home-auth-status" role="alert">${spotifyError ? esc(`Spotify ha retornat un error: ${spotifyError}`) : ''}</small>${openGamesHtml()}</section><div class="home-secondary is-visible" id="home-secondary">${setupHelp}</div></main>`;
+  const homeLinks = await homeLinksHtml();
+  app.innerHTML = `<main class="home-page"><section class="home-hero"><img class="home-logo" src="/imgs/bingo_logo.png" alt="Bingo Musical" /><p>Una festa. Una playlist. Un guanyador.</p><div class="home-actions"><button class="button home-action" id="home-action" type="button" ${spotify.configured ? '' : 'disabled'}>${actionLabel}</button></div><small class="home-auth-status" id="home-auth-status" role="alert">${spotifyError ? esc(`Spotify ha retornat un error: ${spotifyError}`) : ''}</small>${openGamesHtml()}${homeLinks}</section><div class="home-secondary is-visible" id="home-secondary">${setupHelp}</div></main>`;
   const connect = async () => { const status = document.querySelector('#home-auth-status'); status.textContent = 'Obrint Spotify...'; try { await connectSpotify(adminUrl()); } catch (error) { status.textContent = error.message; } };
   document.querySelector('#home-action').addEventListener('click', () => { if (!spotify.authenticated) return connect(); location.href = adminUrl('?new=1'); });
   document.querySelector('#spotify-top')?.addEventListener('click', connect);

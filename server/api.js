@@ -4,6 +4,7 @@ const { mode, isSupabase } = require('./mode');
 const { localIp } = require('./services/game-service');
 const { handle: handleGroups } = require('./routes/groups');
 const { handle: handleGames } = require('./routes/games');
+const { handle: handleTv } = require('./routes/tv');
 const { handle: handlePlaylists } = require('./routes/playlists');
 const { handle: handleSpotify } = require('./routes/spotify');
 // Només existeixen en mode supabase (credencials per organitzador i configuració d'auth).
@@ -21,6 +22,8 @@ async function api(req, res, url) {
   if (parts[1] === 'groups') await handleGroups(req, res, url);
   if (res.headersSent) return true;
   if (parts[1] === 'games') await handleGames(req, res, url);
+  if (res.headersSent) return true;
+  if (parts[1] === 'tv') await handleTv(req, res, url);
   if (res.headersSent) return true;
   if (parts[1] === 'playlists') await handlePlaylists(req, res, url);
   if (res.headersSent) return true;

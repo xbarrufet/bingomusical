@@ -25,6 +25,7 @@ global.fetch = async (url, options = {}) => {
   calls.push(`${method} ${target.pathname}`);
   if (target.pathname === '/v1/me/player/devices') return json(200, { devices: script.devices() });
   if (target.pathname === '/v1/me/player/play') return script.play();
+  if (target.pathname.startsWith('/v1/tracks/')) return script.track ? script.track() : json(404, {});
   if (target.pathname === '/v1/me/player' && method === 'PUT') { calls.transferBody = JSON.parse(options.body); return json(204, {}); }
   throw new Error(`Petició inesperada: ${method} ${target.pathname}`);
 };
@@ -36,6 +37,13 @@ const play = () => spotify.playSpotifySong({ playlist: {} }, song, 'org');
 function setup(overrides) { calls = []; script = { devices: () => [device], play: () => noContent, ...overrides }; }
 
 (async () => {
+  // Portada de la cançó: la de la playlist, la que demana a Spotify si no hi és, o cap si Spotify no la dona
+  setup({}); assert.strictEqual((await spotify.playSpotifySong({ playlist: {} }, { ...song, image: 'https://img/1.jpg' }, 'org')).image, 'https://img/1.jpg');
+  assert.strictEqual(count('GET /v1/tracks/1'), 0, 'amb portada desada no es demana res més');
+  setup({ track: () => ({ ok: true, status: 200, text: async () => JSON.stringify({ album: { images: [{ url: 'https://img/2.jpg' }] } }), json: async () => ({}) }) });
+  assert.strictEqual((await spotify.playSpotifySong({ playlist: {} }, { ...song, spotifyId: '1' }, 'org')).image, 'https://img/2.jpg');
+  setup({}); assert.strictEqual((await spotify.playSpotifySong({ playlist: {} }, { ...song, spotifyId: '1' }, 'org')).image, null);
+
   // Llista buida les dues primeres vegades: el dispositiu apareix al tercer intent
   let n = 0; setup({ devices: () => (++n < 3 ? [] : [device]) });
   assert.strictEqual((await play()).uri, 'spotify:track:1');
