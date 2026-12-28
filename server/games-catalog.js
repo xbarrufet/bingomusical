@@ -74,19 +74,20 @@ function discoveryValidate(config) {
 }
 
 const games = {
-  bingo: { id: 'bingo', name: 'Bingo', description: 'Cartrons amb cançons: marca les que van sonant.', available: true, defaults: bingoDefaults, normalizeConfig: bingoNormalize, validate: bingoValidate, validateSetup: bingoValidateSetup },
-  discovery: { id: 'discovery', name: 'Descobriment', description: 'Sense sala ni cartrons: només anar descobrint les cançons (per a cartrons físics de bingo o Hitster).', available: true, usesPlayers: false, playlistDisplay: { show: true, onlyDiscovered: false }, defaults: () => ({ lyrics: DEFAULT_LYRICS_MODE }), normalizeConfig: discoveryNormalize, validate: discoveryValidate },
+  bingo: { id: 'bingo', name: 'Bingo', playlistLimits: () => ({ min: minimumPlaylistSongs(), max: maximumPlaylistSongs() }), description: 'Cartrons amb cançons: marca les que van sonant.', available: true, defaults: bingoDefaults, normalizeConfig: bingoNormalize, validate: bingoValidate, validateSetup: bingoValidateSetup },
+  discovery: { id: 'discovery', name: 'Descobriment', playlistLimits: () => null, description: 'Sense sala ni cartrons: només anar descobrint les cançons (per a cartrons físics de bingo o Hitster).', available: true, usesPlayers: false, playlistDisplay: { show: true, onlyDiscovered: false }, defaults: () => ({ lyrics: DEFAULT_LYRICS_MODE }), normalizeConfig: discoveryNormalize, validate: discoveryValidate },
   // Activitat de sala sense cartrons ni playlist: no s'ofereix al wizard (s'hi entra des del botó «Karaoke» de la portada).
-  karaoke: { id: 'karaoke', name: 'Karaoke', description: 'Cua de cançons demanades pels jugadors, amb la lletra a la pantalla.', available: false, hidden: true, usesPlayers: true, defaults: () => ({ lyrics: 'always' }), normalizeConfig: () => ({ lyrics: 'always' }), validate: () => [] },
-  hitster: { id: 'hitster', name: 'Hitster', description: 'Ordena les cançons per any de publicació.', available: false, defaults: () => ({}), normalizeConfig: () => ({}), validate: () => [{ field: 'gameType', message: 'El Hitster encara no està disponible' }] }
+  karaoke: { id: 'karaoke', name: 'Karaoke', playlistLimits: () => null, description: 'Cua de cançons demanades pels jugadors, amb la lletra a la pantalla.', available: false, hidden: true, usesPlayers: true, defaults: () => ({ lyrics: 'always' }), normalizeConfig: () => ({ lyrics: 'always' }), validate: () => [] },
+  hitster: { id: 'hitster', name: 'Hitster', playlistLimits: () => null, description: 'Ordena les cançons per any de publicació.', available: false, defaults: () => ({}), normalizeConfig: () => ({}), validate: () => [{ field: 'gameType', message: 'El Hitster encara no està disponible' }] }
 };
 
 function getGame(id) { return games[String(id || 'bingo')] || null; }
+// Rang de cançons d'una playlist per a un joc: { min, max }, o null si el joc no en té (només cal almenys una cançó).
+function playlistLimitsFor(gameType) { return getGame(gameType)?.playlistLimits?.() || null; }
 function publicCatalog() {
   return {
-    games: Object.values(games).filter(definition => !definition.hidden).map(definition => ({ id: definition.id, name: definition.name, description: definition.description, available: definition.available, usesPlayers: definition.usesPlayers !== false, playlistDisplay: playlistDisplayDefaults(definition), defaults: definition.defaults() })),
+    games: Object.values(games).filter(definition => !definition.hidden).map(definition => ({ id: definition.id, name: definition.name, description: definition.description, available: definition.available, usesPlayers: definition.usesPlayers !== false, playlistLimits: definition.playlistLimits?.() || null, playlistDisplay: playlistDisplayDefaults(definition), defaults: definition.defaults() })),
     limits: { bingo: bingoLimits },
-    playlistSongs: { min: minimumPlaylistSongs(), max: maximumPlaylistSongs() }
   };
 }
 function usesPlayers(game) { return (getGame(game?.gameType) || games.bingo).usesPlayers !== false; }
@@ -95,4 +96,4 @@ function minimumSongsForConfig(config) { return Math.max(config.columns, config.
 
 const isKaraoke = game => game?.gameType === 'karaoke';
 
-module.exports = { isKaraoke, usesPlayers, normalizePlaylistDisplay, getGame, publicCatalog, configForGame, minimumSongsForConfig, bingoDefaults };
+module.exports = { playlistLimitsFor, isKaraoke, usesPlayers, normalizePlaylistDisplay, getGame, publicCatalog, configForGame, minimumSongsForConfig, bingoDefaults };

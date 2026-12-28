@@ -6,10 +6,10 @@ const { allPlaylists } = require('./playlist-service');
 const core = require('../game');
 const { publicGame, createCard, syncDrawnMarks } = core;
 const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, spotifyPlaybackProgress } = require('./spotify-service');
+const { sampleSongs } = require('../spotify');
 const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics');
 const { startPlayback, pausePlayback, resumePlayback, setOffset, applyProgress } = require('../playback');
-const { minimumPlaylistSongs, maximumPlaylistSongs } = require('../config');
-const { getGame, usesPlayers, normalizePlaylistDisplay, isKaraoke } = require('../games-catalog');
+const { getGame, usesPlayers, normalizePlaylistDisplay, isKaraoke, playlistLimitsFor } = require('../games-catalog');
 
 const PLAYBACK_SYNC_INTERVAL_MS = 12000;
 const LYRICS_DRAW_WAIT_MS = 2500;
@@ -47,8 +47,19 @@ function spotifyPlaylistStub(data) {
 }
 const isSpotifyId = data => String(data.playlistId || '').startsWith('spotify-');
 function playlistCount(playlist) { return playlist.songs.length || Number(playlist.songCount || 0); }
-function assertPlaylistSize(count) {
-  if (count < minimumPlaylistSongs() || count > maximumPlaylistSongs()) fail(400, `La playlist ha de tenir entre ${minimumPlaylistSongs()} i ${maximumPlaylistSongs()} cançons`);
+// Cançons efectives d'una playlist per al joc: com a molt el màxim del rang.
+const effectiveCount = (count, limits) => limits ? Math.min(count, limits.max) : count;
+// Si la playlist ja té cançons i en té més que el màxim, en tria el màxim a l'atzar (una sola vegada; es desa amb la partida).
+function capPlaylist(playlist, limits) {
+  if (!limits || !playlist.songs?.length) return playlist;
+  const songs = sampleSongs(playlist.songs, limits.max);
+  return songs === playlist.songs ? playlist : { ...playlist, songCount: songs.length, songs };
+}
+// `limits` és el rang del joc ({ min, max }) o null si no en té: aleshores només cal almenys una cançó.
+// El mínim rebutja; el màxim no: el joc en retalla a l'atzar (vegeu `capPlaylist`).
+function assertPlaylistSize(count, limits) {
+  if (!limits) { if (count < 1) fail(400, 'La playlist no té cap cançó'); return; }
+  if (count < limits.min) fail(400, `La playlist ha de tenir entre ${limits.min} i ${limits.max} cançons`);
 }
 // Karaoke no té cartrons, playlist ni extraccions: les accions de joc es rebutgen.
 const assertNotKaraoke = game => { if (isKaraoke(game)) fail(400, 'Aquesta acció no està disponible en una sessió de Karaoke', { code: 'karaoke_not_supported' }); };
@@ -71,8 +82,10 @@ async function createGame(data, organizer) {
   let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
   if (!playlist && isSpotifyId(data)) playlist = spotifyPlaylistStub(data);
   if (!playlist) fail(400, 'Selecciona una playlist vàlida');
-  const count = playlistCount(playlist);
-  assertPlaylistSize(count);
+  const limits = playlistLimitsFor(gameType);
+  assertPlaylistSize(playlistCount(playlist), limits);
+  const count = effectiveCount(playlistCount(playlist), limits);
+  playlist = capPlaylist(playlist, limits);
   const configErrors = definition.validate(config, { songCount: count });
   if (!configErrors.length && definition.validateSetup) configErrors.push(...definition.validateSetup(config, { songCount: count }));
   if (configErrors.length) fail(400, configErrors[0].message, { field: configErrors[0].field, errors: configErrors });
@@ -93,7 +106,7 @@ async function createGame(data, organizer) {
 
 // Partida sense sala ni cartrons: neix en 'playing' i no té jugadors.
 async function createDiscoveryGame({ gameType, config, playlist, playlistDisplay, count }, organizer) {
-  if (!playlist.songs?.length) playlist = normalizePlaylistNumbers(await loadSpotifyPlaylist(playlist.spotifyUrl || playlist.id.replace(/^spotify-/, ''), organizer.id));
+  if (!playlist.songs?.length) playlist = normalizePlaylistNumbers(await loadSpotifyPlaylist(playlist.spotifyUrl || playlist.id.replace(/^spotify-/, ''), organizer.id, playlistLimitsFor(gameType)));
   const id = core.newGameId();
   const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, gameType, config, playlist, cardFields: ['number', 'title', 'artist'], maxSongs: playlist.songs.length || count, playlistDisplay, status: 'playing', drawn: [], paused: false, revealed: false, createdAt: Date.now(), players: [] };
   await saveGame(game);
@@ -121,7 +134,7 @@ async function prefetchLyricsFor(game, data, organizer) {
   if (lyricsMode(game) === 'off') return prefetchBatch(game);
   if (!game.playlist.songs?.length) {
     if (!game.playlist.spotifyUrl && !String(game.playlist.id || '').startsWith('spotify-')) return { mode: lyricsMode(game), done: 0, total: 0, found: 0, missing: 0, pending: 0, fetched: 0, tookMs: 0 };
-    game.playlist = await loadSpotifyPlaylist(game.playlist.spotifyUrl || game.playlist.id.replace(/^spotify-/, ''), organizer.id);
+    game.playlist = await loadSpotifyPlaylist(game.playlist.spotifyUrl || game.playlist.id.replace(/^spotify-/, ''), organizer.id, playlistLimitsFor(game.gameType));
     game.maxSongs = game.playlist.songs.length;
     await saveGame(game);
   }
@@ -144,11 +157,11 @@ async function startGame(game, data, organizer) {
     let selected = allPlaylists().find(item => item.id === String(data.playlistId));
     if (isSpotifyId(data)) selected = spotifyPlaylistStub(data);
     if (!selected) fail(400, 'Selecciona una playlist vàlida');
-    assertPlaylistSize(playlistCount(selected));
+    assertPlaylistSize(playlistCount(selected), playlistLimitsFor(game.gameType));
     if (hasStarted(game)) fail(409, 'No pots canviar la playlist quan la partida ja ha començat');
-    game.playlist = normalizePlaylistNumbers(selected);
+    game.playlist = normalizePlaylistNumbers(capPlaylist(selected, playlistLimitsFor(game.gameType)));
   }
-  if (!game.playlist.songs?.length) game.playlist = await loadSpotifyPlaylist(game.playlist.spotifyUrl || game.playlist.id.replace(/^spotify-/, ''), organizer.id);
+  if (!game.playlist.songs?.length) game.playlist = await loadSpotifyPlaylist(game.playlist.spotifyUrl || game.playlist.id.replace(/^spotify-/, ''), organizer.id, playlistLimitsFor(game.gameType));
   game.maxSongs = game.playlist.songs.length;
   const connectedPlayers = game.players.filter(player => player.connected || (player.lastSeenAt && Date.now() - player.lastSeenAt < 30000));
   if (!connectedPlayers.length) fail(400, 'Encara no hi ha cap jugador connectat');
@@ -198,8 +211,8 @@ async function changePlaylist(game, data) {
   let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
   if (isSpotifyId(data)) playlist = spotifyPlaylistStub(data);
   if (!playlist) fail(400, 'Selecciona una playlist vàlida');
-  assertPlaylistSize(playlistCount(playlist));
-  playlist = normalizePlaylistNumbers(playlist);
+  assertPlaylistSize(playlistCount(playlist), playlistLimitsFor(game.gameType));
+  playlist = normalizePlaylistNumbers(capPlaylist(playlist, playlistLimitsFor(game.gameType)));
   if (hasStarted(game)) fail(409, 'No pots canviar la playlist quan la partida ja ha començat');
   game.playlist = playlist; game.maxSongs = playlist.songs.length; await saveGame(game);
   return publicGame(game);

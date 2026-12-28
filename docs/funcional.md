@@ -61,7 +61,7 @@ En **mode simple**, el *Client ID*, el *Client Secret* i la Redirect URI es pose
    - Joc: **Bingo** (disponible) o **Hitster** (marcat «Aviat»).
    - Cartró: **files** (1–6), **columnes** (3–15) i **cançons per fila** (entre 1 i el nombre de columnes). Per defecte 3 files, 9 columnes i 5 cançons per fila (15 cançons per cartró).
    - Lletres a la TV: activades o no (vegeu l'apartat 8).
-2. **Llista de Spotify.** L'organitzador tria una de les seves playlists, o en carrega una per URL. Les playlists massa curtes per a la graella triada, o fora dels límits (**25 a 90 cançons** per defecte), apareixen desactivades amb el motiu.
+2. **Llista de Spotify.** L'organitzador tria una de les seves playlists, o en carrega una per URL. Aquest pas té un camp de cerca i mostra sempre un avís amb el rang acceptat; al Bingo, un checkbox «Filtre 25–90» (activat per defecte) permet desactivar el filtre i veure també les de fora de rang. Si una playlist del Bingo té més cançons que el màxim, el sistema en tria el màxim a l'atzar (i l'assistent ho avisa); si en té menys que el mínim, no es pot triar. Al **Bingo** només es mostren les playlists de **25 a 90 cançons** per defecte (les massa curtes per a la graella també apareixen desactivades amb el motiu); al **Joc de descobrir** i al **Hitster Bingo** no hi ha límit i es mostren totes.
 3. **Inici del joc.** Es crea la sala, es mostra el **codi** (6 caràcters) i els jugadors connectats, i es pot iniciar. La configuració ja no es pot canviar un cop creada la sala; sí es pot canviar la playlist mentre la partida no ha començat.
 
 El botó d'inici **només s'activa quan hi ha almenys un jugador connectat**, i mostra quants n'hi ha.

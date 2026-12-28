@@ -86,11 +86,18 @@ async function wizardView(existingId = '') {
       catalog = await api('/api/games/catalog');
       const defaults = catalog.games.find(item => item.id === 'bingo').defaults; wizard.playlistDisplay = { ...catalog.games.find(item => item.id === 'discovery').playlistDisplay };
       wizard.config = { rows: String(defaults.rows), columns: String(defaults.columns), numbersPerRow: String(defaults.numbersPerRow), lyrics: !defaults.lyrics || defaults.lyrics === 'off' ? 'after-reveal' : defaults.lyrics, lyricsOn: defaults.lyrics !== 'off' };
-      try { playlists = await api('/api/spotify/playlists'); } catch { playlists = []; }
     }
   } finally { hideLoading(); }
 
-  const limits = catalog?.limits.bingo; const songLimits = catalog?.playlistSongs;
+  const limits = catalog?.limits.bingo; const gameDefinition = () => catalog?.games.find(item => item.id === wizard.gameType);
+  const songLimits = () => gameDefinition()?.playlistLimits || null;
+  let playlistsFor = null;
+  const ensurePlaylists = async () => {
+    if (playlistsFor === wizard.gameType) return;
+    showLoading('Carregant les playlists...');
+    try { playlists = await api(`/api/spotify/playlists?gameType=${encodeURIComponent(wizard.gameType)}&limits=off`); } catch { playlists = []; } finally { hideLoading(); }
+    playlistsFor = wizard.gameType;
+  };
   const parse = value => /^\s*\d+\s*$/.test(String(value)) ? Number.parseInt(value, 10) : NaN;
   const numericConfig = () => ({ rows: parse(wizard.config.rows), columns: parse(wizard.config.columns), numbersPerRow: parse(wizard.config.numbersPerRow) });
   const configErrors = () => {
@@ -105,7 +112,8 @@ async function wizardView(existingId = '') {
   };
   const playlistIssue = item => {
     const { rows, columns, numbersPerRow } = numericConfig(); const count = Number(item.songCount) || 0;
-    if (count < songLimits.min || count > songLimits.max) return `Ha de tenir entre ${songLimits.min} i ${songLimits.max} cançons`;
+    const range = songLimits();
+    if (range && count < range.min) return `Ha de tenir almenys ${range.min} cançons`;
     if (isDiscovery()) return '';
     if (count < columns) return `Necessita almenys ${columns} cançons (una per columna)`;
     if (count < rows * numbersPerRow) return `Necessita almenys ${rows * numbersPerRow} cançons per al cartró`;
@@ -141,20 +149,38 @@ async function wizardView(existingId = '') {
     document.querySelectorAll('[data-config]').forEach(input => input.addEventListener('input', () => { wizard.config[input.dataset.config] = input.value; refresh(); }));
     document.querySelector('#cfg-lyrics').addEventListener('change', event => { wizard.config.lyrics = event.target.value; });
     document.querySelector('#cfg-lyrics-on').addEventListener('change', event => { wizard.config.lyricsOn = event.target.checked; document.querySelector('#lyrics-timing').hidden = !event.target.checked; });
-    document.querySelector('#wizard-next').addEventListener('click', () => { if (Object.keys(configErrors()).length) return; wizard.step = 2; renderStep2(); });
+    document.querySelector('#wizard-next').addEventListener('click', async () => { if (Object.keys(configErrors()).length) return; await ensurePlaylists(); wizard.step = 2; renderStep2(); });
     refresh();
   };
 
   const renderStep2 = () => {
-    const list = playlists.length ? playlists.map(item => { const issue = playlistIssue(item); const selected = wizard.playlist?.id === item.id && !issue; return `<button type="button" class="setup-playlist ${selected ? 'selected' : ''}" data-playlist="${esc(item.id)}" ${issue ? 'disabled aria-disabled="true"' : ''}><span><strong>${esc(item.name)}</strong><small>${esc(issue || item.description || 'Playlist de Spotify')}</small></span><b>${esc(item.songCount)} <small>cançons</small></b></button>`; }).join('') : '<span class="empty">No s’ha trobat cap playlist al teu compte de Spotify.</span>';
+    const range = songLimits();
+    if (wizard.filterLimits === undefined) wizard.filterLimits = true;
+    wizard.search = wizard.search || '';
+    const visiblePlaylists = () => {
+      const query = wizard.search.trim().toLowerCase();
+      return playlists.filter(item => (!range || !wizard.filterLimits || (Number(item.songCount) >= range.min && Number(item.songCount) <= range.max)) && (!query || `${item.name} ${item.description || ''}`.toLowerCase().includes(query)));
+    };
+    const listHtml = () => {
+      const items = visiblePlaylists();
+      if (items.length) return items.map(item => { const issue = playlistIssue(item); const selected = wizard.playlist?.id === item.id && !issue; return `<button type="button" class="setup-playlist ${selected ? 'selected' : ''}" data-playlist="${esc(item.id)}" ${issue ? 'disabled aria-disabled="true"' : ''}><span><strong>${esc(item.name)}</strong><small>${esc(issue || item.description || 'Playlist de Spotify')}</small></span><b>${esc(item.songCount)} <small>cançons</small></b></button>`; }).join('');
+      return `<span class="empty">${playlists.length ? 'Cap playlist coincideix amb la cerca o el filtre.' : 'No s’ha trobat cap playlist al teu compte de Spotify.'}</span>`;
+    };
+    const notice = () => range ? (wizard.filterLimits ? `Filtre actiu: només es mostren les playlists amb entre ${range.min} i ${range.max} cançons.` : `Filtre desactivat: es mostren totes les playlists, també les de fora de ${range.min}–${range.max} cançons.`) : 'Aquest joc no té límit de cançons: es mostren totes les teves playlists.';
+    const sampleNote = () => range && wizard.playlist && Number(wizard.playlist.songCount) > range.max ? ` Aquesta playlist té ${wizard.playlist.songCount} cançons: se’n triaran ${range.max} a l’atzar.` : '';
+    const list = listHtml();
     if (wizard.playlist && playlistIssue(wizard.playlist)) wizard.playlist = null;
     if (wizard.playlistDisplayFor !== wizard.gameType) { wizard.playlistDisplayFor = wizard.gameType; wizard.playlistDisplay = { show: false, onlyDiscovered: false, ...(catalog.games.find(item => item.id === wizard.gameType)?.playlistDisplay || {}) }; }
-    frame('Nova partida', `<section class="panel wizard-panel"><div class="eyebrow">Pas 2</div><h2>Quina música sona?</h2><div class="setup-playlist-list" id="setup-playlists">${list}</div>${`<h2 class="wizard-subtitle">Mostrar la playlist</h2><div class="wizard-fields wizard-fields-single"><label class="wizard-check"><input type="checkbox" id="pd-show" ${wizard.playlistDisplay.show ? 'checked' : ''} /><span>Mostrar playlist</span></label><label class="wizard-check"><input type="checkbox" id="pd-only" ${wizard.playlistDisplay.onlyDiscovered ? 'checked' : ''} ${wizard.playlistDisplay.show ? '' : 'disabled'} /><span>Mostrar només cançons ja descobertes</span></label><small class="wizard-hint">${isDiscovery() ? 'Si es mostra, la pantalla de TV té un QR amb la llista de cançons.' : 'Si es mostra, els jugadors poden veure la llista de cançons des del cartró amb un botó a dalt a la dreta.'}</small></div>`}<p class="form-hint wizard-error" id="wizard-status" role="alert"></p><div class="wizard-actions"><button class="button secondary" id="wizard-back" type="button">Enrere</button><button class="button primary" id="wizard-create" type="button" ${wizard.playlist ? '' : 'disabled'}>${isDiscovery() ? 'Crea la partida' : 'Crea la sala'}</button></div></section>`);
+    frame('Nova partida', `<section class="panel wizard-panel"><div class="eyebrow">Pas 2</div><h2>Quina música sona?</h2><div class="playlist-tools"><input type="search" id="playlist-search" placeholder="Cerca una playlist..." value="${esc(wizard.search)}" autocomplete="off" />${range ? `<label class="wizard-check playlist-filter"><input type="checkbox" id="playlist-filter" ${wizard.filterLimits ? 'checked' : ''} /><span>Filtre ${range.min}–${range.max}</span></label>` : ''}</div><p class="form-hint" id="playlist-range">${esc(notice() + sampleNote())}</p><div class="setup-playlist-list" id="setup-playlists">${list}</div>${`<h2 class="wizard-subtitle">Mostrar la playlist</h2><div class="wizard-fields wizard-fields-single"><label class="wizard-check"><input type="checkbox" id="pd-show" ${wizard.playlistDisplay.show ? 'checked' : ''} /><span>Mostrar playlist</span></label><label class="wizard-check"><input type="checkbox" id="pd-only" ${wizard.playlistDisplay.onlyDiscovered ? 'checked' : ''} ${wizard.playlistDisplay.show ? '' : 'disabled'} /><span>Mostrar només cançons ja descobertes</span></label><small class="wizard-hint">${isDiscovery() ? 'Si es mostra, la pantalla de TV té un QR amb la llista de cançons.' : 'Si es mostra, els jugadors poden veure la llista de cançons des del cartró amb un botó a dalt a la dreta.'}</small></div>`}<p class="form-hint wizard-error" id="wizard-status" role="alert"></p><div class="wizard-actions"><button class="button secondary" id="wizard-back" type="button">Enrere</button><button class="button primary" id="wizard-create" type="button" ${wizard.playlist ? '' : 'disabled'}>${isDiscovery() ? 'Crea la partida' : 'Crea la sala'}</button></div></section>`);
     document.querySelector('#wizard-back').addEventListener('click', () => { wizard.step = 1; renderStep1(); });
     const pdShow = document.querySelector('#pd-show'); const pdOnly = document.querySelector('#pd-only');
     pdShow?.addEventListener('change', () => { wizard.playlistDisplay.show = pdShow.checked; if (!pdShow.checked) { wizard.playlistDisplay.onlyDiscovered = false; pdOnly.checked = false; } pdOnly.disabled = !pdShow.checked; });
     pdOnly?.addEventListener('change', () => { wizard.playlistDisplay.onlyDiscovered = pdShow.checked && pdOnly.checked; });
-    document.querySelectorAll('.setup-playlist:not([disabled])').forEach(button => button.addEventListener('click', () => { wizard.playlist = playlists.find(item => item.id === button.dataset.playlist) || null; document.querySelectorAll('.setup-playlist').forEach(item => item.classList.toggle('selected', item === button)); document.querySelector('#wizard-create').disabled = !wizard.playlist; document.querySelector('#wizard-status').textContent = ''; }));
+    const bindPlaylists = () => document.querySelectorAll('.setup-playlist:not([disabled])').forEach(button => button.addEventListener('click', () => { wizard.playlist = playlists.find(item => item.id === button.dataset.playlist) || null; document.querySelectorAll('.setup-playlist').forEach(item => item.classList.toggle('selected', item === button)); document.querySelector('#wizard-create').disabled = !wizard.playlist; document.querySelector('#wizard-status').textContent = ''; document.querySelector('#playlist-range').textContent = notice() + sampleNote(); }));
+    const refreshList = () => { document.querySelector('#setup-playlists').innerHTML = listHtml(); document.querySelector('#playlist-range').textContent = notice() + sampleNote(); bindPlaylists(); };
+    document.querySelector('#playlist-search').addEventListener('input', event => { wizard.search = event.target.value; refreshList(); });
+    document.querySelector('#playlist-filter')?.addEventListener('change', event => { wizard.filterLimits = event.target.checked; refreshList(); });
+    bindPlaylists();
     document.querySelector('#wizard-create').addEventListener('click', async () => {
       if (!wizard.playlist || creating) return;
       creating = true; const button = document.querySelector('#wizard-create'); const status = document.querySelector('#wizard-status');

@@ -54,6 +54,7 @@ server/
   db/repositories.js            lectura/escriptura de partides i grups; hidratació
   game.js                       cartrons, vistes públiques (publicGame)
   games-catalog.js              jocs, configuració i límits del cartró
+                                (cada joc té `playlistLimits()`: `{min,max}` o `null` = sense límit)
   playback.js                   rellotge de reproducció per sincronitzar lletres
   lyrics.js                     lletres de LRCLIB amb cache i precàrrega seqüencial
   lrclib-client.js              client de LRCLIB: ritme, pausa en un 429, prioritats i User-Agent
@@ -182,7 +183,7 @@ Si el `state` és invàlid o caducat, 400 sense intercanviar cap codi. Si Spotif
 
 ```text
 POST /api/games { gameType, config, playlistId, ... }   (organitzador autenticat)
-  -> valida config del cartró i límits de la playlist (mín/màx cançons)
+  -> valida config del cartró i els límits de playlist del joc (`playlistLimitsFor`; sense límit només cal ≥1 cançó)
   -> crea grup + partida en estat lobby, codi hexadecimal de 6 caràcters
   -> si la playlist és de Spotify, les cançons es carreguen en iniciar
   <- 201 { partida }
@@ -301,7 +302,7 @@ Les rutes d'API desconegudes responen 404 `Ruta no trobada`. Els errors de valid
 | `SPOTIFY_TOKEN_ENCRYPTION_KEY` | Xifratge de secrets | Obligatòria i **estable**. |
 | `SPOTIFY_STATE_SECRET` | Signatura del `state` d'OAuth | Obligatòria; es pot canviar sense perdre dades. |
 | `SPOTIFY_REDIRECT_URI` | Redirect URI d'OAuth | Única i global. |
-| `BINGO_MIN_PLAYLIST_SONGS`, `BINGO_MAX_PLAYLIST_SONGS` | Límits de playlist | Per defecte 25 i 90. |
+| `BINGO_MIN_PLAYLIST_SONGS`, `BINGO_MAX_PLAYLIST_SONGS` | Límits de playlist **del Bingo** | Per defecte 25 i 90. Només s'apliquen al Bingo; la resta de jocs no tenen límit. |
 | `BINGO_NUM_ROWS`, `BINGO_NUM_COLUMS`, `BINGO_NUMBERS_PER_ROW` | Valors per defecte del cartró | 3, 9 i 5. |
 | `LRCLIB_BASE_URL` | LRCLIB alternatiu | Opcional (tests). |
 | `LRCLIB_MAX_PER_MINUTE` | Màxim de peticions a LRCLIB per finestra d'un minut | Opcional, 60 (LRCLIB admet ~90). |
@@ -359,3 +360,7 @@ Totes les peticions a LRCLIB passen per `server/lrclib-client.js`: un sol worker
 Les migracions són *append-only*: si un desplegament falla, es torna al *deployment* anterior des de Vercel i **no** es reverteixen migracions de manera destructiva. El servidor local (`npm start`) continua disponible.
 
 **Redirect URLs de Supabase Auth:** `https://<projecte>.vercel.app/` i, per a l'administració des del mòbil, `https://<projecte>.vercel.app/admin/mobile`. La Redirect URI de Spotify és `https://<projecte>.vercel.app/api/spotify/callback`.
+
+### Límits de playlist per joc
+
+`GET /api/spotify/playlists?gameType=` filtra el llistat amb el rang del joc (sense paràmetre = Bingo; joc desconegut = 400). El catàleg públic exposa `playlistLimits` a cada joc i l'assistent de creació mostra l'avís del rang al pas 2. `limits=off` retorna el llistat complet (és el que usa l'assistent, que filtra al navegador). Al Bingo el mínim rebutja i el màxim retalla: si la playlist té més cançons que `BINGO_MAX_PLAYLIST_SONGS`, `sampleSongs` (`server/spotify.js`) en tria el màxim a l'atzar en carregar les cançons a la partida (en crear si ja en té, en iniciar si és de Spotify), una sola vegada, i es desa amb la partida. La importació per URL no aplica cap rang; el validen la creació i l'inici de la partida.

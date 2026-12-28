@@ -7,15 +7,19 @@ Creació i control d’una partida pel seu organitzador: estats, extracció de c
 ## Requirements
 
 ### Requirement: Creació de partida
-`POST /api/games` SHALL crear una partida en estat `lobby` amb un codi de sala de 6 caràcters hexadecimals en majúscules, per a un organitzador autenticat. La petició pot indicar el tipus de joc (`gameType`, per defecte `bingo`) i la seva configuració (`config`); tots dos es desen amb la partida i es retornen a la resposta.
+`POST /api/games` SHALL crear una partida en estat `lobby` amb un codi de sala de 6 caràcters hexadecimals en majúscules, per a un organitzador autenticat. La petició pot indicar el tipus de joc (`gameType`, per defecte `bingo`) i la seva configuració (`config`); tots dos es desen amb la partida i es retornen a la resposta. La mida de la playlist es valida segons el rang del joc triat.
 
 #### Scenario: Creació correcta
 - **WHEN** l'organitzador envia una playlist vàlida i camps de cartró
 - **THEN** respon 201 amb la partida, `status: lobby`, el codi de sala, l'organitzador com a amfitrió, `gameType` i `config`
 
 #### Scenario: Playlist no vàlida o fora de rang
-- **WHEN** la playlist no existeix o no té entre el mínim i el màxim de cançons
-- **THEN** respon 400 amb un missatge explicatiu
+- **WHEN** la playlist no existeix o, en un joc amb rang (Bingo), té menys cançons que el mínim
+- **THEN** respon 400 amb un missatge explicatiu que indica el rang
+
+#### Scenario: Playlist més llarga que el màxim del Bingo
+- **WHEN** la playlist té més cançons que el màxim del Bingo
+- **THEN** la partida es crea i en iniciar-la usa el màxim de cançons triades a l'atzar
 
 #### Scenario: Camps de cartró
 - **WHEN** es sol·liciten camps entre `number`, `title` i `artist`

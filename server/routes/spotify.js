@@ -4,6 +4,7 @@ const credentialsStore = require('../spotify-credentials');
 const { allPlaylists } = require('../services/playlist-service');
 const { syncSpotifyPlaylist, listSpotifyPlaylists } = require('../services/spotify-service');
 const { body, send } = require('../response');
+const { getGame, playlistLimitsFor } = require('../games-catalog');
 
 async function handle(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean);
@@ -14,7 +15,10 @@ async function handle(req, res, url) {
   if (req.method === 'GET' && parts[2] === 'playlists') {
     const organizer = await requireOrganizer(req, res);
     if (!organizer) return true;
-    return send(res, 200, await listSpotifyPlaylists(organizer.id));
+    // El rang de mida és del joc: sense `gameType` es comporta com el Bingo.
+    const gameType = url.searchParams.get('gameType') || 'bingo';
+    if (!getGame(gameType)) return send(res, 400, { error: `Joc desconegut: ${gameType}` });
+    return send(res, 200, await listSpotifyPlaylists(organizer.id, url.searchParams.get('limits') === 'off' ? null : playlistLimitsFor(gameType)));
   }
   if ((req.method === 'GET' || req.method === 'POST') && parts[2] === 'login') {
     const organizer = await requireOrganizer(req, res);

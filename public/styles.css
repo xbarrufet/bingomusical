@@ -419,3 +419,5 @@ body:has(.card-page) #app { max-width:none; width:100%; margin:0; padding:0; }
 .screen-qr-head .screen-room-code { margin-top:2px; }
 .screen-queue-item span em { font-style:normal; font-weight:800; font-size:.9em; color:var(--lime); }
 .screen-players.is-queue .screen-queue-item { text-align:left; padding:10px 14px; }
+
+.playlist-tools { display:flex; align-items:center; gap:16px; margin-bottom:10px; }.playlist-tools input[type=search] { flex:1; min-width:0; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink); font-size:1rem; }.playlist-filter { white-space:nowrap; font-size:.95rem; }
