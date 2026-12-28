@@ -362,3 +362,12 @@ body:has(.card-page) #app { max-width:none; width:100%; margin:0; padding:0; }
 .song-overlay { position:fixed; inset:0; z-index:30; box-sizing:border-box; overflow-y:auto; -webkit-overflow-scrolling:touch; background:#08090b; padding:calc(18px + env(safe-area-inset-top)) 18px calc(48px + env(safe-area-inset-bottom)); }
 .song-overlay[hidden] { display:none; }
 .song-overlay .mobile-title { margin:0 0 6px; padding-right:52px; font-size:1.5rem; }
+/* Pantalla d'inici d'escriptori: el logo ocupa menys alçada perquè la llista de partides obertes i els QR es vegin sense fer scroll. */
+@media (min-width:761px) {
+  body:has(.home-page) main#app { padding-top:0; }
+  .home-hero { flex:none; min-height:0; justify-content:flex-start; padding:0 20px clamp(6px,1.2vh,16px); }
+  .home-logo { width:min(62vw,300px,28vh); margin-top:-2vh; }
+  .home-hero p { margin:0 0 clamp(8px,1.4vh,16px); }
+  .home-links { margin-top:clamp(10px,2vh,26px); }
+  .open-games { margin-top:clamp(8px,1.8vh,24px); }
+}
