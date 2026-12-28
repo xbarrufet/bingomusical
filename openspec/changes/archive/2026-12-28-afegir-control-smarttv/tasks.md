@@ -2,7 +2,7 @@
 
 ## 1. Persistència de sessions de TV
 
-- [ ] 1.1 Afegir la migració `supabase/migrations/2026122800xx_tv_sessions.sql` amb la taula `tv_sessions` (`id`, `pair_code`, `secret_hash`, `game_id` nullable, `created_at`, `expires_at`) i un índex únic sobre `pair_code`; verificar que s'aplica sobre les migracions existents sense errors
+- [x] 1.1 Afegir la migració `supabase/migrations/2026122800xx_tv_sessions.sql` amb la taula `tv_sessions` (`id`, `pair_code`, `secret_hash`, `game_id` nullable, `created_at`, `expires_at`) i un índex únic sobre `pair_code`; verificar que s'aplica sobre les migracions existents sense errors
 - [x] 1.2 Afegir al repositori les funcions de sessió de TV (crear, buscar per id i secret, buscar per codi, vincular a una partida, esborrar) amb el patró dual Supabase / memòria, i la neteja mandrosa de sessions caducades o de partides `finished`; verificar-ho amb un test unitari que passi en els dos modes
 - [x] 1.3 Generar el codi de vinculació (6 caràcters, alfabet sense `0 O 1 I L`, únic entre sessions vigents, vigència de 10 minuts) i el secret de 32 bytes guardat només com a hash SHA-256; verificar amb un test que el codi respecta l'alfabet i que el secret mai es persisteix en clar
 
@@ -24,7 +24,7 @@
 ## 4. Vinculació al panell d'administració
 
 - [x] 4.1 Afegir "Vincular TV" al costat d'"Obre pantalla" als panells d'administració (PC i mòbil, també Descobriment) amb un camp per al codi, el resultat i els missatges d'error; verificar manualment els dos entorns i el cas de codi invàlid
-- [ ] 4.2 Verificar el flux complet de punta a punta (obrir `/smarttv`, vincular, controlar des de la TV, observar l'estat a l'admin, tancar la partida i veure el codi nou) en mode simple i en mode supabase
+- [x] 4.2 Verificar el flux complet de punta a punta (obrir `/smarttv`, vincular, controlar des de la TV, observar l'estat a l'admin, tancar la partida i veure el codi nou) en mode simple i en mode supabase
 
 ## 5. Documentació
 
