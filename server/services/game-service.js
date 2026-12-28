@@ -9,7 +9,7 @@ const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, spoti
 const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics');
 const { startPlayback, pausePlayback, resumePlayback, setOffset, applyProgress } = require('../playback');
 const { minimumPlaylistSongs, maximumPlaylistSongs } = require('../config');
-const { getGame, usesPlayers, normalizePlaylistDisplay } = require('../games-catalog');
+const { getGame, usesPlayers, normalizePlaylistDisplay, isKaraoke } = require('../games-catalog');
 
 const PLAYBACK_SYNC_INTERVAL_MS = 12000;
 const LYRICS_DRAW_WAIT_MS = 2500;
@@ -50,17 +50,20 @@ function playlistCount(playlist) { return playlist.songs.length || Number(playli
 function assertPlaylistSize(count) {
   if (count < minimumPlaylistSongs() || count > maximumPlaylistSongs()) fail(400, `La playlist ha de tenir entre ${minimumPlaylistSongs()} i ${maximumPlaylistSongs()} cançons`);
 }
+// Karaoke no té cartrons, playlist ni extraccions: les accions de joc es rebutgen.
+const assertNotKaraoke = game => { if (isKaraoke(game)) fail(400, 'Aquesta acció no està disponible en una sessió de Karaoke', { code: 'karaoke_not_supported' }); };
 const assertAcceptsPlayers = game => { if (!usesPlayers(game)) fail(400, 'Aquesta partida no admet jugadors'); };
 const hasStarted = game => game.drawn.length || game.players.some(player => player.card);
 
-async function getGameView(game, audience) {
+async function getGameView(game, audience, options = {}) {
   if (audience === 'screen') await syncPlayback(game);
-  return publicGame(game, audience);
+  return publicGame(game, audience, options);
 }
 const getLyrics = game => lyricsPayload(game);
 
 async function createGame(data, organizer) {
   const gameType = String(data.gameType || 'bingo');
+  if (gameType === 'karaoke') return require('./karaoke-service').createKaraokeGame(organizer);
   const definition = getGame(gameType);
   if (!definition) fail(400, `Joc desconegut: ${gameType}`);
   if (!definition.available) fail(400, `El joc ${definition.name} encara no està disponible`, { field: 'gameType' });
@@ -134,6 +137,7 @@ async function setLyricsOffset(game, data) {
 }
 
 async function startGame(game, data, organizer) {
+  assertNotKaraoke(game);
   assertAcceptsPlayers(game);
   if (game.status === 'playing') fail(409, 'La partida ja ha començat');
   if (data.playlistId) {
@@ -175,20 +179,22 @@ async function joinGame(game, data) {
     joinToken = crypto.randomBytes(24).toString('hex');
     player.joinTokenHash = tokenHash(joinToken);
   }
-  const legacyPreconfiguredPlayer = wasPreconfigured && Boolean(data.playerId) && !requestedName;
+  const cards = !isKaraoke(game);
+  const legacyPreconfiguredPlayer = cards && wasPreconfigured && Boolean(data.playerId) && !requestedName;
   player.connected = true; player.connectedAt = Date.now(); player.lastSeenAt = Date.now();
   if (legacyPreconfiguredPlayer && !player.card) {
     try { player.card = createCard(game, player.id); game.status = 'playing'; } catch (error) { fail(400, error.message); }
   }
-  if (game.status === 'playing') {
+  if (cards && game.status === 'playing') {
     if (!player.card) { try { player.card = createCard(game, player.id); } catch (error) { fail(400, error.message); } }
     else syncDrawnMarks(game, player.card);
   }
   await saveGame(game); await touchParticipant(game.id, player.id, joinToken);
-  return { player: { id: player.id, name: player.name }, joinToken, card: player.card, game: publicGame(game, 'player') };
+  return { player: { id: player.id, name: player.name }, joinToken, card: player.card, game: publicGame(game, 'player', { playerId: player.id }) };
 }
 
 async function changePlaylist(game, data) {
+  assertNotKaraoke(game);
   let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
   if (isSpotifyId(data)) playlist = spotifyPlaylistStub(data);
   if (!playlist) fail(400, 'Selecciona una playlist vàlida');
@@ -206,6 +212,7 @@ async function heartbeat(game, data) {
 }
 
 async function markCell(game, data) {
+  assertNotKaraoke(game);
   assertAcceptsPlayers(game);
   if (!await touchParticipant(game.id, data.playerId, data.joinToken)) fail(401, 'Token de jugador invàlid', { code: 'participant_auth_required' });
   const player = game.players.find(item => item.id === data.playerId);
@@ -220,12 +227,14 @@ async function pauseGame(game, organizer) { await pauseSpotify(organizer.id); ga
 async function resumeGame(game, organizer) { await resumeSpotify(organizer.id); game.paused = false; resumePlayback(game.playback); await saveGame(game); return publicGame(game); }
 
 async function revealSong(game) {
+  assertNotKaraoke(game);
   if (!game.drawn.length) fail(400, 'Encara no hi ha cap cançó per revelar');
   game.revealed = true; game.drawn.at(-1).revealed = true; await saveGame(game);
   return publicGame(game);
 }
 
 async function drawSong(game, organizer) {
+  assertNotKaraoke(game);
   if (game.drawn.length >= game.maxSongs) fail(400, 'Ja s’han extret totes les cançons configurades');
   const remaining = game.playlist.songs.filter(song => !game.drawn.some(d => d.title === song.title && d.artist === song.artist));
   const selected = remaining[Math.floor(Math.random() * remaining.length)];

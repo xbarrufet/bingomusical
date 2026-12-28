@@ -109,6 +109,8 @@ El volum `/data` conserva el refresh token entre actualitzacions de la imatge.
    202612270004_phase8_presence.sql
    202612270005_game_type_config.sql
    202612270006_song_lyrics.sql
+   202612280001_tv_sessions.sql
+   202612280002_karaoke_requests.sql
    ```
 
 4. A **Authentication → Providers**, activa **Email**. Si **Confirm email** està activat, «Sign up» crea el compte però cal confirmar el correu abans d'iniciar sessió.

@@ -76,13 +76,15 @@ function discoveryValidate(config) {
 const games = {
   bingo: { id: 'bingo', name: 'Bingo', description: 'Cartrons amb cançons: marca les que van sonant.', available: true, defaults: bingoDefaults, normalizeConfig: bingoNormalize, validate: bingoValidate, validateSetup: bingoValidateSetup },
   discovery: { id: 'discovery', name: 'Descobriment', description: 'Sense sala ni cartrons: només anar descobrint les cançons (per a cartrons físics de bingo o Hitster).', available: true, usesPlayers: false, playlistDisplay: { show: true, onlyDiscovered: false }, defaults: () => ({ lyrics: DEFAULT_LYRICS_MODE }), normalizeConfig: discoveryNormalize, validate: discoveryValidate },
+  // Activitat de sala sense cartrons ni playlist: no s'ofereix al wizard (s'hi entra des del botó «Karaoke» de la portada).
+  karaoke: { id: 'karaoke', name: 'Karaoke', description: 'Cua de cançons demanades pels jugadors, amb la lletra a la pantalla.', available: false, hidden: true, usesPlayers: true, defaults: () => ({ lyrics: 'always' }), normalizeConfig: () => ({ lyrics: 'always' }), validate: () => [] },
   hitster: { id: 'hitster', name: 'Hitster', description: 'Ordena les cançons per any de publicació.', available: false, defaults: () => ({}), normalizeConfig: () => ({}), validate: () => [{ field: 'gameType', message: 'El Hitster encara no està disponible' }] }
 };
 
 function getGame(id) { return games[String(id || 'bingo')] || null; }
 function publicCatalog() {
   return {
-    games: Object.values(games).map(definition => ({ id: definition.id, name: definition.name, description: definition.description, available: definition.available, usesPlayers: definition.usesPlayers !== false, playlistDisplay: playlistDisplayDefaults(definition), defaults: definition.defaults() })),
+    games: Object.values(games).filter(definition => !definition.hidden).map(definition => ({ id: definition.id, name: definition.name, description: definition.description, available: definition.available, usesPlayers: definition.usesPlayers !== false, playlistDisplay: playlistDisplayDefaults(definition), defaults: definition.defaults() })),
     limits: { bingo: bingoLimits },
     playlistSongs: { min: minimumPlaylistSongs(), max: maximumPlaylistSongs() }
   };
@@ -91,4 +93,6 @@ function usesPlayers(game) { return (getGame(game?.gameType) || games.bingo).use
 function configForGame(game) { const definition = getGame(game?.gameType) || games.bingo; return definition.normalizeConfig(game?.config); }
 function minimumSongsForConfig(config) { return Math.max(config.columns, config.rows * config.numbersPerRow); }
 
-module.exports = { usesPlayers, normalizePlaylistDisplay, getGame, publicCatalog, configForGame, minimumSongsForConfig, bingoDefaults };
+const isKaraoke = game => game?.gameType === 'karaoke';
+
+module.exports = { isKaraoke, usesPlayers, normalizePlaylistDisplay, getGame, publicCatalog, configForGame, minimumSongsForConfig, bingoDefaults };

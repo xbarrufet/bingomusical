@@ -64,3 +64,18 @@ La pantalla principal SHALL conservar una acció recuperable si la consulta d’
 #### Scenario: Error en consultar l’estat
 - **WHEN** una de les consultes d’estat retorna un error de xarxa o del servidor
 - **THEN** la portada mostra l’estat no autenticat/no connectat, manté una acció de login o connexió disponible i no exposa detalls tècnics a la composició principal
+
+### Requirement: Botó d'entrada a Karaoke
+La portada SHALL mostrar un botó «Karaoke» al costat de «Nova partida» per a l'organitzador amb sessió i Spotify llestos. En prémer-lo es crea una sessió de Karaoke sense passar pel wizard.
+
+#### Scenario: Botons de la portada
+- **WHEN** l'organitzador té la sessió iniciada i Spotify connectat
+- **THEN** la portada mostra «Nova partida» i «Karaoke» un al costat de l'altre
+
+#### Scenario: Sense sessió o sense Spotify
+- **WHEN** l'organitzador no té la sessió iniciada o no té Spotify connectat
+- **THEN** «Karaoke» guia pels mateixos passos previs que «Nova partida»
+
+#### Scenario: Pantalla estreta
+- **WHEN** la portada es visualitza en un mòbil
+- **THEN** els dos botons continuen visibles i accionables, un sota l'altre si cal

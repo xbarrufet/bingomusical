@@ -1,6 +1,7 @@
 const { findGame, listOpenGames } = require('../db/repositories');
 const { getTvSession, pairTvSession } = require('../db/tv-sessions');
 const service = require('../services/game-service');
+const karaoke = require('../services/karaoke-service');
 const { requireOrganizer } = require('../auth/organizer-auth');
 const { body, send } = require('../response');
 const { publicCatalog } = require('../games-catalog');
@@ -14,7 +15,7 @@ const organizerActions = {
 };
 
 // Una TV vinculada només pot executar aquestes accions, i només sobre la seva partida.
-const TV_ACTIONS = new Set(['pause', 'resume', 'reveal', 'draw', 'lyrics/offset']);
+const TV_ACTIONS = new Set(['pause', 'resume', 'reveal', 'draw', 'lyrics/offset', 'karaoke/play']);
 
 async function handle(req, res, url) {
   try { return await route(req, res, url); }
@@ -22,6 +23,14 @@ async function handle(req, res, url) {
     if (error instanceof service.GameError) return send(res, error.status, { error: error.message, ...error.extra });
     throw error;
   }
+}
+
+// Qui actua en una acció de Karaoke: un jugador (amb el seu token) o l'organitzador. Respon 401 i retorna null si no és ningú.
+async function karaokeActor(req, res, game, data) {
+  const joinToken = data.joinToken || req.headers['x-join-token'];
+  if (joinToken) return { player: await karaoke.authenticatePlayer(game, data.playerId || req.headers['x-player-id'], joinToken) };
+  const organizer = await requireOrganizer(req, res, game);
+  return organizer ? { organizer } : null;
 }
 
 async function route(req, res, url) {
@@ -47,16 +56,22 @@ async function route(req, res, url) {
   if (req.method === 'GET' && parts.length === 3) {
     const audience = url.searchParams.get('view') || 'admin';
     if (audience === 'admin' && !await requireOrganizer(req, res, game)) return true;
-    return send(res, 200, await service.getGameView(game, audience));
+    return send(res, 200, await service.getGameView(game, audience, { playerId: url.searchParams.get('playerId') || null }));
+  }
+  if (req.method === 'GET' && parts.length === 5 && parts[3] === 'karaoke' && parts[4] === 'search') {
+    if (game.status === 'finished') return send(res, 409, { error: 'Partida finalitzada', code: 'game_finished' });
+    const actor = await karaokeActor(req, res, game, {});
+    if (!actor) return true;
+    return send(res, 200, await karaoke.search(game, url.searchParams.get('q'), actor), { 'Cache-Control': 'no-store' });
   }
   if (req.method === 'GET' && parts.length === 4 && parts[3] === 'songs') return send(res, 200, service.getSongs(game));
   if (req.method === 'GET' && parts.length === 4 && parts[3] === 'lyrics') return send(res, 200, await service.getLyrics(game));
   if (parts.length < 3 || req.method !== 'POST') return false;
-  const action = parts[3] === 'lyrics' || parts[3] === 'tv' ? `${parts[3]}/${parts[4]}` : parts[3];
+  const action = parts[3] === 'lyrics' || parts[3] === 'tv' || parts[3] === 'karaoke' ? `${parts[3]}/${parts[4]}` : parts[3];
   // Credencial de TV: es resol abans de qualsevol altra autorització perquè mai pugui actuar com a organitzador.
   let tvOrganizer = null;
   if (req.headers['x-tv-secret']) {
-    if (!TV_ACTIONS.has(action)) return send(res, 403, { error: 'Aquesta acció no està permesa des de la TV' });
+    if (!TV_ACTIONS.has(action) || (action === 'karaoke/play' && game.gameType !== 'karaoke')) return send(res, 403, { error: 'Aquesta acció no està permesa des de la TV' });
     const session = await getTvSession(req.headers['x-tv-session'], req.headers['x-tv-secret']);
     if (!session || session.gameId !== game.id) return send(res, 403, { error: 'La TV no està vinculada a aquesta partida' });
     tvOrganizer = { id: game.hostId, viaTv: true };
@@ -71,6 +86,13 @@ async function route(req, res, url) {
   if (action === 'join') return send(res, 200, await service.joinGame(game, await body(req)));
   if (action === 'heartbeat') return send(res, 200, await service.heartbeat(game, await body(req)));
   if (action === 'mark') return send(res, 200, await service.markCell(game, await body(req)));
+  // Peticions de Karaoke: les poden fer l'organitzador (qualsevol) i els jugadors (les seves). Mai la TV.
+  if (action === 'karaoke/request' || action === 'karaoke/cancel') {
+    const data = await body(req);
+    const actor = await karaokeActor(req, res, game, data);
+    if (!actor) return true;
+    return send(res, 200, await (action === 'karaoke/request' ? karaoke.request : karaoke.cancel)(game, data, actor));
+  }
   const organizer = tvOrganizer || await requireOrganizer(req, res, game);
   if (!organizer) return true;
   if (action === 'tv/pair') {
@@ -80,6 +102,10 @@ async function route(req, res, url) {
   }
   if (action === 'lyrics/prefetch') return send(res, 200, await service.prefetchLyricsFor(game, await body(req), organizer));
   if (action === 'lyrics/offset') return send(res, 200, await service.setLyricsOffset(game, await body(req)));
+  if (action === 'karaoke/play') {
+    const result = await karaoke.play(game, organizer);
+    return send(res, 200, tvOrganizer ? await service.getGameView(game, 'screen') : result);
+  }
   if (action === 'start') return send(res, 200, await service.startGame(game, await body(req), organizer));
   if (action === 'playlist') return send(res, 200, await service.changePlaylist(game, await body(req)));
   if (organizerActions[action]) {

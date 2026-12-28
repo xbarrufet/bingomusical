@@ -1,5 +1,5 @@
-const PLAYER_CACHE = 'bingo-player-shell-v7';
-const PLAYER_ASSETS = ['/index.html', '/app.js', '/lyrics-prefetch.js', '/admin-home.js', '/styles.css', '/vendor/jsQR.js', '/player.webmanifest', '/imgs/bingo_logo.png', '/imgs/bingo_background.jpeg', '/imgs/bingo_logo_icon.png', '/icons/player-192.png', '/icons/player-512.png'];
+const PLAYER_CACHE = 'bingo-player-shell-v8';
+const PLAYER_ASSETS = ['/index.html', '/app.js', '/karaoke.js', '/lyrics-prefetch.js', '/admin-home.js', '/styles.css', '/vendor/jsQR.js', '/player.webmanifest', '/imgs/bingo_logo.png', '/imgs/bingo_background.jpeg', '/imgs/bingo_logo_icon.png', '/icons/player-192.png', '/icons/player-512.png'];
 
 self.addEventListener('install', event => event.waitUntil(caches.open(PLAYER_CACHE).then(cache => cache.addAll(PLAYER_ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('bingo-player-shell-') && key !== PLAYER_CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));

@@ -259,6 +259,7 @@ async function legacyHostView(id) {
 async function hostView(id) {
   document.title = 'Control · Bingo Musical';
   let game = await api(`/api/games/${id}`); state.game = game;
+  if (game.gameType === 'karaoke') return karaokeAdminView(id, game);
   const spotify = await api('/api/spotify/status');
   const noPlayers = game.gameType === 'discovery';
   app.innerHTML = `<main class="admin-page"><div class="game-head admin-head"><div><div class="eyebrow">Control de la partida${noPlayers ? ' · Descobriment' : ` · <span class="room-code">${esc(id)}</span>`}</div><h1>La partida està en joc.</h1><p class="game-playlist">Playlist: <strong>${esc(game.playlist.name)}</strong> · ${game.playlist.songCount} cançons</p></div><div class="host-actions">${isAdminPc ? '<button class="button secondary" id="open-screen" type="button">Obrir pantalla</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button><button class="button secondary" id="new-room">Nova partida</button><button class="button danger" id="finish-game" type="button">Finalitzar partida</button></div></div><div class="admin-dashboard ${noPlayers ? 'is-solo' : ''}"><section class="panel admin-main"><div class="current-song"><div class="label">Cançó que està sonant</div><div class="current-number" id="current-number"></div><h2 id="current-title">Preparats?</h2><p class="current-song-meta"><span id="current-year"></span><span id="current-artist">Esperant la primera cançó.</span></p><div class="song-owners" ${noPlayers ? 'hidden' : ''}><strong>La tenen al cartró:</strong><span id="current-owners">—</span></div><button class="button primary reveal-admin" id="reveal-song" type="button">Revela</button></div><div class="admin-controls radio-controls"><button class="button secondary" id="pause-song" type="button">⏸ Pausa</button><button class="button secondary" id="resume-song" type="button">▶ Play</button><button class="button primary draw-button" id="draw-song" type="button">⏭ Next</button></div>${game.config?.lyrics && game.config.lyrics !== 'off' ? `<div class="lyrics-sync"><span>Sincronització de la lletra</span><button class="button secondary" id="lyrics-earlier" type="button">− 0,5 s</button><b id="lyrics-offset">${((game.playback?.offsetMs || 0) / 1000).toFixed(1).replace('.', ',')} s</b><button class="button secondary" id="lyrics-later" type="button">+ 0,5 s</button></div>` : ''}<div class="history"><div class="history-heading"><h3>Cançons que han sonat</h3><span id="draw-count">0</span></div><div class="history-list" id="history-list"><span class="empty">Encara no hi ha cançons.</span></div></div></section><aside class="panel admin-participants" ${noPlayers ? 'hidden' : ''}><div class="eyebrow">Sala en directe</div><h2>Participants</h2><div class="participant-list" id="admin-players"></div></aside></div></main>`;
@@ -284,6 +285,7 @@ async function screenView(id, tv = null) {
   document.title = 'Screen · Bingo Musical';
   const initial = await api(`/api/games/${id}?view=screen`);
   const discovery = initial.gameType === 'discovery';
+  const karaoke = initial.gameType === 'karaoke';
   const showList = discovery && initial.playlistDisplay?.show;
   const network = await api('/api/network');
   const isLocalhost = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
@@ -293,10 +295,10 @@ async function screenView(id, tv = null) {
   if (!discovery || showList) {
     await loadScript('/vendor/qrcode.js');
     const qr = qrcode(0, 'M'); qr.addData(joinUrl); qr.make();
-    qrSvg = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true, alt: discovery ? 'QR per veure la llista de cançons' : 'QR per unir-se a la partida' });
+    qrSvg = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true, alt: discovery ? 'QR per veure la llista de cançons' : karaoke ? 'QR per unir-se al karaoke' : 'QR per unir-se a la partida' });
   }
-  app.innerHTML = `<main class="screen-page"><section class="screen-layout"><div class="screen-status"><div class="screen-reveal" id="screen-reveal"><span>La cançó sonarà aquí</span><b>Esperant la següent cançó…</b></div><div class="screen-lyrics-zone"><div class="screen-lyrics" id="screen-lyrics" aria-live="off" hidden></div>${showList ? '<div class="screen-songlist" id="screen-songlist" hidden></div>' : ''}</div></div><div class="screen-qr">${discovery && !showList ? '' : `<div class="screen-qr-head"><div class="eyebrow">${discovery ? 'Llista de cançons' : 'Uneix-te al bingo musical'}</div><div class="screen-qr-code">${qrSvg}</div><strong>${discovery ? 'Escaneja per veure la llista de cançons' : 'Escaneja per triar el teu nom'}</strong><div class="join-url">${esc(joinUrl)}</div></div>`}<div class="screen-players-zone"><div class="eyebrow" id="screen-zone-title">${discovery ? 'Cançons descobertes' : 'Jugadors connectats'}</div><div class="screen-players" id="screen-players"></div></div></div></section></main>`;
-  const render = data => { if (data.status === 'finished') return renderFinished('screen'); if (discovery) { const found = data.drawn.filter(song => song.title).slice().sort((a, b) => Number(a.playlistNumber) - Number(b.playlistNumber)); document.querySelector('#screen-zone-title').textContent = `Cançons descobertes · ${data.drawn.length} de ${data.maxSongs}`; document.querySelector('#screen-players').innerHTML = showList ? '' : found.map(song => `<div class="screen-player"><b>${esc(song.playlistNumber)}</b> · ${esc(song.title)} <small>${esc(song.artist)}</small></div>`).join(''); } else document.querySelector('#screen-players').innerHTML = data.players.map(p=>`<div class="screen-player"><span class="player-dot ${p.connected?'connected':''}"></span>${esc(p.name)}</div>`).join(''); const last = data.drawn.at(-1); const reveal = document.querySelector('#screen-reveal'); if (data.status !== 'playing') { reveal.className = 'screen-reveal'; reveal.innerHTML = '<span>Sala preparada</span><b>Esperant l’inici…</b>'; } else if (data.revealed && last?.title) { reveal.className = 'screen-reveal revealed'; reveal.innerHTML = `${last.image ? `<img src="${esc(last.image)}" alt="" />` : ''}<div class="screen-song-text"><b>${esc(last.title)}</b><strong>${esc(last.artist)}</strong>${last.year ? `<small class="screen-song-year">${esc(last.year)}</small>` : ''}</div>${last.playlistNumber || last.number ? `<div class="screen-song-number" aria-label="Número de cançó">${esc(last.playlistNumber || last.number)}</div>` : ''}`; } else if (last?.title) { reveal.className = 'screen-reveal'; reveal.innerHTML = '<span>Cançó en joc</span><b>Endevina-la!</b>'; } else { reveal.className = 'screen-reveal'; reveal.innerHTML = '<span>Partida iniciada</span><b>Preparats?</b>'; } };
+  app.innerHTML = `<main class="screen-page"><section class="screen-layout"><div class="screen-status"><div class="screen-reveal" id="screen-reveal"><span>La cançó sonarà aquí</span><b>Esperant la següent cançó…</b></div><div class="screen-lyrics-zone"><div class="screen-lyrics" id="screen-lyrics" aria-live="off" hidden></div>${showList ? '<div class="screen-songlist" id="screen-songlist" hidden></div>' : ''}</div></div><div class="screen-qr${karaoke ? ' is-karaoke' : ''}">${discovery && !showList ? '' : `<div class="screen-qr-head"><div class="eyebrow">${discovery ? 'Llista de cançons' : karaoke ? 'Uneix-te al karaoke' : 'Uneix-te al bingo musical'}</div><div class="screen-qr-code">${qrSvg}</div><strong>${discovery ? 'Escaneja per veure la llista de cançons' : karaoke ? 'Escaneja per fer peticions' : 'Escaneja per triar el teu nom'}</strong><div class="join-url">${esc(joinUrl)}</div>${karaoke ? `<div class="screen-room-code">Codi de sala <b>${esc(id)}</b></div>` : ''}</div>`}<div class="screen-players-zone"><div class="eyebrow" id="screen-zone-title">${discovery ? 'Cançons descobertes' : karaoke ? 'Cua de peticions' : 'Jugadors connectats'}</div><div class="screen-players${karaoke ? ' is-queue' : ''}" id="screen-players"></div></div></div></section></main>`;
+  const render = data => { if (data.status === 'finished') return renderFinished('screen'); if (discovery) { const found = data.drawn.filter(song => song.title).slice().sort((a, b) => Number(a.playlistNumber) - Number(b.playlistNumber)); document.querySelector('#screen-zone-title').textContent = `Cançons descobertes · ${data.drawn.length} de ${data.maxSongs}`; document.querySelector('#screen-players').innerHTML = showList ? '' : found.map(song => `<div class="screen-player"><b>${esc(song.playlistNumber)}</b> · ${esc(song.title)} <small>${esc(song.artist)}</small></div>`).join(''); } else if (karaoke) { const queue = data.karaoke?.queue || []; document.querySelector('#screen-players').innerHTML = queue.length ? queue.map((item, index) => `<div class="screen-player screen-queue-item"><b>${index + 1}</b><span><strong>${esc(item.title)}</strong><small>${esc(item.artist)}</small><em>Demanada per ${esc(item.name)}</em></span></div>`).join('') : '<div class="screen-queue-empty">Cap petició. Escaneja el QR i fes la teva!</div>'; } else document.querySelector('#screen-players').innerHTML = data.players.map(p=>`<div class="screen-player"><span class="player-dot ${p.connected?'connected':''}"></span>${esc(p.name)}</div>`).join(''); const last = data.drawn.at(-1); const reveal = document.querySelector('#screen-reveal'); if (data.status !== 'playing') { reveal.className = 'screen-reveal'; reveal.innerHTML = '<span>Sala preparada</span><b>Esperant l’inici…</b>'; } else if (data.revealed && last?.title) { reveal.className = 'screen-reveal revealed'; reveal.innerHTML = `${last.image ? `<img src="${esc(last.image)}" alt="" />` : ''}<div class="screen-song-text"><b>${esc(last.title)}</b><strong>${esc(last.artist)}</strong>${last.year && !karaoke ? `<small class="screen-song-year">${esc(last.year)}</small>` : ''}${karaoke && last.requestedBy ? `<small class="screen-song-year">Demanada per ${esc(last.requestedBy)}</small>` : ''}</div>${!karaoke && (last.playlistNumber || last.number) ? `<div class="screen-song-number" aria-label="Número de cançó">${esc(last.playlistNumber || last.number)}</div>` : ''}`; } else if (last?.title) { reveal.className = 'screen-reveal'; reveal.innerHTML = '<span>Cançó en joc</span><b>Endevina-la!</b>'; } else { reveal.className = 'screen-reveal'; reveal.innerHTML = karaoke ? '<span>Karaoke</span><b>Escaneja el QR i demana la teva cançó!</b>' : '<span>Partida iniciada</span><b>Preparats?</b>'; } };
   const tvControls = tv ? mountTvControls(id, { 'X-TV-Session': tv.sessionId, 'X-TV-Secret': tv.secret }) : hasOrganizerSession() ? mountTvControls(id, {}, { syncOnly: true }) : null;
   // Lletra sincronitzada: es baixa un sol cop per cançó i el vers actiu es calcula amb el rellotge local.
   let lyricsData = null; let lyricsKey = ''; let lyricsRequest = 0; let clock = null; let paintedIndex = -2;
@@ -319,10 +321,17 @@ async function screenView(id, tv = null) {
     for (; size > 9; size -= 1) { text.style.fontSize = `${size}px`; if (text.scrollWidth <= text.clientWidth + 1) break; }
   };
   window.addEventListener('resize', () => { plainKey = ''; fitPlainLyrics(); });
+  // Karaoke, lletra sense temps: el text avança proporcionalment a la durada de la cançó (el desplaçament de sync l'adelanta o el retarda).
+  const scrollPlainLyrics = box => {
+    const scroller = box.querySelector('.plain-scroll'); const text = scroller?.firstElementChild; if (!text) return;
+    const elapsed = clock ? clock.elapsedMs + (clock.running ? performance.now() - clock.receivedAt : 0) : 0;
+    const progress = clock?.durationMs ? Math.min(1, Math.max(0, elapsed / clock.durationMs)) : 0;
+    text.style.transform = `translateY(${-(Math.max(0, text.offsetHeight - scroller.clientHeight) * progress).toFixed(1)}px)`;
+  };
   const paintLyricsBox = (force = false) => {
     const box = document.querySelector('#screen-lyrics'); if (!box) return;
     if (!lyricsData?.available) { if (!box.hidden) { box.hidden = true; box.innerHTML = ''; } paintedIndex = -2; return; }
-    if (!lyricsData.synced) { if (box.hidden || force) { box.hidden = false; box.className = 'screen-lyrics is-plain'; box.innerHTML = `<p>${esc(lyricsData.plain)}</p>`; plainKey = ''; } fitPlainLyrics(); return; }
+    if (!lyricsData.synced) { if (box.hidden || force) { box.hidden = false; box.className = karaoke ? 'screen-lyrics is-plain is-karaoke' : 'screen-lyrics is-plain'; box.innerHTML = karaoke ? `<div class="plain-scroll"><p>${esc(lyricsData.plain)}</p></div><span class="lyrics-unsynced-badge">Lletra sense sincronitzar</span>` : `<p>${esc(lyricsData.plain)}</p>`; plainKey = ''; } if (karaoke) scrollPlainLyrics(box); else fitPlainLyrics(); return; }
     const index = activeIndex();
     if (!force && !box.hidden && index === paintedIndex) return;
     paintedIndex = index; box.hidden = false; box.className = 'screen-lyrics';
@@ -363,7 +372,7 @@ async function screenView(id, tv = null) {
     } catch { songListKey = null; }
   };
   const refreshLyrics = async data => {
-    clock = data.playback ? { elapsedMs: data.playback.elapsedMs, running: data.playback.running, receivedAt: performance.now() } : null;
+    clock = data.playback ? { elapsedMs: data.playback.elapsedMs, running: data.playback.running, receivedAt: performance.now(), durationMs: data.drawn.at(-1)?.durationMs || 0 } : null;
     const wanted = data.status === 'playing' && data.drawn.length && data.config?.lyrics !== 'off';
     const key = wanted ? `${data.drawn.length}:${data.revealed}` : '';
     if (key === lyricsKey) return; lyricsKey = key;
@@ -371,7 +380,7 @@ async function screenView(id, tv = null) {
     if (!wanted) { lyricsData = null; tvControls?.setLyricsSynced(false); paintLyrics(true); return; }
     let next = null; try { next = await api(`/api/games/${id}/lyrics`); } catch {}
     if (request !== lyricsRequest) return;
-    lyricsData = next; tvControls?.setLyricsSynced(next?.synced); paintLyrics(true);
+    lyricsData = next; tvControls?.setLyricsSynced(karaoke ? next?.available : next?.synced); paintLyrics(true);
   };
   const refresh = async () => { const data = await api(`/api/games/${id}?view=screen`); render(data); tvControls?.update(data); await refreshSongList(data); await refreshLyrics(data); };
   await refresh();
@@ -409,15 +418,15 @@ function mountTvControls(id, headers, { syncOnly = false } = {}) {
   bar.className = 'tv-controls';
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', 'Controls de la partida');
-  const actions = syncOnly ? '' : '<button type="button" class="tv-control" id="tv-toggle">Pausa</button><button type="button" class="tv-control" id="tv-reveal">Revela</button><button type="button" class="tv-control" id="tv-draw">Nova cançó</button>';
+  const actions = syncOnly ? '' : '<button type="button" class="tv-control" id="tv-play" hidden>Reprodueix</button><button type="button" class="tv-control" id="tv-toggle">Pausa</button><button type="button" class="tv-control" id="tv-reveal">Revela</button><button type="button" class="tv-control" id="tv-draw">Nova cançó</button>';
   bar.innerHTML = `<div class="tv-controls-msg" id="tv-controls-msg" role="status"></div><div class="tv-controls-row">${actions}<div class="tv-controls-sync" id="tv-sync" hidden><span class="tv-sync-label">Lletra</span><button type="button" class="tv-control tv-control-sm" id="tv-earlier">− 0,5 s</button><b class="tv-sync-offset" id="tv-offset">0,0 s</b><button type="button" class="tv-control tv-control-sm" id="tv-later">+ 0,5 s</button></div></div>`;
   document.body.appendChild(bar);
   const get = selector => bar.querySelector(selector);
-  const toggle = get('#tv-toggle'); const reveal = get('#tv-reveal'); const draw = get('#tv-draw'); const message = get('#tv-controls-msg');
+  const play = get('#tv-play'); const toggle = get('#tv-toggle'); const reveal = get('#tv-reveal'); const draw = get('#tv-draw'); const message = get('#tv-controls-msg');
   const sync = get('#tv-sync'); const earlier = get('#tv-earlier'); const later = get('#tv-later'); const offsetLabel = get('#tv-offset');
-  const buttons = [toggle, reveal, draw, earlier, later].filter(Boolean);
+  const buttons = [play, toggle, reveal, draw, earlier, later].filter(Boolean);
   const visibleButtons = () => buttons.filter(button => !button.closest('[hidden]'));
-  let current = null; let busy = false; let hideTimer = null; let lastFocus = 0; let lyricsSynced = false;
+  let current = null; let busy = false; let hideTimer = null; let lastFocus = 0; let lyricsSynced = false; let karaokeFocused = false;
   const hide = () => { bar.classList.add('is-hidden'); if (buttons.includes(document.activeElement)) document.activeElement.blur(); };
   const show = () => { bar.classList.remove('is-hidden'); clearTimeout(hideTimer); hideTimer = setTimeout(hide, 7000); };
   const setOff = (button, off) => { if (!button) return; button.classList.toggle('is-off', off); button.setAttribute('aria-disabled', off ? 'true' : 'false'); };
@@ -429,6 +438,12 @@ function mountTvControls(id, headers, { syncOnly = false } = {}) {
       toggle.textContent = data.paused ? 'Reprèn' : 'Pausa';
       draw.textContent = busy === 'draw' ? 'Reproduint…' : 'Nova cançó';
       setOff(toggle, !started); setOff(reveal, !started || data.revealed); setOff(draw, data.status !== 'playing' || data.drawn.length >= data.maxSongs);
+      // Karaoke: «Reprodueix» (primera petició de la cua) en lloc de Revela i Nova cançó. Amb la cua buida el servidor respon amb un missatge.
+      const karaoke = data.gameType === 'karaoke';
+      play.hidden = !karaoke; reveal.hidden = karaoke; draw.hidden = karaoke;
+      if (karaoke) { play.textContent = busy === 'play' ? 'Reproduint…' : 'Reprodueix'; setOff(play, data.status !== 'playing'); }
+      // Amb el comandament, OK ha de fer sonar la cua: el focus inicial és «Reprodueix», no «Pausa».
+      if (karaoke && !karaokeFocused) { karaokeFocused = true; lastFocus = 0; if (!bar.classList.contains('is-hidden') && (buttons.includes(document.activeElement) || document.activeElement === document.body)) play.focus(); }
     }
     // Només té sentit ajustar la sincronització si la lletra de la cançó té temps (la de text pla no en té).
     const lyricsOn = data.status === 'playing' && data.config?.lyrics !== 'off' && lyricsSynced;
@@ -449,6 +464,7 @@ function mountTvControls(id, headers, { syncOnly = false } = {}) {
   const activate = button => {
     if (button.classList.contains('is-off')) return;
     if (button === toggle) run('toggle', () => post(current?.paused ? 'resume' : 'pause'), update);
+    else if (button === play) run('play', () => post('karaoke/play'), update);
     else if (button === reveal) run('reveal', () => post('reveal'), update);
     else if (button === draw) run('draw', () => post('draw'), update);
     else if (button === earlier) nudge(-500);
@@ -562,6 +578,7 @@ async function mobileView(id = '', playerName = '') {
       if (game.players.some(p => p.id === savedPlayer)) {
         const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:savedPlayer, joinToken:sessionStorage.getItem(`bingo-token-${id}`)})});
         sessionStorage.setItem(`bingo-token-${id}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game;
+        if (joined.game.gameType === 'karaoke') return karaokePlayerView(id);
         if (joined.card) renderCard(id); else renderWaiting(id);
         return;
       }
@@ -578,6 +595,7 @@ async function mobileView(id = '', playerName = '') {
     try {
       const joined = await api(`/api/games/${encodeURIComponent(roomCode)}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})});
       sessionStorage.setItem(`bingo-player-${roomCode}`, joined.player.id); sessionStorage.setItem(`bingo-token-${roomCode}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game;
+      if (joined.game.gameType === 'karaoke') return karaokePlayerView(roomCode);
       if (joined.card) renderCard(roomCode); else renderWaiting(roomCode);
     } catch (error) { if (/finalitzada/i.test(error.message)) return renderFinished(); button.disabled = false; document.querySelector('#mobile-error').innerHTML = `<div class="notice">${esc(error.message)}</div>`; }
   });

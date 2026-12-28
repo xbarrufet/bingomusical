@@ -121,6 +121,17 @@ Mentre una cançó no es revela, els jugadors i la TV només en veuen el **núme
 
 Les partides **en joc** de l'organitzador apareixen a la pantalla d'inici, a «Partides obertes», amb el codi, la data, el nombre de jugadors i de cançons reproduïdes. Des d'allà es pot **recuperar** (per exemple, després de tancar la finestra o canviar de dispositiu) o **tancar**. Si una partida es tanca des d'un altre lloc, la pantalla de control ho detecta i torna a l'inici.
 
+### Karaoke
+
+El botó **Karaoke** de la pantalla d'inici, al costat de «Nova partida», no és un joc: crea una sala sense playlist ni cartrons i obre la finestra de la pantalla (que també es pot vincular a una Smart TV).
+
+- **Demanar cançons.** Des de la consola d'administració o des de l'app de jugador (entrant amb el codi o el QR de la sala) hi ha un camp de cerca a Spotify. En triar un candidat es comprova que té lletra (amb o sense temps); si no en té, no s'afegeix. Les cançons entren al **final de la cua**, amb el nom de qui les demana.
+- **Límits.** Cada jugador pot tenir **una** cançó a la cua, i la cua té com a màxim **5** peticions en total (les de l'organitzador també compten, però no tenen límit per persona). La cançó que sona no compta.
+- **Reproduir.** La cua no avança sola: l'organitzador (consola) o la Smart TV (botó **Reprodueix** amb el comandament) fan sonar la primera petició. Si ja en sonava una, es substitueix.
+- **Cancel·lar.** L'organitzador pot cancel·lar qualsevol petició; un jugador, només la seva. La TV no pot cancel·lar.
+- **Pantalla.** Mostra la cançó que sona amb «Demanada per…», la lletra, les properes de la cua, i el QR i el codi de sala. La lletra amb temps s'il·lumina línia a línia; la lletra **sense temps** fa scroll proporcional a la durada de la cançó, amb l'indicador «Lletra sense sincronitzar» i els botons d'ajust (± 0,5 s).
+- **Finalitzar.** «Finalitzar la sessió» a la consola atura la música i tanca la sala. Les sessions obertes surten a «Partides obertes» amb l'etiqueta Karaoke.
+
 ## 11. Dispositius i instal·lació
 
 - **PC:** només cal el navegador. L'administració de PC **no** és instal·lable.

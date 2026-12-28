@@ -100,6 +100,7 @@ groups     1──N games  1──N cards      (un cartró per game + participan
 games      1──N draws                  (cançons extretes, amb ordre)
 games      1──N marks N──1 participants
 song_lyrics                            (cache compartida entre partides)
+games      1──N karaoke_requests       (cua del mode Karaoke)
 ```
 
 `organizers.id` és el `auth.users.id` de Supabase Auth; el backend el crea o actualitza a cada petició autenticada.
@@ -239,6 +240,24 @@ Sincronització: el servidor desa l'inici de la cançó i el temps en pausa (gam
                 posició real de Spotify; l'admin pot ajustar ±0,5 s (offset, màx ±10 s).
 ```
 
+### 5.6 bis Karaoke
+
+`game_type = 'karaoke'` és un tipus més del catàleg (`hidden`: no surt al wizard; es crea amb `POST /api/games {gameType:'karaoke'}` des del botó de la portada). Neix en estat `playing`, sense playlist, cartrons ni extraccions (`draw`, `reveal`, `start`, `playlist` i `mark` responen 400) i amb la lletra sempre activa. La lògica és a `services/karaoke-service.js` i la cua a `db/karaoke-queue.js`.
+
+```text
+search   GET  /karaoke/search?q=   organitzador o jugador (X-Player-Id + X-Join-Token) -> /v1/search de Spotify amb el token de l'amfitrió
+request  POST /karaoke/request     {trackId} -> valida la cançó contra Spotify per id -> comprova la lletra (LRCLIB) -> afegeix al final
+cancel   POST /karaoke/cancel      {requestId} -> organitzador: qualsevol pendent; jugador: la seva
+play     POST /karaoke/play        organitzador o TV vinculada -> pren la primera petició i la fa sonar
+```
+
+- **«Reprodueix» és un `draw` amb la cançó de la cua**: `play` fa servir `playSpotifySong` i deixa la partida igual que `drawSong` (`playback`, `drawn` amb `revealed: true`, `requestedBy`). Per això la pantalla, `/lyrics`, la pausa i l'ajust de sincronització no distingeixen Karaoke d'un joc. Si Spotify falla, la petició torna a la cua.
+- **Cua a `karaoke_requests`** (`pending` → `playing` o `cancelled`). La unicitat «una per jugador» és un índex únic parcial; el límit de 5 (`KARAOKE_MAX_QUEUE`) i l'ordre d'arribada es garanteixen amb la funció SQL `karaoke_enqueue` (bloqueig per partida); `karaoke_take_next` (`FOR UPDATE SKIP LOCKED`) fa que dues ordres «Reprodueix» alhora consumeixin una sola petició. En mode simple és un array a la partida, amb les mateixes regles.
+- **Vistes.** `publicGame` afegeix `karaoke: { queue, current, maxQueue }`; la cua no porta tokens ni identificadors de jugador. A `?view=player&playerId=` cada petició té `mine` per poder-la cancel·lar.
+- **Permisos.** El token de TV només admet `karaoke/play` (i només en una partida Karaoke), a més de pausa, represa i sincronització. `request`/`cancel` no accepten la TV.
+- **Límit de cerques** de 30 per minut i jugador (finestra en memòria, *best-effort* a Vercel; el límit real és el de Spotify).
+- **Frontend**: `public/karaoke.js` (consola, vista del jugador i cerca); la pantalla reutilitza `screenView` (cua, codi de sala, scroll de la lletra sense temps) i la barra de la TV mostra «Reprodueix».
+
 ### 5.7 Finalitzar i recuperar
 
 ```text
@@ -258,6 +277,7 @@ GET  /api/games : llista les partides `playing` de l'organitzador (per recuperar
 | Estat | `GET /api/games/:id?view=admin\|screen\|player` | `admin`: amfitrió; resta públic |
 | Control | `POST /api/games/:id/` `start`, `draw`, `pause`, `resume`, `reveal`, `playlist`, `close` | amfitrió |
 | Jugador | `POST /api/games/:id/` `join`, `heartbeat`, `mark` | públic / token de jugador |
+| Karaoke | `GET /api/games/:id/karaoke/search`, `POST .../karaoke/request`, `.../karaoke/cancel`, `.../karaoke/play` | organitzador o jugador (`play`: també TV) |
 | Lletres | `GET /api/games/:id/lyrics`, `POST .../lyrics/prefetch`, `POST .../lyrics/offset` | públic / amfitrió |
 | Playlists | `GET /api/playlists`, `POST /api/playlists/import` | públic / organitzador |
 | Spotify | `GET /api/spotify/status`, `GET .../playlists`, `GET\|POST .../login`, `PUT\|DELETE .../credentials`, `POST .../sync-playlist` | organitzador |
@@ -308,6 +328,7 @@ Totes les peticions a LRCLIB passen per `server/lrclib-client.js`: un sol worker
 |---|---|
 | `test:smoke`, `test:finished`, `test:late-join` | Flux complet de partida, final i entrada tardana (en memòria) |
 | `test:wizard` | Configuració i validació del cartró |
+| `test:karaoke` | Sessió Karaoke, cerca, cua (límits i concurrència), «Reprodueix», TV i finalització (Spotify i LRCLIB simulats) |
 | `test:lyrics` | Lletres amb un LRCLIB simulat |
 | `test:lrclib-client` | Ritme, 429, reintents, prioritats i User-Agent amb rellotge fals |
 | `test:lyrics-limits` | Un 429 no es desa a la cache; precàrrega seqüencial, pressupost i pausa |

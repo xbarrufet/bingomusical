@@ -3,11 +3,22 @@ const os = require('os');
 const { playlistSummary } = require('./playlists');
 const { configForGame } = require('./games-catalog');
 const { publicPlayback } = require('./playback');
+const { KARAOKE_MAX_QUEUE } = require('./config');
 
-function publicGame(game, audience = 'admin') {
+// Vista pública del Karaoke: cap token ni identificador de jugador. `mine` només es calcula si el jugador s'identifica.
+function karaokeView(game, audience, playerId) {
+  const current = game.drawn.at(-1);
+  return {
+    maxQueue: KARAOKE_MAX_QUEUE,
+    queue: (game.karaokeQueue || []).map(item => ({ id: item.id, name: item.name, title: item.song.title, artist: item.song.artist, image: item.song.image || null, ...(audience === 'player' ? { mine: Boolean(playerId) && item.participantId === playerId } : {}) })),
+    current: current ? { title: current.title, artist: current.artist, requestedBy: current.requestedBy || null } : null
+  };
+}
+
+function publicGame(game, audience = 'admin', { playerId = null } = {}) {
   const drawn = audience === 'player' ? game.drawn.map(song => ({ playlistNumber: song.playlistNumber })) : audience === 'screen' ? game.drawn.map(song => song.revealed ? song : {}) : game.drawn;
   const players = game.players.map(({ joinTokenHash, connectedAt, lastSeenAt, ...player }) => player);
-  return { id: game.id, gameType: game.gameType || 'bingo', config: configForGame(game), playlist: playlistSummary(game.playlist), cardFields: game.cardFields, maxSongs: game.maxSongs, players, drawn, paused: game.paused, revealed: game.revealed, status: game.status, playlistDisplay: game.playlistDisplay || { show: false, onlyDiscovered: false }, createdAt: game.createdAt, ...(audience === 'player' ? {} : { playback: publicPlayback(game) }) };
+  return { id: game.id, gameType: game.gameType || 'bingo', config: configForGame(game), playlist: playlistSummary(game.playlist), cardFields: game.cardFields, maxSongs: game.maxSongs, players, drawn, paused: game.paused, revealed: game.revealed, status: game.status, playlistDisplay: game.playlistDisplay || { show: false, onlyDiscovered: false }, createdAt: game.createdAt, ...(game.gameType === 'karaoke' ? { karaoke: karaokeView(game, audience, playerId) } : {}), ...(audience === 'player' ? {} : { playback: publicPlayback(game) }) };
 }
 
 function randomize(items) { return [...items].sort(() => Math.random() - 0.5); }

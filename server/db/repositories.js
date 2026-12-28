@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const { games, groups, importedPlaylists } = require('../state');
 const { supabase, supabaseConfigured } = require('./supabase');
 const { configForGame } = require('../games-catalog');
+const { loadQueue } = require('./karaoke-queue');
 
 function normalizeId(id) { return String(id || '').toUpperCase(); }
 function playlistFromSnapshot(snapshot) { return snapshot || { id: 'unknown', name: 'Playlist', songs: [], songCount: 0 }; }
@@ -57,7 +58,9 @@ async function findGame(id) {
   ]);
   for (const result of [group, participants, cards, draws]) if (result.error) throw result.error;
   game.host_id = group.data?.host_id || null;
-  return hydrateGame(game, participants.data || [], cards.data || [], draws.data || []);
+  const hydrated = hydrateGame(game, participants.data || [], cards.data || [], draws.data || []);
+  if (hydrated.gameType === 'karaoke') await loadQueue(hydrated);
+  return hydrated;
 }
 
 async function saveGame(game) {
@@ -113,13 +116,13 @@ async function saveGame(game) {
 
 async function listOpenGames(hostId) {
   if (!hostId) return [];
-  const summary = game => ({ id: game.id, status: game.status, createdAt: game.createdAt, playerCount: game.players.length, drawnCount: game.drawn.length, playlistName: game.playlist?.name || '' });
+  const summary = game => ({ id: game.id, status: game.status, createdAt: game.createdAt, playerCount: game.players.length, drawnCount: game.drawn.length, playlistName: game.playlist?.name || '', gameType: game.gameType || 'bingo' });
   if (!supabaseConfigured) return [...games.values()].filter(game => game.hostId === hostId && game.status === 'playing').map(summary).sort((a, b) => b.createdAt - a.createdAt);
   const groupRows = await supabase.from('groups').select('id').eq('host_id', hostId);
   if (groupRows.error) throw groupRows.error;
   const groupIds = (groupRows.data || []).map(row => row.id);
   if (!groupIds.length) return [];
-  const gameRows = await supabase.from('games').select('id, group_id, status, created_at, playlist_snapshot').in('group_id', groupIds).eq('status', 'playing').order('created_at', { ascending: false });
+  const gameRows = await supabase.from('games').select('id, group_id, status, created_at, playlist_snapshot, game_type').in('group_id', groupIds).eq('status', 'playing').order('created_at', { ascending: false });
   if (gameRows.error) throw gameRows.error;
   const rows = gameRows.data || [];
   if (!rows.length) return [];
@@ -130,7 +133,7 @@ async function listOpenGames(hostId) {
   if (participants.error) throw participants.error;
   if (draws.error) throw draws.error;
   const count = (list, key, value) => list.filter(item => item[key] === value).length;
-  return rows.map(row => ({ id: row.id, status: row.status, createdAt: new Date(row.created_at).getTime(), playerCount: count(participants.data || [], 'group_id', row.group_id), drawnCount: count(draws.data || [], 'game_id', row.id), playlistName: row.playlist_snapshot?.name || '' }));
+  return rows.map(row => ({ id: row.id, status: row.status, createdAt: new Date(row.created_at).getTime(), playerCount: count(participants.data || [], 'group_id', row.group_id), drawnCount: count(draws.data || [], 'game_id', row.id), playlistName: row.playlist_snapshot?.name || '', gameType: row.game_type || 'bingo' }));
 }
 
 // Desa només l'estat de reproducció; si l'inici ha canviat mentrestant (nova cançó) no el trepitja.

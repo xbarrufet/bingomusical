@@ -14,7 +14,7 @@ if (!process.env.SUPABASE_URL || !secretKey) {
 
 const client = createClient(process.env.SUPABASE_URL, secretKey, { auth: { persistSession: false } });
 (async () => {
-  const tables = ['organizers', 'spotify_connections', 'spotify_credentials', 'groups', 'participants', 'games', 'cards', 'draws', 'marks'];
+  const tables = ['organizers', 'spotify_connections', 'spotify_credentials', 'groups', 'participants', 'games', 'cards', 'draws', 'marks', 'tv_sessions', 'karaoke_requests'];
   for (const table of tables) {
     const { error } = await client.from(table).select('*', { count: 'exact', head: true });
     if (error) throw new Error(`${table}: ${error.message}`);
@@ -31,6 +31,12 @@ const client = createClient(process.env.SUPABASE_URL, secretKey, { auth: { persi
     const { error } = await client.from(table).select(column, { head: true, count: 'exact' });
     if (error) throw new Error(`fase 4 ${table}.${column}: ${error.message}`);
   }
+  // Karaoke: la funció existeix i és invocable (sobre una sala inexistent no canvia res) i `karaoke_enqueue` hi és declarada.
+  const take = await client.rpc('karaoke_take_next', { p_game_id: 'SENSE-SALA' });
+  if (take.error) throw new Error(`karaoke_take_next: ${take.error.message}`);
+  const enqueue = await client.rpc('karaoke_enqueue', { p_game_id: 'SENSE-SALA', p_participant_id: null, p_name: 'check', p_song: {}, p_max: 0 });
+  if (enqueue.error) throw new Error(`karaoke_enqueue: ${enqueue.error.message}`);
+  if (enqueue.data?.status !== 'full') throw new Error('karaoke_enqueue no respecta el límit de la cua');
   // spotify_credentials: RLS sense polítiques → la clau pública no pot llegir cap fila.
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
   if (publishableKey) {
