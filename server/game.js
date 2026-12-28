@@ -18,7 +18,7 @@ function karaokeView(game, audience, playerId) {
 function publicGame(game, audience = 'admin', { playerId = null } = {}) {
   const drawn = audience === 'player' ? game.drawn.map(song => ({ playlistNumber: song.playlistNumber })) : audience === 'screen' ? game.drawn.map(song => song.revealed ? song : {}) : game.drawn;
   const players = game.players.map(({ joinTokenHash, connectedAt, lastSeenAt, ...player }) => player);
-  return { id: game.id, gameType: game.gameType || 'bingo', config: configForGame(game), playlist: playlistSummary(game.playlist), cardFields: game.cardFields, maxSongs: game.maxSongs, players, drawn, paused: game.paused, revealed: game.revealed, status: game.status, playlistDisplay: game.playlistDisplay || { show: false, onlyDiscovered: false }, createdAt: game.createdAt, ...(game.gameType === 'karaoke' ? { karaoke: karaokeView(game, audience, playerId) } : {}), ...(audience === 'player' ? {} : { playback: publicPlayback(game) }) };
+  return { id: game.id, gameType: game.gameType || 'bingo', config: configForGame(game), playlist: playlistSummary(game.playlist), cardFields: game.cardFields, maxSongs: game.maxSongs, players, drawn, paused: game.paused, revealed: game.revealed, status: game.status, playlistDisplay: game.playlistDisplay || { show: false, onlyDiscovered: false }, createdAt: game.createdAt, ...(game.gameType === 'karaoke' ? { karaoke: karaokeView(game, audience, playerId) } : {}), ...(audience === 'player' ? {} : { playback: publicPlayback(game) }), ...(audience === 'admin' ? { deviceId: game.deviceId || null, playbackWarning: game.playbackWarning || null } : {}) };
 }
 
 function randomize(items) { return [...items].sort(() => Math.random() - 0.5); }

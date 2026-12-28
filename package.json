@@ -19,6 +19,7 @@
     "test:finished": "node scripts/finished-game-test.js",
     "test:discovery": "node scripts/discovery-test.js",
     "test:karaoke": "node scripts/karaoke-test.js",
+    "test:device": "node scripts/device-test.js",
     "test:playlist-limits": "node scripts/playlist-limits-test.js",
     "test:late-join": "node scripts/late-join-test.js",
     "test:vercel-health": "node scripts/vercel-health-test.js",

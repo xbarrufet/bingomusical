@@ -105,11 +105,15 @@ El sistema SHALL carregar una playlist a partir d’una URL, URI o ID de Spotify
 - **THEN** el sistema respon 400 “Playlist no trobada”
 
 ### Requirement: Control de la reproducció
-El sistema SHALL reproduir, pausar i represa la música al dispositiu actiu de Spotify de l’organitzador.
+El sistema SHALL reproduir, pausar i represa la música al dispositiu de Spotify de l’organitzador: el triat a la partida quan n’hi ha i està disponible, i si no, l’actiu.
 
 #### Scenario: Cap dispositiu disponible
 - **WHEN** Spotify no retorna cap dispositiu no restringit
 - **THEN** el sistema falla demanant obrir Spotify en un dispositiu actiu
+
+#### Scenario: Dispositiu triat a la partida
+- **WHEN** la partida té un dispositiu triat disponible
+- **THEN** la reproducció, la pausa i la represa s’apliquen a aquest dispositiu en lloc de l’actiu
 
 ### Requirement: Credencials de Spotify per organitzador
 Cada organitzador SHALL poder desar, actualitzar i esborrar el `client_id` i el `client_secret` de la seva aplicació de Spotify Developer. El sistema SHALL guardar el `client_secret` xifrat i SHALL NOT retornar-lo mai al navegador. Les operacions requereixen sessió d'organitzador.

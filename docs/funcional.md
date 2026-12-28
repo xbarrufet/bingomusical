@@ -50,6 +50,7 @@ En **mode simple**, el *Client ID*, el *Client Secret* i la Redirect URI es pose
 - Cada organitzador té la seva **pròpia aplicació de Spotify Developer** i en introdueix el *Client ID* i el *Client Secret* al pas «Spotify» de la pantalla principal. Es guarden xifrats i no es tornen a mostrar.
 - Després connecta el seu compte de Spotify (permisos de lectura de playlists i de control de reproducció).
 - Cal **Spotify Premium** i tenir **Spotify obert en algun dispositiu** (mòbil, PC o altaveu): és allà on sona la cançó.
+- A la pantalla de control hi ha el selector **Dispositiu Spotify**: pots triar on sona la música (útil si tens Spotify obert en una pestanya del navegador i vols que soni al mòbil o a l'altaveu). Per defecte és «Automàtic» (el dispositiu actiu de Spotify). El botó **Actualitza** torna a llegir la llista, i els dispositius que Spotify no deixa controlar apareixen deshabilitats. Pots canviar-lo a mitja partida; la tria es conserva si recuperes la partida. Si el dispositiu triat deixa d'estar disponible, la música sona al dispositiu actiu i es mostra un avís.
 - Si l'organitzador canvia el Client ID o esborra les credencials, la connexió es desfà i cal tornar a connectar.
 - Si l'app de Spotify és en mode desenvolupament, només hi poden entrar els usuaris autoritzats al Dashboard de Spotify.
 

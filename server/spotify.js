@@ -54,13 +54,26 @@ async function spotifyTrackForSong(game, song, organizerId) { if (song.uri) retu
 function deviceRetryMs() { const value = Number(process.env.SPOTIFY_DEVICE_RETRY_MS); return Number.isFinite(value) && value >= 0 ? value : 700; }
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 function pickDevice(devices) { const list = devices?.devices || []; return list.find(item => item.is_active && !item.is_restricted) || list.find(item => !item.is_restricted) || null; }
-async function findDevice(organizerId, attempts = 3) {
+// Si hi ha dispositiu preferit (el triat a la partida) i és disponible, el tria; si no, cau a pickDevice i ho marca amb `fellBack`.
+function resolveDevice(devices, preferredId) {
+  const list = devices?.devices || [];
+  const preferred = preferredId ? list.find(item => item.id === preferredId && !item.is_restricted) : null;
+  if (preferred) return preferred;
+  const fallback = pickDevice(devices);
+  return fallback && preferredId ? { ...fallback, fellBack: true } : fallback;
+}
+async function findDevice(organizerId, attempts = 3, preferredId = null) {
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    const device = pickDevice(await spotifyRequest('https://api.spotify.com/v1/me/player/devices', {}, organizerId));
+    const device = resolveDevice(await spotifyRequest('https://api.spotify.com/v1/me/player/devices', {}, organizerId), preferredId);
     if (device) return device;
     if (attempt < attempts) await sleep(deviceRetryMs());
   }
   return null;
+}
+// Dispositius de Spotify normalitzats per a la pantalla de control.
+async function listSpotifyDevices(organizerId) {
+  const data = await spotifyRequest('https://api.spotify.com/v1/me/player/devices', {}, organizerId);
+  return (data?.devices || []).filter(item => item.id).map(item => ({ id: item.id, name: item.name || 'Dispositiu', type: item.type || 'Unknown', isActive: Boolean(item.is_active), isRestricted: Boolean(item.is_restricted) }));
 }
 // Fa sonar uris al dispositiu; si dona 404 (dispositiu adormit), hi transfereix la reproducció i ho torna a provar.
 async function playOnDevice(device, uris, organizerId) {
@@ -73,7 +86,7 @@ async function playOnDevice(device, uris, organizerId) {
     return play();
   }
 }
-async function playSpotifySong(game, song, organizerId) { const track = await spotifyTrackForSong(game, song, organizerId); if (!track?.uri) throw new Error(`No s’ha trobat “${song.title}” a Spotify`); const device = await findDevice(organizerId); if (!device) throw new Error('Obre Spotify en un mòbil, ordinador o altaveu i inicia una cançó perquè aparegui com a dispositiu disponible'); await playOnDevice(device, [track.uri], organizerId); return { uri: track.uri, spotifyTitle: track.name, durationMs: track.duration_ms || song.durationMs || null, image: track.album?.images?.[0]?.url || null, year: String(track.album?.release_date || song.year || '').slice(0, 4) || null }; }
+async function playSpotifySong(game, song, organizerId) { const track = await spotifyTrackForSong(game, song, organizerId); if (!track?.uri) throw new Error(`No s’ha trobat “${song.title}” a Spotify`); const device = await findDevice(organizerId, 3, game.deviceId); if (!device) throw new Error('Obre Spotify en un mòbil, ordinador o altaveu i inicia una cançó perquè aparegui com a dispositiu disponible'); await playOnDevice(device, [track.uri], organizerId); return { deviceFallback: Boolean(device.fellBack), uri: track.uri, spotifyTitle: track.name, durationMs: track.duration_ms || song.durationMs || null, image: track.album?.images?.[0]?.url || null, year: String(track.album?.release_date || song.year || '').slice(0, 4) || null }; }
 async function syncSpotifyPlaylist(playlist, organizerId) { const playlistId = spotifyPlaylistId(playlist.spotifyUrl); if (!playlistId) throw new Error('La playlist no té una URL de Spotify vàlida'); const uris = []; const missing = []; for (const song of playlist.songs) { const search = await spotifyRequest(`https://api.spotify.com/v1/search?q=${encodeURIComponent(`track:${song.title} artist:${song.artist}`)}&type=track&limit=5`, {}, organizerId); const tracks = search.tracks?.items || []; const wantedTitle = normalizeText(song.title); const wantedArtist = normalizeText(song.artist); const match = tracks.find(track => normalizeText(track.name) === wantedTitle && normalizeText(track.artists?.[0]?.name) === wantedArtist) || tracks.find(track => normalizeText(track.name) === wantedTitle) || tracks[0]; if (!match?.uri) missing.push(`${song.number}. ${song.title}`); else uris.push(match.uri); } if (missing.length) throw new Error(`No s’han trobat ${missing.length} cançons: ${missing.join(', ')}`); await spotifyRequest(`https://api.spotify.com/v1/playlists/${playlistId}/items`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uris }) }, organizerId); return { playlistId, count: uris.length }; }
 // Cançó de Spotify normalitzada per al Karaoke.
 function karaokeTrack(track) { return { id: track.id, uri: track.uri, title: String(track.name || '').trim(), artist: String(track.artists?.[0]?.name || '').trim(), durationMs: track.duration_ms || null, image: (track.album?.images?.[1] || track.album?.images?.[0])?.url || null, year: String(track.album?.release_date || '').slice(0, 4) || null }; }
@@ -82,11 +95,11 @@ async function searchSpotifyTracks(query, organizerId) { const data = await spot
 // Una cançó per id (per no fiar-se de les dades que envia el client); null si no existeix.
 async function getSpotifyTrack(trackId, organizerId) { const id = String(trackId || '').trim(); if (!/^[A-Za-z0-9]{10,30}$/.test(id)) return null; try { const track = await spotifyRequest(`https://api.spotify.com/v1/tracks/${id}`, {}, organizerId); return track?.uri ? karaokeTrack(track) : null; } catch (error) { if (error.status === 404 || error.status === 400) return null; throw error; } }
 
-async function playerCommand(path, organizerId, attempts = 1) { const device = await findDevice(organizerId, attempts); if (!device) throw new Error('Obre Spotify en un dispositiu actiu abans de continuar'); await spotifyRequest(`https://api.spotify.com/v1/me/player/${path}?device_id=${encodeURIComponent(device.id)}`, { method: 'PUT' }, organizerId); }
+async function playerCommand(path, organizerId, attempts = 1, preferredId = null) { const device = await findDevice(organizerId, attempts, preferredId); if (!device) throw new Error('Obre Spotify en un dispositiu actiu abans de continuar'); await spotifyRequest(`https://api.spotify.com/v1/me/player/${path}?device_id=${encodeURIComponent(device.id)}`, { method: 'PUT' }, organizerId); return { deviceFallback: Boolean(device.fellBack) }; }
 // Posició real de la reproducció: { uri, progressMs, isPlaying } o null si no hi ha res sonant.
 async function spotifyPlaybackProgress(organizerId) { const data = await spotifyRequest('https://api.spotify.com/v1/me/player', {}, organizerId); if (!data?.item || typeof data.progress_ms !== 'number') return null; return { uri: data.item.uri, progressMs: data.progress_ms, isPlaying: Boolean(data.is_playing) }; }
-async function pauseSpotify(organizerId) { return playerCommand('pause', organizerId); }
-async function resumeSpotify(organizerId) { return playerCommand('play', organizerId, 3); }
+async function pauseSpotify(organizerId, deviceId = null) { return playerCommand('pause', organizerId, 1, deviceId); }
+async function resumeSpotify(organizerId, deviceId = null) { return playerCommand('play', organizerId, 3, deviceId); }
 
 async function spotifyCallback(req, res, url) {
   let state;
@@ -108,4 +121,4 @@ async function spotifyCallback(req, res, url) {
   } catch (failure) { res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end(failure.message); }
 }
 
-module.exports = { sampleSongs, spotifyPlaylistId, spotifyTokenRequest, validateSpotifyCredentials, loadSpotifyPlaylist, listSpotifyPlaylists, playSpotifySong, searchSpotifyTracks, getSpotifyTrack, syncSpotifyPlaylist, pauseSpotify, resumeSpotify, spotifyPlaybackProgress, spotifyCallback };
+module.exports = { sampleSongs, spotifyPlaylistId, spotifyTokenRequest, validateSpotifyCredentials, loadSpotifyPlaylist, listSpotifyPlaylists, playSpotifySong, listSpotifyDevices, searchSpotifyTracks, getSpotifyTrack, syncSpotifyPlaylist, pauseSpotify, resumeSpotify, spotifyPlaybackProgress, spotifyCallback };

@@ -92,6 +92,7 @@ async function play(game, organizer) {
   let playback;
   try { playback = await playSpotifySong(game, item.song, organizer.id); }
   catch (error) { await restoreRequest(game, item); throw error; }
+  game.playbackWarning = playback.deviceFallback ? 'El dispositiu triat no està disponible: sona al dispositiu actiu de Spotify.' : null;
   const number = game.drawn.length + 1;
   game.paused = false; game.revealed = true;
   game.playback = startPlayback(null, Date.now()); // cada cançó comença amb la sincronització a zero

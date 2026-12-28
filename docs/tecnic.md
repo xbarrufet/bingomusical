@@ -214,11 +214,14 @@ POST /start  : 400 si no hi ha cap jugador connectat; 409 si ja és playing
                estat -> playing
 
 POST /draw   : tria a l'atzar una cançó no extreta
-               Spotify: busca dispositiu actiu i la reprodueix. Si la llista és buida, reintenta (3 cops,
+               Spotify: usa el dispositiu triat (game.deviceId) si és disponible i no restringit; si no, el dispositiu actiu
+               (i la resposta porta playbackWarning); la reprodueix. Si la llista és buida, reintenta (3 cops,
                700 ms); si el play dona 404 (dispositiu adormit), hi transfereix la reproducció i ho repeteix 1 cop
                desa la extracció (revealed = false), paused = false, reinicia el rellotge de playback
 POST /reveal : marca l'última com a revelada  (la TV ja en mostra les dades)
-POST /pause, /resume : ordre a Spotify + actualitza paused i el rellotge
+POST /pause, /resume : ordre a Spotify (al dispositiu triat, amb el mateix fallback) + actualitza paused i el rellotge
+POST /device : { deviceId } tria el dispositiu de Spotify (null = automàtic); 400 si no és al llistat o és restringit;
+               es desa a game_config.deviceId; la TV no el pot canviar (403)
 ```
 
 Les vistes filtren la informació: `view=admin` (només l'amfitrió) veu tot; `view=screen` només les cançons revelades; `view=player` només els `playlistNumber`. Mai s'exposen els tokens ni la presència interna.
@@ -276,12 +279,12 @@ GET  /api/games : llista les partides `playing` de l'organitzador (per recuperar
 | Grups | `POST /api/groups` · `GET /api/groups/:id`, `POST /api/groups/:id/members` | organitzador · públic |
 | Partides | `GET /api/games`, `GET /api/games/catalog`, `POST /api/games` | organitzador |
 | Estat | `GET /api/games/:id?view=admin\|screen\|player` | `admin`: amfitrió; resta públic |
-| Control | `POST /api/games/:id/` `start`, `draw`, `pause`, `resume`, `reveal`, `playlist`, `close` | amfitrió |
+| Control | `POST /api/games/:id/` `start`, `draw`, `pause`, `resume`, `reveal`, `playlist`, `device`, `close` | amfitrió |
 | Jugador | `POST /api/games/:id/` `join`, `heartbeat`, `mark` | públic / token de jugador |
 | Karaoke | `GET /api/games/:id/karaoke/search`, `POST .../karaoke/request`, `.../karaoke/cancel`, `.../karaoke/play` | organitzador o jugador (`play`: també TV) |
 | Lletres | `GET /api/games/:id/lyrics`, `POST .../lyrics/prefetch`, `POST .../lyrics/offset` | públic / amfitrió |
 | Playlists | `GET /api/playlists`, `POST /api/playlists/import` | públic / organitzador |
-| Spotify | `GET /api/spotify/status`, `GET .../playlists`, `GET\|POST .../login`, `PUT\|DELETE .../credentials`, `POST .../sync-playlist` | organitzador |
+| Spotify | `GET /api/spotify/status`, `GET .../playlists`, `GET .../devices`, `GET\|POST .../login`, `PUT\|DELETE .../credentials`, `POST .../sync-playlist` | organitzador |
 | Callback | `GET /api/spotify/callback` (també `/callback`) | públic, protegit pel `state` |
 
 Les rutes d'API desconegudes responen 404 `Ruta no trobada`. Els errors de validació són JSON `{ error, code? }`.
@@ -337,7 +340,8 @@ Totes les peticions a LRCLIB passen per `server/lrclib-client.js`: un sol worker
 | `test:persistence` | Reconstrucció de partides |
 | `test:auth` | Rutes protegides sense sessió |
 | `test:spotify-secrets`, `test:spotify-credentials` | Xifratge, `state`, credencials per organitzador i aïllament (Supabase i Spotify simulats) |
-| `test:spotify-playback` | Reintents en trobar dispositiu i transferència de reproducció en 404 (Spotify simulat) |
+| `test:spotify-playback` | Reintents en trobar dispositiu, transferència en 404 i dispositiu triat amb fallback (Spotify simulat) |
+| `test:device` | Llistat i tria de dispositiu, persistència, avís de fallback i permisos de la TV |
 | `test:vercel-health` | Function de salut |
 | `test:supabase`, `deploy:check` | Esquema real de Supabase i variables de desplegament |
 
@@ -345,7 +349,7 @@ Totes les peticions a LRCLIB passen per `server/lrclib-client.js`: un sol worker
 
 - **Polling:** latència d'uns pocs segons i més càrrega que *websockets*; Supabase Realtime és la millora prevista.
 - **Access tokens a memòria:** en un entorn *serverless* cada instància té el seu; el cost és un refresh addicional, mai un error.
-- **Spotify:** només es controla el dispositiu actiu de l'organitzador; l'API no retorna lletres; les apps en mode desenvolupament limiten els usuaris.
+- **Spotify:** es controla el dispositiu triat a la partida (per defecte, l'actiu de l'organitzador); l'API no retorna lletres; les apps en mode desenvolupament limiten els usuaris.
 - **Sense validació de guanyador** al servidor.
 - **Una sola clau de xifratge:** si es perd, cal tornar a introduir credencials i reconnectar; no hi ha rotació automàtica (el format `v1` la deixa preparada).
 

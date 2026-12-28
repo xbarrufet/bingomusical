@@ -11,7 +11,8 @@ const organizerActions = {
   pause: (game, data, organizer) => service.pauseGame(game, organizer),
   resume: (game, data, organizer) => service.resumeGame(game, organizer),
   reveal: game => service.revealSong(game),
-  draw: (game, data, organizer) => service.drawSong(game, organizer)
+  draw: (game, data, organizer) => service.drawSong(game, organizer),
+  device: (game, data, organizer) => service.setDevice(game, data, organizer)
 };
 
 // Una TV vinculada només pot executar aquestes accions, i només sobre la seva partida.
@@ -109,7 +110,7 @@ async function route(req, res, url) {
   if (action === 'start') return send(res, 200, await service.startGame(game, await body(req), organizer));
   if (action === 'playlist') return send(res, 200, await service.changePlaylist(game, await body(req)));
   if (organizerActions[action]) {
-    const result = await organizerActions[action](game, {}, organizer);
+    const result = await organizerActions[action](game, action === 'device' ? await body(req) : {}, organizer);
     // A la TV se li retorna la vista de pantalla: la d'administració inclou les cançons encara no revelades.
     return send(res, 200, tvOrganizer ? await service.getGameView(game, 'screen') : result);
   }

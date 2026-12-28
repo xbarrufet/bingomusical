@@ -5,7 +5,10 @@ const { saveGame, savePlayback, touchParticipant, tokenHash } = require('../db/r
 const { allPlaylists } = require('./playlist-service');
 const core = require('../game');
 const { publicGame, createCard, syncDrawnMarks } = core;
-const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, spotifyPlaybackProgress } = require('./spotify-service');
+const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, spotifyPlaybackProgress, listSpotifyDevices } = require('./spotify-service');
+const DEVICE_FALLBACK_WARNING = 'El dispositiu triat no està disponible: sona al dispositiu actiu de Spotify.';
+// Avís transitori (no es desa): només indica si l'última ordre de reproducció ha caigut al dispositiu actiu.
+const noteFallback = (game, result) => { game.playbackWarning = result?.deviceFallback ? DEVICE_FALLBACK_WARNING : null; };
 const { sampleSongs } = require('../spotify');
 const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics');
 const { startPlayback, pausePlayback, resumePlayback, setOffset, applyProgress } = require('../playback');
@@ -236,8 +239,20 @@ async function markCell(game, data) {
   return { ok: true, cell: { id: cell.id, marked: cell.marked } };
 }
 
-async function pauseGame(game, organizer) { await pauseSpotify(organizer.id); game.paused = true; pausePlayback(game.playback); await saveGame(game); return publicGame(game); }
-async function resumeGame(game, organizer) { await resumeSpotify(organizer.id); game.paused = false; resumePlayback(game.playback); await saveGame(game); return publicGame(game); }
+async function pauseGame(game, organizer) { noteFallback(game, await pauseSpotify(organizer.id, game.deviceId)); game.paused = true; pausePlayback(game.playback); await saveGame(game); return publicGame(game); }
+async function resumeGame(game, organizer) { noteFallback(game, await resumeSpotify(organizer.id, game.deviceId)); game.paused = false; resumePlayback(game.playback); await saveGame(game); return publicGame(game); }
+
+// Tria (o esborra, amb null) el dispositiu de Spotify de la partida; ha d'existir i no ser restringit.
+async function setDevice(game, data, organizer) {
+  const deviceId = data.deviceId ? String(data.deviceId) : null;
+  if (deviceId) {
+    const device = (await listSpotifyDevices(organizer.id)).find(item => item.id === deviceId);
+    if (!device || device.isRestricted) fail(400, 'Aquest dispositiu no està disponible a Spotify');
+  }
+  game.deviceId = deviceId; game.playbackWarning = null;
+  await saveGame(game);
+  return publicGame(game);
+}
 
 async function revealSong(game) {
   assertNotKaraoke(game);
@@ -254,6 +269,7 @@ async function drawSong(game, organizer) {
   // La lletra es busca en paral·lel a la reproducció; no la retarda i, si falla, la jugada continua.
   const lyricsTask = lyricsMode(game) === 'off' ? null : ensureLyrics(selected);
   const playback = await playSpotifySong(game, selected, organizer.id);
+  noteFallback(game, playback);
   game.paused = false; game.revealed = false;
   game.playback = startPlayback(game.playback, Date.now());
   game.drawn.push({ number: game.drawn.length + 1, playlistNumber: selected.number, title: selected.title, artist: selected.artist, year: playback.year || selected.year || null, image: playback.image, spotifyUri: playback.uri, durationMs: playback.durationMs || selected.durationMs || null, at: Date.now(), revealed: false });
@@ -262,4 +278,4 @@ async function drawSong(game, organizer) {
   return publicGame(game);
 }
 
-module.exports = { ...core, GameError, getGameView, getLyrics, getSongs, createGame, closeGame, prefetchLyricsFor, setLyricsOffset, startGame, joinGame, changePlaylist, heartbeat, markCell, pauseGame, resumeGame, revealSong, drawSong };
+module.exports = { ...core, GameError, getGameView, getLyrics, getSongs, createGame, closeGame, prefetchLyricsFor, setLyricsOffset, startGame, joinGame, changePlaylist, heartbeat, markCell, pauseGame, resumeGame, revealSong, drawSong, setDevice };

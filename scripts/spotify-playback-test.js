@@ -25,6 +25,7 @@ global.fetch = async (url, options = {}) => {
   calls.push(`${method} ${target.pathname}`);
   if (target.pathname === '/v1/me/player/devices') return json(200, { devices: script.devices() });
   if (target.pathname === '/v1/me/player/play') return script.play();
+  if (target.pathname === '/v1/me/player/pause') return script.play();
   if (target.pathname.startsWith('/v1/tracks/')) return script.track ? script.track() : json(404, {});
   if (target.pathname === '/v1/me/player' && method === 'PUT') { calls.transferBody = JSON.parse(options.body); return json(204, {}); }
   throw new Error(`Petició inesperada: ${method} ${target.pathname}`);
@@ -80,6 +81,33 @@ function setup(overrides) { calls = []; script = { devices: () => [device], play
   n = 0; setup({ devices: () => (++n < 2 ? [] : [device]) });
   await spotify.resumeSpotify('org');
   assert.strictEqual(count('GET /v1/me/player/devices'), 2); assert.strictEqual(count('PUT /v1/me/player/play'), 1);
+
+  // Dispositiu triat a la partida: sona al triat encara que n'hi hagi un altre d'actiu
+  const phone = { id: 'phone', name: 'Mòbil', type: 'Smartphone', is_active: false, is_restricted: false };
+  const chrome = { id: 'chrome', name: 'Chrome', type: 'Computer', is_active: true, is_restricted: false };
+  const playUrls = []; const originalFetch = global.fetch;
+  global.fetch = async (url, options) => { const target = new URL(String(url)); if (target.pathname.startsWith('/v1/me/player/') && target.pathname !== '/v1/me/player/devices') playUrls.push(target.searchParams.get('device_id')); return originalFetch(url, options); };
+  setup({ devices: () => [chrome, phone] });
+  let result = await spotify.playSpotifySong({ playlist: {}, deviceId: 'phone' }, song, 'org');
+  assert.strictEqual(playUrls.at(-1), 'phone'); assert.strictEqual(result.deviceFallback, false);
+  // Sense dispositiu triat: l'actiu
+  result = await spotify.playSpotifySong({ playlist: {} }, song, 'org');
+  assert.strictEqual(playUrls.at(-1), 'chrome'); assert.strictEqual(result.deviceFallback, false);
+  // Dispositiu triat absent: cau a l'actiu i ho indica
+  result = await spotify.playSpotifySong({ playlist: {}, deviceId: 'gone' }, song, 'org');
+  assert.strictEqual(playUrls.at(-1), 'chrome'); assert.strictEqual(result.deviceFallback, true);
+  // Dispositiu triat restringit: no s'usa
+  setup({ devices: () => [chrome, { ...phone, is_restricted: true }] });
+  result = await spotify.playSpotifySong({ playlist: {}, deviceId: 'phone' }, song, 'org');
+  assert.strictEqual(playUrls.at(-1), 'chrome'); assert.strictEqual(result.deviceFallback, true);
+  // Pausa i represa al dispositiu triat
+  setup({ devices: () => [chrome, phone] });
+  assert.deepStrictEqual(await spotify.pauseSpotify('org', 'phone'), { deviceFallback: false }); assert.strictEqual(playUrls.at(-1), 'phone');
+  assert.deepStrictEqual(await spotify.resumeSpotify('org', 'gone'), { deviceFallback: true }); assert.strictEqual(playUrls.at(-1), 'chrome');
+  // Llistat normalitzat
+  setup({ devices: () => [chrome, { ...phone, is_restricted: true }] });
+  assert.deepStrictEqual(await spotify.listSpotifyDevices('org'), [{ id: 'chrome', name: 'Chrome', type: 'Computer', isActive: true, isRestricted: false }, { id: 'phone', name: 'Mòbil', type: 'Smartphone', isActive: false, isRestricted: true }]);
+  global.fetch = originalFetch;
 
   console.log('Spotify playback test OK · reintents de dispositiu i transferència en 404');
 })().catch(error => { console.error(`Spotify playback test ERROR: ${error.stack}`); process.exitCode = 1; });

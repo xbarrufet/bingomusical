@@ -2,7 +2,7 @@ const { authenticateOrganizer, requireOrganizer } = require('../auth/organizer-a
 const { spotifyScopes, spotifyRedirectUri } = require('../spotify-config');
 const credentialsStore = require('../spotify-credentials');
 const { allPlaylists } = require('../services/playlist-service');
-const { syncSpotifyPlaylist, listSpotifyPlaylists } = require('../services/spotify-service');
+const { syncSpotifyPlaylist, listSpotifyPlaylists, listSpotifyDevices } = require('../services/spotify-service');
 const { body, send } = require('../response');
 const { getGame, playlistLimitsFor } = require('../games-catalog');
 
@@ -19,6 +19,12 @@ async function handle(req, res, url) {
     const gameType = url.searchParams.get('gameType') || 'bingo';
     if (!getGame(gameType)) return send(res, 400, { error: `Joc desconegut: ${gameType}` });
     return send(res, 200, await listSpotifyPlaylists(organizer.id, url.searchParams.get('limits') === 'off' ? null : playlistLimitsFor(gameType)));
+  }
+  if (req.method === 'GET' && parts[2] === 'devices') {
+    const organizer = await requireOrganizer(req, res);
+    if (!organizer) return true;
+    if (!(await credentialsStore.status(organizer.id)).authenticated) return send(res, 401, { error: 'Connecta primer el compte de Spotify', code: 'spotify_auth_required' });
+    return send(res, 200, await listSpotifyDevices(organizer.id), { 'Cache-Control': 'no-store' });
   }
   if ((req.method === 'GET' || req.method === 'POST') && parts[2] === 'login') {
     const organizer = await requireOrganizer(req, res);
