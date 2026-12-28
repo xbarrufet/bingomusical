@@ -7,6 +7,8 @@ const { spawn } = require('child_process');
 const mockPort = 3112;
 const appPort = 3113;
 process.env.LRCLIB_BASE_URL = `http://127.0.0.1:${mockPort}`;
+// El limitador de ritme té tests propis (lrclib-client-test.js); aquí es deixa gairebé sense espera.
+process.env.LRCLIB_MIN_INTERVAL_MS = '1'; process.env.LRCLIB_MAX_PER_MINUTE = '1000000';
 
 const { getGame } = require('../server/games-catalog');
 const lyrics = require('../server/lyrics');
@@ -15,10 +17,12 @@ const playback = require('../server/playback');
 const LRC = '[ar:Artista]\n[00:01.00] Primer vers\n[00:05.50] Segon vers\n[01:00.00] Tercer vers';
 let lrclibCalls = [];
 let failing = false;
+let limiting = false;
 const mock = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   lrclibCalls.push(url.pathname + url.search);
   const reply = (status, data) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); };
+  if (limiting) { res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': '1' }); return res.end('{}'); }
   if (failing) return reply(500, {});
   const title = url.searchParams.get('track_name') || '';
   if (/^(inexistent|nolyrics)/i.test(title)) return reply(url.pathname === '/api/get' ? 404 : 200, url.pathname === '/api/get' ? { statusCode: 404 } : []);
@@ -129,7 +133,14 @@ async function integration() {
     failing = true;
     const failedBatch = (await call(`/api/games/${id}/lyrics/prefetch`, { method: 'POST', body: { offset: 0 } })).data;
     failing = false;
-    assert.strictEqual(failedBatch.done, Math.min(5, total)); assert.strictEqual(failedBatch.found, 0); assert.strictEqual(failedBatch.missing, failedBatch.done);
+    assert.strictEqual(failedBatch.done, Math.min(3, total)); assert.strictEqual(failedBatch.found, 0); assert.strictEqual(failedBatch.missing, failedBatch.done);
+
+    // Si LRCLIB limita (429): el lot es talla sense avançar, es reporta la pausa i després es reprèn
+    limiting = true;
+    const limitedBatch = (await call(`/api/games/${id}/lyrics/prefetch`, { method: 'POST', body: { offset: 0 } })).data;
+    limiting = false;
+    assert.strictEqual(limitedBatch.rateLimited, true); assert.ok(limitedBatch.retryAfterMs > 0); assert.strictEqual(limitedBatch.done, 0);
+    await new Promise(resolve => setTimeout(resolve, limitedBatch.retryAfterMs + 100));
 
     let offset = 0; let progress; let batches = 0;
     do {

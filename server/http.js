@@ -4,6 +4,7 @@ const { publicDir } = require('./state');
 const { api } = require('./api');
 const { spotifyCallback } = require('./services/spotify-service');
 const { send } = require('./response');
+const { mode } = require('./mode');
 
 async function handleHttpRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
@@ -11,7 +12,8 @@ async function handleHttpRequest(req, res) {
     if (req.method === 'GET' && (url.pathname === '/callback' || url.pathname === '/api/spotify/callback')) { await spotifyCallback(req, res, url); return; }
     if (url.pathname.startsWith('/api/')) { await api(req, res, url); return; }
     const shellRoute = url.pathname === '/' || url.pathname === '/admin' || url.pathname.startsWith('/admin/') || url.pathname === '/player' || url.pathname.startsWith('/player/');
-    const requested = shellRoute ? '/index.html' : url.pathname;
+    // /admin-home.js és l'única peça del front que depèn del mode: se serveix el fitxer del mode actiu.
+    const requested = url.pathname === '/admin-home.js' ? `/modes/${mode}.js` : shellRoute ? '/index.html' : url.pathname;
     const file = path.normalize(path.join(publicDir, requested));
     if (!file.startsWith(publicDir)) { res.writeHead(403); res.end(); return; }
     const ext = path.extname(file);

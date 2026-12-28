@@ -32,6 +32,10 @@ Cada rol només veu el que li correspon:
 
 ## 3. Comptes i accés
 
+L'aplicació funciona en dos modes (`BINGO_MODE`). El **mode simple** és per a un servidor propi amb un únic organitzador: no hi ha login ni comptes, Spotify es configura a l'entorn del servidor i les partides viuen només en memòria (es creen i s'acaben; no hi ha historial ni recuperació després d'un reinici). El **mode Supabase** és el que descriuen els punts següents.
+
+**Mode Supabase:**
+
 - L'organitzador **ha d'iniciar sessió**: amb **Google** o amb **correu i contrasenya**. Els comptes nous amb correu poden requerir confirmar l'adreça.
 - Els jugadors **no tenen compte**: només escriuen un nom.
 - Cada partida pertany a l'organitzador que la crea; un altre organitzador no la pot controlar.
@@ -40,6 +44,8 @@ Cada rol només veu el que li correspon:
 ## 4. Spotify
 
 La música sona a **Spotify de l'organitzador**, no a l'aplicació.
+
+En **mode simple**, el *Client ID*, el *Client Secret* i la Redirect URI es posen a l'entorn del servidor (`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`) i l'organitzador només ha de prémer «Connecta Spotify» una vegada. Els punts següents descriuen el **mode Supabase**:
 
 - Cada organitzador té la seva **pròpia aplicació de Spotify Developer** i en introdueix el *Client ID* i el *Client Secret* al pas «Spotify» de la pantalla principal. Es guarden xifrats i no es tornen a mostrar.
 - Després connecta el seu compte de Spotify (permisos de lectura de playlists i de control de reproducció).
@@ -97,7 +103,7 @@ L'organitzador té a la pantalla de control:
 
 Mentre una cançó no es revela, els jugadors i la TV només en veuen el **número**: cal reconèixer-la d'oïda.
 
-**Lletres a la TV** (opcionals): si s'activen, la TV mostra la lletra de la cançó amb el vers actiu il·luminat. Hi ha dos modes: **després de revelar** (per defecte) o **sempre**. Les lletres vénen d'un servei públic (LRCLIB) i no n'hi ha per a totes les cançons. L'organitzador pot avançar o endarrerir la lletra en ±0,5 s si va desfasada. Es poden precarregar abans de començar.
+**Lletres a la TV** (opcionals): si s'activen, la TV mostra la lletra de la cançó amb el vers actiu il·luminat. Hi ha dos modes: **després de revelar** (per defecte) o **sempre**. Les lletres vénen d'un servei públic (LRCLIB) i no n'hi ha per a totes les cançons. L'organitzador pot avançar o endarrerir la lletra en ±0,5 s si va desfasada. Es poden precarregar abans de començar: l'aplicació demana les lletres a poc a poc per respectar els límits de LRCLIB (una playlist llarga pot trigar uns minuts) i, si LRCLIB demana esperar, el comptador ho indica i continua sol. La lletra de la cançó que sona sempre té prioritat.
 
 **Guanyadors:** l'aplicació **no detecta ni valida** cap línia ni bingo. Els jugadors marquen el seu cartró i és l'organitzador qui decideix qui guanya, com en un bingo tradicional.
 

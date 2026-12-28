@@ -1,0 +1,13 @@
+.git
+.env
+config.env
+node_modules
+data
+openspec
+docs
+scripts
+supabase
+api
+.agents
+.claude
+*.md

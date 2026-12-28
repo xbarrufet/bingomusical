@@ -1,5 +1,5 @@
-const ADMIN_CACHE = 'bingo-admin-shell-v6';
-const ADMIN_ASSETS = ['/index.html', '/app.js', '/admin-home.js', '/styles.css', '/admin.webmanifest', '/imgs/bingo_logo.png', '/imgs/bingo_background.jpeg', '/imgs/bingo_logo_icon.png', '/icons/admin-192.png', '/icons/admin-512.png'];
+const ADMIN_CACHE = 'bingo-admin-shell-v7';
+const ADMIN_ASSETS = ['/index.html', '/app.js', '/lyrics-prefetch.js', '/admin-home.js', '/styles.css', '/admin.webmanifest', '/imgs/bingo_logo.png', '/imgs/bingo_background.jpeg', '/imgs/bingo_logo_icon.png', '/icons/admin-192.png', '/icons/admin-512.png'];
 
 self.addEventListener('install', event => event.waitUntil(caches.open(ADMIN_CACHE).then(cache => cache.addAll(ADMIN_ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('bingo-admin-shell-') && key !== ADMIN_CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));

@@ -11,13 +11,13 @@ L'aplicació té tres rols, tots dins del mateix domini:
 
 | Rol | Pantalla | Què fa |
 |---|---|---|
-| **Organitzador** | `/admin` (PC) o `/admin/mobile` (mòbil) | Inicia sessió, connecta el seu Spotify, crea la partida i va extraient cançons. |
+| **Organitzador** | `/admin` (PC) o `/admin/mobile` (mòbil) | Connecta el seu Spotify, crea la partida i va extraient cançons (en mode Supabase, inicia sessió abans). |
 | **Pantalla TV** | `/?screen=<codi>` | Es projecta a la sala: codi de sala, QR per entrar, cançó que sona i, opcionalment, la lletra. |
 | **Jugadors** | `/player` | Entren amb nom i codi de sala, reben un cartró i el marquen a mesura que sonen les cançons. |
 
 ### Com es juga
 
-1. L'organitzador inicia sessió (Google o correu i contrasenya) i connecta el seu compte de Spotify.
+1. L'organitzador connecta el seu compte de Spotify (en mode Supabase, abans inicia sessió amb Google o correu i contrasenya).
 2. Prem **Nova Partida** i tria el joc, la mida del cartró i una playlist de Spotify.
 3. Es crea una sala amb un **codi**. Els jugadors hi entren escrivint el codi, escanejant el QR de la pantalla TV, o prement «Escaneja QR» dins de l'app de jugador.
 4. Cada jugador rep un cartró aleatori fet amb cançons de la playlist.
@@ -26,14 +26,65 @@ L'aplicació té tres rols, tots dins del mateix domini:
 
 Es pot entrar a una partida ja començada: un nom nou rep un cartró i un nom que ja hi era recupera el seu.
 
-## Requisits
+## Dos modes de funcionament
+
+L'aplicació és la mateixa; el mode es tria amb `BINGO_MODE` (vegeu `.env.example`).
+
+| | **Mode simple** (`BINGO_MODE=simple`) | **Mode Supabase** (`BINGO_MODE=supabase`) |
+|---|---|---|
+| Pensat per a | Allotjar-la tu mateix (casa, servidor propi) | Servei amb diversos organitzadors |
+| Login | **Cap**: un únic organitzador | Google o correu (Supabase Auth) |
+| Spotify | `SPOTIFY_CLIENT_ID` i `SPOTIFY_CLIENT_SECRET` a l'entorn | Cada organitzador desa les seves credencials, xifrades |
+| Dades | **Només en memòria**: es crea una partida i s'acaba, no hi ha historial; un reinici esborra les partides en curs | Persistents a Supabase, amb recuperació de partides |
+| Desplegament | Node o Docker, procés de llarga durada | Local o Vercel |
+| Requereix | Node 18+ i un compte de Spotify Premium | A més, un projecte de Supabase |
+
+Si `BINGO_MODE` no està definit: mode Supabase quan hi ha `SUPABASE_URL`, mode simple en cas contrari.
+
+## Mode simple (self-hosting)
+
+### 1. Crea l'aplicació de Spotify
+
+1. A [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) prem **Create app**.
+2. A **Redirect URI** posa `http://127.0.0.1:3000/api/spotify/callback` (ha de coincidir **exactament** amb `SPOTIFY_REDIRECT_URI`; Spotify només accepta `http://` per a `127.0.0.1`, per a qualsevol altre domini cal `https://`).
+3. Copia el **Client ID** i el **Client Secret**. Si l'app és en mode desenvolupament, afegeix el teu usuari a **User Management**.
+
+### 2. Configura i arrenca
+
+```bash
+cp .env.example .env     # omple SPOTIFY_CLIENT_ID i SPOTIFY_CLIENT_SECRET
+npm ci --omit=optional   # el mode simple no necessita Supabase
+npm start
+```
+
+Obre `http://127.0.0.1:3000/admin`, prem **Connecta Spotify** i accepta els permisos. El refresh token es desa a `data/spotify-token.json` (permís `0600`, fora de git), així que només cal connectar una vegada, també després d'un reinici. Alternativament pots posar-lo a `SPOTIFY_REFRESH_TOKEN`.
+
+> **Connecta Spotify des de la mateixa màquina** on has registrat la Redirect URI (el navegador és qui fa la redirecció). Un cop connectat, l'organitzador pot fer servir l'aplicació des de qualsevol dispositiu.
+
+### 3. Amb Docker
+
+```bash
+docker build -t bingo-musical .
+docker run -d --name bingo -p 3000:3000 --env-file .env -v bingo-data:/data bingo-musical
+```
+
+El volum `/data` conserva el refresh token entre actualitzacions de la imatge.
+
+### Seguretat i limitacions del mode simple
+
+- **No hi ha login.** Qualsevol persona que pugui obrir `/admin` controla la música i les partides. Posa el servidor només a la xarxa local o darrere d'una VPN, o d'un proxy amb contrasenya.
+- El refresh token és al disc **sense xifrar** (com el Client Secret a l'entorn): protegeix el fitxer i l'`.env`.
+- **Les partides viuen en memòria.** Reiniciar el servidor les esborra i els jugadors connectats veuran «Partida no trobada». Les lletres també es guarden només en memòria (es tornen a demanar a LRCLIB).
+- Per al mòbil i les PWA cal HTTPS: posa-hi un proxy invers (Caddy, nginx) o un túnel. Vegeu l'apartat 3.
+
+## Requisits (mode Supabase)
 
 - **Node.js 18 o superior** (`node -v`).
 - Un projecte de **Supabase** (gratuït). Fa servir l'autenticació i la base de dades; sense ell no es pot iniciar sessió com a organitzador.
 - Un compte de **Spotify Premium** per a cada organitzador, amb una aplicació creada a [Spotify for Developers](https://developer.spotify.com/dashboard) (la crea cada organitzador, vegeu més avall).
 - Per al mòbil i les PWA: un lloc amb **HTTPS**. El pla escollit és [Vercel](https://vercel.com) (gratuït).
 
-## 1. Configuració inicial (una sola vegada)
+## 1. Mode Supabase: configuració inicial (una sola vegada)
 
 ### 1.1 Supabase
 
@@ -107,7 +158,7 @@ L'aplicació queda disponible a `http://localhost:3000`:
 
 Per organitzar una partida:
 
-1. Obre `http://localhost:3000/admin`, inicia sessió i connecta Spotify (apartat 1.3).
+1. Obre `http://localhost:3000/admin`, connecta Spotify (en mode Supabase, inicia sessió abans; apartat 1.3).
 2. **Obre Spotify en algun dispositiu** (mòbil, PC o altaveu) i deixa'l actiu: la música sona allà, no a l'aplicació.
 3. Prem **Nova Partida**, tria el joc, el cartró i la playlist, i prem **Inici Partida** quan els jugadors hagin entrat.
 4. Arrossega la finestra de la pantalla TV al projector o a la televisió.
@@ -204,9 +255,19 @@ Com que el service worker va amb xarxa primer, els canvis es veuen en tornar a o
 ## 5. Proves
 
 ```bash
+npm run test:simple              # tots els tests del mode simple
+npm run test:supabase-mode       # tests del mode Supabase
+npm run test:all                 # els dos modes
+
+# Tests individuals:
+npm run test:mode                # selecció de BINGO_MODE
+npm run test:simple-mode         # organitzador únic, Spotify per entorn, token en fitxer
 npm run test:smoke               # partida completa en memòria
 npm run test:wizard              # configuració del cartró
 npm run test:lyrics              # lletres (LRCLIB simulat)
+npm run test:lrclib-client       # límits de LRCLIB: ritme, 429, prioritats
+npm run test:lyrics-limits       # 429 sense cache i precàrrega amb pausa
+npm run test:lyrics-prefetch     # bucle de precàrrega del wizard
 npm run test:persistence         # reconstrucció de partides
 npm run test:auth                # rutes protegides sense sessió
 npm run test:finished            # final de partida
@@ -222,7 +283,9 @@ npm run test:supabase            # esquema de Supabase (necessita config.env)
 
 | Símptoma | Causa probable |
 |---|---|
-| «Falta SPOTIFY_TOKEN_ENCRYPTION_KEY» o «SPOTIFY_STATE_SECRET» | Falta una de les dues claus a `config.env` o a Vercel. |
+| La home diu «Falta configuració» (mode simple) | Falta `SPOTIFY_CLIENT_ID` o `SPOTIFY_CLIENT_SECRET` a l'entorn; reinicia el servidor després de definir-les. |
+| «BINGO_MODE invàlid» en arrencar | El valor ha de ser `simple` o `supabase`. |
+| «Falta SPOTIFY_TOKEN_ENCRYPTION_KEY» (mode Supabase) o «SPOTIFY_STATE_SECRET» | Falta una de les dues claus a `config.env` o a Vercel. |
 | «Torna-les a introduir» en connectar Spotify | Han canviat o s'ha perdut `SPOTIFY_TOKEN_ENCRYPTION_KEY`: cal tornar a enganxar les credencials. |
 | Spotify diu *INVALID_CLIENT: Invalid redirect URI* | La Redirect URI de l'app de Spotify no coincideix exactament amb la que mostra l'aplicació. |
 | Spotify respon 403 en reproduir | L'usuari no és a **User Management** de l'app en mode desenvolupament, o no és Premium. |

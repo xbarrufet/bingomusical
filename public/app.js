@@ -149,7 +149,7 @@ async function wizardView(existingId = '') {
     const box = document.querySelector('#lyrics-progress'); const run = ++lyricsRun;
     if (!box || mode === 'off') return;
     box.hidden = false; box.innerHTML = '<div class="lyrics-progress-head"><span>Lletres: preparant…</span></div>';
-    let offset = 0; let timedBatches = 0; let timedMs = 0; let timedSongs = 0;
+    let timedBatches = 0; let timedMs = 0; let timedSongs = 0;
     const paint = p => {
       const percent = p.total ? Math.round(p.done * 100 / p.total) : 0;
       const finished = p.done >= p.total;
@@ -158,14 +158,23 @@ async function wizardView(existingId = '') {
       const notes = [seconds ? `Falten ~${seconds} s` : '', p.missing ? `${p.missing} sense lletra` : ''].filter(Boolean).join(' · ');
       box.innerHTML = `<div class="lyrics-progress-head"><span>${finished ? 'Lletres llestes' : 'Lletres'}</span><b>${p.done}/${p.total}</b></div><div class="lyrics-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.done}"><i style="width:${percent}%"></i></div>${notes ? `<small>${esc(notes)}</small>` : ''}`;
     };
-    try {
-      while (run === lyricsRun && document.querySelector('#lyrics-progress') === box) {
-        const progress = await api(`/api/games/${id}/lyrics/prefetch`, json({ offset }));
-        if (run !== lyricsRun) return;
-        if (!progress.total) { box.hidden = true; return; }
-        paint(progress); offset = progress.done;
-        if (progress.done >= progress.total) return;
+    // Espera amb compte enrere visible; es talla si arriba una precàrrega nova o es canvia de pantalla.
+    const waitWithCountdown = async ms => {
+      const until = Date.now() + ms;
+      while (run === lyricsRun && document.querySelector('#lyrics-progress') === box && Date.now() < until) {
+        const head = box.querySelector('.lyrics-progress-head span');
+        if (head) head.textContent = `Lletres en pausa (LRCLIB) · ${Math.max(1, Math.ceil((until - Date.now()) / 1000))} s`;
+        await new Promise(resolve => setTimeout(resolve, Math.min(1000, Math.max(50, until - Date.now()))));
       }
+    };
+    try {
+      await runLyricsPrefetch({
+        fetchBatch: offset => api(`/api/games/${id}/lyrics/prefetch`, json({ offset })),
+        onProgress: (progress, { empty } = {}) => { if (empty) box.hidden = true; else paint(progress); },
+        onPause: () => {},
+        wait: waitWithCountdown,
+        isCurrent: () => run === lyricsRun && document.querySelector('#lyrics-progress') === box
+      });
     } catch (error) { if (run === lyricsRun) box.innerHTML = `<div class="lyrics-progress-head"><span>Lletres no disponibles</span></div><small>${esc(error.message)}. Pots començar igualment.</small>`; }
   };
 

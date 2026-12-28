@@ -48,35 +48,41 @@ server/
   routes/ auth|groups|games|playlists|spotify
   services/game-service.js      regles de joc (crear, entrar, extreure, marcar...), errors GameError
   services/                     altres capes (group, playlist, spotify)
-  auth/organizer-auth.js        valida el Bearer token amb Supabase Auth
+  mode.js                       resol BINGO_MODE (simple | supabase)
+  auth/                         organizer-auth.js (selector), supabase-auth.js, simple-auth.js
   db/supabase.js                carrega l'entorn i crea el client (service role)
   db/repositories.js            lectura/escriptura de partides i grups; hidratació
   game.js                       cartrons, vistes públiques (publicGame)
   games-catalog.js              jocs, configuració i límits del cartró
   playback.js                   rellotge de reproducció per sincronitzar lletres
-  lyrics.js                     lletres de LRCLIB amb cache
+  lyrics.js                     lletres de LRCLIB amb cache i precàrrega seqüencial
+  lrclib-client.js              client de LRCLIB: ritme, pausa en un 429, prioritats i User-Agent
   spotify.js                    API de Spotify i reproducció (sense saber on es guarden les credencials)
   spotify-config.js             scopes i redirect URI
-  spotify-credentials.js        credencials, refresh token i state d'OAuth (Supabase)
+  spotify-credentials*.js       selector + implementacions supabase i simple (credencials, token, state)
   spotify-secrets.js            xifratge i signatura de l'state
-public/                         app.js, admin-home.js, styles.css, manifests i service workers, vendor/
+public/                         app.js, modes/ (supabase.js, simple.js), styles.css, manifests i service workers, vendor/
 supabase/migrations/            esquema SQL, append-only
 scripts/                        tests i comprovacions
 ```
 
-### Fitxers substituïbles entre versions
+### Modes de funcionament (`BINGO_MODE`)
 
-El codi està organitzat perquè dues versions comparteixin el nucli (jocs, cartrons, lletres, playback, pantalles) i només difereixin en aquests fitxers. La resta ha de ser idèntica.
+`server/mode.js` resol el mode una vegada en arrencar: `BINGO_MODE=simple|supabase` o, si no hi és, `supabase` quan hi ha `SUPABASE_URL` i `simple` si no; un valor invàlid atura l'arrencada. `GET /api/mode` el retorna.
 
-| Costura | Fitxers | Versió Supabase (aquesta) |
-|---|---|---|
-| Auth | `server/auth/organizer-auth.js`, `server/routes/auth.js` | Supabase Auth + Bearer token |
-| Persistència | `server/db/supabase.js`, `server/db/repositories.js` | Supabase, amb memòria si no està configurat |
-| Credencials Spotify | `server/spotify-credentials.js`, `server/spotify-secrets.js`, `server/routes/spotify-credentials.js` | credencials per organitzador xifrades a la BD |
-| Estat OAuth | dins `server/spotify-credentials.js` | signat amb HMAC |
-| UI d'accés | `public/admin-home.js` i el `<script>` de supabase-js a `public/index.html` | login (Google/correu) i credencials de Spotify |
+El codi compartit (jocs, cartrons, lletres, playback, rutes de joc, `spotify.js`) no consulta el mode. Només ho fan aquestes costures, que són un selector amb una implementació per mode i que carreguen únicament la del mode actiu:
 
-`ownerId` (l'identificador de l'organitzador) és opac per al codi compartit. Les rutes obtenen l'organitzador amb `requireOrganizer(req, res, game?)`.
+| Costura | Selector | Mode supabase | Mode simple |
+|---|---|---|---|
+| Auth | `server/auth/organizer-auth.js` | `auth/supabase-auth.js` (Bearer + Supabase Auth) | `auth/simple-auth.js` (organitzador únic `organizer`) |
+| Credencials Spotify | `server/spotify-credentials.js` | `spotify-credentials-supabase.js` (+ `spotify-secrets.js`) | `spotify-credentials-simple.js` (entorn + fitxer de token + state en memòria) |
+| Persistència | `server/db/supabase.js` / `repositories.js` | client de Supabase | sense client: `repositories.js` usa memòria (partides, grups i lletres) |
+| Rutes | `server/api.js` | `routes/auth.js` i `routes/spotify-credentials.js` | no es registren (404) |
+| Front d'accés | `/admin-home.js` (servit per `server/http.js`) | `public/modes/supabase.js` (login + credencials; supabase-js es carrega a demanda) | `public/modes/simple.js` (sense login) |
+
+`ownerId` (identificador de l'organitzador) és opac per al codi compartit; les rutes l'obtenen amb `requireOrganizer(req, res, game?)`.
+
+**Mode simple.** Les credencials venen de `SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET`; el refresh token es desa (atòmicament, permís `0600`) a `SPOTIFY_TOKEN_FILE` (per defecte `data/spotify-token.json`) o es llegeix de `SPOTIFY_REFRESH_TOKEN`; l'`state` d'OAuth és aleatori, d'un sol ús i caduca als 10 minuts. `@supabase/supabase-js` és una `optionalDependencies` que aquest mode no carrega mai. Tests: `npm run test:simple`, `test:supabase-mode` i `test:all`.
 
 ### Afegir un joc nou
 
@@ -278,8 +284,15 @@ Les rutes d'API desconegudes responen 404 `Ruta no trobada`. Els errors de valid
 | `BINGO_MIN_PLAYLIST_SONGS`, `BINGO_MAX_PLAYLIST_SONGS` | Límits de playlist | Per defecte 25 i 90. |
 | `BINGO_NUM_ROWS`, `BINGO_NUM_COLUMS`, `BINGO_NUMBERS_PER_ROW` | Valors per defecte del cartró | 3, 9 i 5. |
 | `LRCLIB_BASE_URL` | LRCLIB alternatiu | Opcional (tests). |
+| `LRCLIB_MAX_PER_MINUTE` | Màxim de peticions a LRCLIB per finestra d'un minut | Opcional, 60 (LRCLIB admet ~90). |
+| `LRCLIB_MIN_INTERVAL_MS` | Separació mínima entre peticions a LRCLIB | Opcional, 300. |
+| `LRCLIB_CONTACT` | Contacte (URL o correu) per al `User-Agent` | Opcional; per defecte no s'envia cap contacte. |
 
 En local es llegeixen de `.env` o `config.env`. A Vercel, de les variables d'entorn (Preview i Production).
+
+### Límits de LRCLIB
+
+Totes les peticions a LRCLIB passen per `server/lrclib-client.js`: un sol worker (mai dues peticions alhora), un màxim per finestra mòbil d'un minut i una separació mínima. La lletra de la cançó que sona (extracció i TV) té prioritat sobre la precàrrega. Si LRCLIB respon 429, es respecta `Retry-After` (+ fins a 30 % de jitter) i es pausen totes les peticions; la lletra de la cançó que sona es reintenta fins a 2 cops, mentre que la precàrrega s'abandona i es reporta com a `rateLimited` amb `retryAfterMs`, perquè el wizard esperi i continuï. Un 429 no es desa a la cache ni es confon amb «sense lletra». La precàrrega processa 3 cançons per lot, una per una, amb un pressupost de 8 s per petició HTTP.
 
 ## 9. Seguretat: resum
 
@@ -296,6 +309,9 @@ En local es llegeixen de `.env` o `config.env`. A Vercel, de les variables d'ent
 | `test:smoke`, `test:finished`, `test:late-join` | Flux complet de partida, final i entrada tardana (en memòria) |
 | `test:wizard` | Configuració i validació del cartró |
 | `test:lyrics` | Lletres amb un LRCLIB simulat |
+| `test:lrclib-client` | Ritme, 429, reintents, prioritats i User-Agent amb rellotge fals |
+| `test:lyrics-limits` | Un 429 no es desa a la cache; precàrrega seqüencial, pressupost i pausa |
+| `test:lyrics-prefetch` | Bucle de precàrrega del wizard |
 | `test:persistence` | Reconstrucció de partides |
 | `test:auth` | Rutes protegides sense sessió |
 | `test:spotify-secrets`, `test:spotify-credentials` | Xifratge, `state`, credencials per organitzador i aïllament (Supabase i Spotify simulats) |

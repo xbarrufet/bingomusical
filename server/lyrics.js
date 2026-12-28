@@ -1,9 +1,8 @@
 const { readLyricsCache: readCache, writeLyricsCache: writeCache, lyricsMemoryCache: memoryCache } = require('./db/repositories');
 const { configForGame } = require('./games-catalog');
+const { createLrclibClient, defaultClient } = require('./lrclib-client');
 
-const LRCLIB_USER_AGENT = 'BingoMusical/1.0';
 
-function lrclibBase() { return String(process.env.LRCLIB_BASE_URL || 'https://lrclib.net').replace(/\/+$/, ''); }
 function normalizeText(value) { return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
 
 // Treu sufixos habituals de Spotify ("- Remastered 2011", "(Live)") per millorar la coincidència.
@@ -42,12 +41,10 @@ function activeLineIndex(lines, elapsedMs) {
   return result;
 }
 
-async function lrclibRequest(path, params, { fetchImpl = fetch, timeoutMs = 6000 } = {}) {
-  const url = `${lrclibBase()}${path}?${new URLSearchParams(params)}`;
-  const response = await fetchImpl(url, { headers: { 'User-Agent': LRCLIB_USER_AGENT }, signal: AbortSignal.timeout(timeoutMs) });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`LRCLIB ha respost ${response.status}`);
-  return response.json();
+// Totes les peticions passen pel client amb limitador. `options.fetchImpl` (tests) crea un client propi sense espera.
+async function lrclibRequest(path, params, { client: given, fetchImpl, priority } = {}) {
+  const client = given || (fetchImpl ? createLrclibClient({ fetchImpl, minIntervalMs: 1, maxPerMinute: 1000000 }) : defaultClient);
+  return client.request(path, params, { priority });
 }
 
 function usable(item) { return item && !item.instrumental && (item.syncedLyrics || item.plainLyrics); }
@@ -79,23 +76,37 @@ async function ensureLyrics(song, options = {}) {
     const found = await fetchLrclib(song, options);
     return { ...(await writeCache(key, found)), fromCache: false };
   } catch (error) {
+    // Un 429 no és «sense lletra»: no es desa a la cache i es marca perquè la precàrrega es pugui reprendre.
+    if (error.rateLimited) return { key, status: 'error', rateLimited: true, retryAfterMs: error.retryAfterMs, error: error.message, fromCache: false };
     return { key, status: 'error', error: error.message, fromCache: false };
   }
 }
 
 // Processa un lot de cançons a partir de `offset` i retorna el progrés acumulat des del principi.
-async function prefetchBatch(game, { offset = 0, size = 5 } = {}, options = {}) {
+// Les cançons es processen una per una (sempre amb prioritat `background`) i el lot es talla en esgotar el
+// pressupost de temps o si LRCLIB limita; `done` només inclou les cançons realment resoltes.
+const PREFETCH_BATCH_SIZE = 3;
+const PREFETCH_BUDGET_MS = 8000;
+async function prefetchBatch(game, { offset = 0, size = PREFETCH_BATCH_SIZE, budgetMs = PREFETCH_BUDGET_MS } = {}, options = {}) {
   if (lyricsMode(game) === 'off') return { mode: 'off', done: 0, total: 0, found: 0, missing: 0, pending: 0, fetched: 0, tookMs: 0 };
   const songs = game.playlist?.songs || []; const total = songs.length;
   const start = Math.min(Math.max(Number.parseInt(offset, 10) || 0, 0), total);
   const batch = songs.slice(start, start + size);
   const startedAt = Date.now();
-  const results = await Promise.all(batch.map(song => ensureLyrics(song, options)));
-  const done = start + batch.length;
+  const client = options.client || defaultClient;
+  let processed = 0; let fetched = 0; let limited = null;
+  for (const song of batch) {
+    if (processed > 0 && Date.now() - startedAt >= budgetMs) break;
+    if (client.pausedForMs() > 0 && !(await readCache([lyricsKey(song)])).size) { limited = client.pausedForMs(); break; }
+    const result = await ensureLyrics(song, { ...options, priority: 'background' });
+    if (result.rateLimited) { limited = result.retryAfterMs; break; }
+    processed++; if (!result.fromCache) fetched++;
+  }
+  const done = start + processed;
   const cache = await readCache(songs.map(lyricsKey)).catch(() => new Map());
   const found = songs.slice(0, done).filter(song => cache.get(lyricsKey(song))?.status === 'found').length;
   const pending = songs.slice(done).filter(song => !cache.has(lyricsKey(song))).length;
-  return { mode: lyricsMode(game), done, total, found, missing: done - found, pending, fetched: results.filter(item => !item.fromCache).length, tookMs: Date.now() - startedAt };
+  return { mode: lyricsMode(game), done, total, found, missing: done - found, pending, fetched, tookMs: Date.now() - startedAt, ...(limited !== null ? { rateLimited: true, retryAfterMs: limited } : {}) };
 }
 
 // Lletra que es pot mostrar ara a la TV; la política de visibilitat es decideix aquí, al servidor.

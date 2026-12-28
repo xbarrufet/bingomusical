@@ -18,9 +18,18 @@
     "test:late-join": "node scripts/late-join-test.js",
     "test:vercel-health": "node scripts/vercel-health-test.js",
     "deploy:check": "node scripts/vercel-deploy-check.js",
-    "test:supabase": "node scripts/check-supabase.js"
+    "test:supabase": "node scripts/check-supabase.js",
+    "test:mode": "node scripts/mode-test.js",
+    "test:simple-mode": "node scripts/simple-mode-test.js",
+    "test:simple": "node scripts/run-tests.js simple",
+    "test:supabase-mode": "node scripts/run-tests.js supabase",
+    "test:all": "node scripts/run-tests.js all",
+    "test:lrclib-client": "node scripts/lrclib-client-test.js",
+    "test:lyrics-limits": "node scripts/lyrics-limits-test.js",
+    "test:lyrics-prefetch": "node scripts/lyrics-prefetch-test.js",
+    "test:lrclib-integration": "node scripts/lrclib-integration-test.js"
   },
-  "dependencies": {
+  "optionalDependencies": {
     "@supabase/supabase-js": "^2.49.1"
   }
 }
