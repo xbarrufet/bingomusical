@@ -65,6 +65,18 @@ async function main() {
     assert.strictEqual((await call(base, `/api/games/${bingo.id}/songs`, null, 'GET')).status, 404);
     assert.strictEqual(bingo.status, 'lobby');
 
+    // Bingo amb la llista activada per l'organitzador: l'endpoint serveix la llista (swipe del cartró).
+    const bingoList = (await call(base, '/api/games', { playlistId: playlist.id, playlistDisplay: { show: true, onlyDiscovered: true } })).data;
+    assert.deepStrictEqual(bingoList.playlistDisplay, { show: true, onlyDiscovered: true });
+    assert.strictEqual((await call(base, `/api/games/${bingoList.id}/songs`, null, 'GET')).data.songs.length, 0);
+    const bingoAll = (await call(base, '/api/games', { playlistId: playlist.id, playlistDisplay: { show: true } })).data;
+    const bingoSongs = (await call(base, `/api/games/${bingoAll.id}/songs`, null, 'GET')).data;
+    assert.strictEqual(bingoSongs.songs.length, playlist.songCount);
+    assert.deepStrictEqual(Object.keys(bingoSongs.songs[0]).sort(), ['artist', 'number', 'title']);
+    const storedBingo = games.get(bingoList.id);
+    storedBingo.drawn.push({ number: 1, playlistNumber: 5, title: 'a', artist: 'b', revealed: true }, { number: 2, playlistNumber: 2, title: 'c', artist: 'd', revealed: false });
+    assert.deepStrictEqual((await call(base, `/api/games/${bingoList.id}/songs`, null, 'GET')).data.songs.map(song => song.number), [5]);
+
     const closed = await call(base, `/api/games/${id}/close`);
     assert.strictEqual(closed.data.status, 'finished');
     assert.strictEqual((await call(base, `/api/games/${id}/songs`, null, 'GET')).data.status, 'finished');

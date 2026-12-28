@@ -97,9 +97,9 @@ async function createDiscoveryGame({ gameType, config, playlist, playlistDisplay
   return publicGame(game);
 }
 
-// Llista pública de la playlist (QR de Descobriment): només número, títol i intèrpret.
+// Llista pública de la playlist (QR de Descobriment o swipe del cartró de bingo): només número, títol i intèrpret.
 function getSongs(game) {
-  if (usesPlayers(game) || !game.playlistDisplay?.show) fail(404, 'Llista no disponible');
+  if (!game.playlistDisplay?.show) fail(404, 'Llista no disponible');
   const onlyDiscovered = Boolean(game.playlistDisplay.onlyDiscovered);
   const revealed = new Set(game.drawn.filter(song => song.revealed).map(song => Number(song.playlistNumber)));
   const songs = (game.playlist.songs || []).filter(song => !onlyDiscovered || revealed.has(Number(song.number)))
