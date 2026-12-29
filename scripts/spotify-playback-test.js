@@ -25,6 +25,7 @@ global.fetch = async (url, options = {}) => {
   calls.push(`${method} ${target.pathname}`);
   if (target.pathname === '/v1/me/player/devices') return json(200, { devices: script.devices() });
   if (target.pathname === '/v1/me/player/play') { calls.playBody = options.body ? JSON.parse(options.body) : null; return script.play(); }
+  if (target.pathname === '/v1/me/player/seek') { calls.seekPositionMs = Number(target.searchParams.get('position_ms')); return script.seek ? script.seek() : noContent; }
   if (target.pathname === '/v1/me/player/pause') return script.play();
   if (target.pathname.startsWith('/v1/tracks/')) return script.track ? script.track() : json(404, {});
   if (target.pathname === '/v1/me/player' && method === 'PUT') { calls.transferBody = JSON.parse(options.body); return json(204, {}); }
@@ -44,7 +45,7 @@ function setup(overrides) { calls = []; script = { devices: () => [device], play
   setup({ track: () => ({ ok: true, status: 200, text: async () => JSON.stringify({ album: { images: [{ url: 'https://img/2.jpg' }] } }), json: async () => ({}) }) });
   assert.strictEqual((await spotify.playSpotifySong({ playlist: {} }, { ...song, spotifyId: '1' }, 'org')).image, 'https://img/2.jpg');
   setup({}); assert.strictEqual((await spotify.playSpotifySong({ playlist: {} }, { ...song, spotifyId: '1' }, 'org')).image, null);
-  setup({}); await spotify.playSpotifySong({ playlist: {} }, song, 'org', { positionMs: 1234 }); assert.strictEqual(calls.playBody.position_ms, 1234);
+  setup({}); await spotify.playSpotifySong({ playlist: {} }, song, 'org', { positionMs: 1234 }); assert.strictEqual(calls.playBody.position_ms, 1234); assert.strictEqual(calls.seekPositionMs, 1234);
 
   // Llista buida les dues primeres vegades: el dispositiu apareix al tercer intent
   let n = 0; setup({ devices: () => (++n < 3 ? [] : [device]) });

@@ -29,7 +29,7 @@ async function spotifyAccessToken(organizerId) {
   return token.access_token;
 }
 function spotifyError(message, status) { const error = new Error(message); error.status = status; return error; }
-async function spotifyRequest(url, options = {}, organizerId, retry = true) { const token = await spotifyAccessToken(organizerId); const response = await fetch(url, { ...options, headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` } }); if (response.status === 401 && retry) { accessTokens.delete(organizerId); return spotifyRequest(url, options, organizerId, false); } if (!response.ok) { let detail = ''; try { detail = (await response.json()).error?.message || ''; } catch {} const pathname = new URL(url).pathname; if (response.status === 404 && pathname === '/v1/me/player/play') throw spotifyError('No hi ha cap dispositiu Spotify actiu per reproduir la cançó', 404); if (response.status === 403 && pathname === '/v1/me/player/play') throw spotifyError(`Spotify ha rebutjat la reproducció${detail ? `: ${detail}` : ''}. Obre Spotify, inicia una cançó en un dispositiu actiu i comprova que aquest usuari està autoritzat a l’app de Spotify.`, 403); throw spotifyError(detail || `Spotify ha retornat l’error ${response.status}`, response.status); } if (response.status === 204 || (options.method === 'PUT' && /\/me\/player\/(pause|play)$/.test(new URL(url).pathname))) return null; const raw = await response.text(); try { return raw ? JSON.parse(raw) : {}; } catch { throw new Error(`Resposta invàlida de Spotify a ${new URL(url).pathname}`); } }
+async function spotifyRequest(url, options = {}, organizerId, retry = true) { const token = await spotifyAccessToken(organizerId); const response = await fetch(url, { ...options, headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` } }); if (response.status === 401 && retry) { accessTokens.delete(organizerId); return spotifyRequest(url, options, organizerId, false); } if (!response.ok) { let detail = ''; try { detail = (await response.json()).error?.message || ''; } catch {} const pathname = new URL(url).pathname; const requestId = response.headers?.get?.('x-spotify-request-id') || ''; if (response.status === 404 && pathname === '/v1/me/player/play') throw spotifyError('No hi ha cap dispositiu Spotify actiu per reproduir la cançó', 404); if (response.status === 403 && pathname === '/v1/me/player/play') throw spotifyError(`Spotify ha rebutjat la reproducció${detail ? `: ${detail}` : ''}. Obre Spotify, inicia una cançó en un dispositiu actiu i comprova que aquest usuari està autoritzat a l’app de Spotify.`, 403); throw spotifyError(`Spotify ha retornat l’error ${response.status} a ${pathname}${detail ? `: ${detail}` : ''}${requestId ? ` (request-id ${requestId})` : ''}`, response.status); } if (response.status === 204 || (options.method === 'PUT' && /\/me\/player\/(pause|play)$/.test(new URL(url).pathname))) return null; const raw = await response.text(); try { return raw ? JSON.parse(raw) : {}; } catch { throw new Error(`Resposta invàlida de Spotify a ${new URL(url).pathname}`); } }
 
 // `limits` ({ min, max }) és opcional: només es comprova la mida si el joc té rang.
 // Tall al màxim del joc: tria `max` cançons a l'atzar (Fisher-Yates) i les renumera; si no se supera, no toca res.
@@ -77,7 +77,25 @@ async function listSpotifyDevices(organizerId) {
 }
 // Fa sonar uris al dispositiu; si dona 404 (dispositiu adormit), hi transfereix la reproducció i ho torna a provar.
 async function playOnDevice(device, uris, organizerId, positionMs = 0) {
-  const play = () => spotifyRequest(`https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(device.id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uris, position_ms: Math.max(0, Math.floor(Number(positionMs) || 0)) }) }, organizerId);
+  const requestedPositionMs = Math.max(0, Math.floor(Number(positionMs) || 0));
+  const play = async () => {
+    console.info('[spotify] play request', { deviceId: device.id, uris, positionMs: requestedPositionMs });
+    const response = await spotifyRequest(`https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(device.id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uris, position_ms: requestedPositionMs }) }, organizerId);
+    console.info('[spotify] play response', { deviceId: device.id, positionMs: requestedPositionMs, response: response || '204 No Content' });
+    if (requestedPositionMs > 0) {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try { await seek(); break; }
+        catch (error) { console.warn('[spotify] seek error', { deviceId: device.id, positionMs: requestedPositionMs, attempt, status: error.status || null, message: error.message }); if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 150)); }
+      }
+    }
+    return response;
+  };
+  const seek = async () => {
+    const seekUrl = `https://api.spotify.com/v1/me/player/seek?position_ms=${requestedPositionMs}&device_id=${encodeURIComponent(device.id)}`;
+    console.info('[spotify] seek request', { deviceId: device.id, positionMs: requestedPositionMs });
+    const response = await spotifyRequest(seekUrl, { method: 'PUT' }, organizerId);
+    console.info('[spotify] seek response', { deviceId: device.id, positionMs: requestedPositionMs, response: response || '204 No Content' });
+  };
   try { return await play(); }
   catch (error) {
     if (error.status !== 404) throw error;

@@ -27,6 +27,8 @@
     "test:supabase": "node scripts/check-supabase.js",
     "test:mode": "node scripts/mode-test.js",
     "test:hitster-soundtracks": "node scripts/hitster-soundtracks-test.js",
+    "test:hitster-music-catalog": "node scripts/hitster-music-catalog-test.js",
+    "test:hitster-music": "node scripts/hitster-music-test.js",
     "test:hitster-bso": "node scripts/hitster-bso-test.js",
     "test:simple-mode": "node scripts/simple-mode-test.js",
     "test:simple": "node scripts/run-tests.js simple",

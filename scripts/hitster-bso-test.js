@@ -48,7 +48,7 @@ async function main() {
     const revealedAgain = await call(`/api/games/${game.id}?view=screen`);
     assert.strictEqual(revealedAgain.hitster.round.pauseRequestedAt, revealed.hitster.round.pauseRequestedAt, 'La pausa ha de ser idempotent');
     const playerView = await call(`/api/games/${game.id}?view=player&playerId=${encodeURIComponent(ana.player.id)}`);
-    assert.strictEqual(playerView.hitster.round.myAnswer.status, color === 'yellow' ? 'pending' : 'correct');
+    assert.strictEqual(playerView.hitster.round.myAnswer.status, ['yellow', 'blue'].includes(color) ? 'pending' : 'correct');
     await call(`/api/games/${game.id}/hitster/resolve`, json({ playerId: ana.player.id, correct: color === 'yellow' ? true : false }));
     if (color !== 'yellow') await call(`/api/games/${game.id}/hitster/resolve`, json({ playerId: ana.player.id, correct: true }));
     const beforeConfirm = await call(`/api/games/${game.id}`);

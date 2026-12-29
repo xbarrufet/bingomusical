@@ -1,4 +1,7 @@
-[
+{
+  "Hitster_bloque":"Bingo Español",
+  "canciones":
+  [
   {
     "spotify_id": "2eKBLX1uF9PgvJ6qqGwmRZ",
     "cancion": "Un velero llamado Libertad",
@@ -2487,3 +2490,4 @@
     "confianza": 1
   }
 ]
+}
