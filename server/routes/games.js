@@ -72,7 +72,7 @@ async function route(req, res, url) {
   // Credencial de TV: es resol abans de qualsevol altra autorització perquè mai pugui actuar com a organitzador.
   let tvOrganizer = null;
   if (req.headers['x-tv-secret']) {
-    if (!TV_ACTIONS.has(action) || (action === 'karaoke/play' && game.gameType !== 'karaoke') || (action.startsWith('hitster/') && !['hitster-bso', 'hitster-music'].includes(game.gameType))) return send(res, 403, { error: 'Aquesta acció no està permesa des de la TV' });
+    if (!TV_ACTIONS.has(action) || (action === 'karaoke/play' && game.gameType !== 'karaoke') || (action.startsWith('hitster/') && !['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game.gameType))) return send(res, 403, { error: 'Aquesta acció no està permesa des de la TV' });
     const session = await getTvSession(req.headers['x-tv-session'], req.headers['x-tv-secret']);
     if (!session || session.gameId !== game.id) return send(res, 403, { error: 'La TV no està vinculada a aquesta partida' });
     tvOrganizer = { id: game.hostId, viaTv: true };

@@ -138,8 +138,9 @@ async function wizardView(existingId = '') {
   let catalog = null; let playlists = []; let playlistLoadError = ''; let starting = false; let creating = false;
   const gameDef = () => catalog?.games.find(item => item.id === wizard.gameType);
   const isDiscovery = () => gameDef()?.usesPlayers === false;
-  const isHitster = () => ['hitster-bso', 'hitster-music'].includes(wizard.gameType);
+  const isHitster = () => ['hitster-bso', 'hitster-music', 'hitster-custom'].includes(wizard.gameType);
   const isHitsterMusic = () => wizard.gameType === 'hitster-music';
+  const isHitsterCustom = () => wizard.gameType === 'hitster-custom';
   showLoading('Preparant la partida...');
   try {
     if (existingId) {
@@ -159,7 +160,7 @@ async function wizardView(existingId = '') {
   const songLimits = () => gameDefinition()?.playlistLimits || null;
   let playlistsFor = null;
   const ensurePlaylists = async () => {
-    if (isHitster()) return;
+    if (isHitster() && !isHitsterCustom()) return;
     if (playlistsFor === wizard.gameType) return;
     showLoading('Carregant les playlists...');
     try { playlistLoadError = ''; playlists = await api(`/api/spotify/playlists?gameType=${encodeURIComponent(wizard.gameType)}&limits=off`); } catch (error) { playlists = []; playlistLoadError = error.message; } finally { hideLoading(); }
@@ -225,7 +226,7 @@ async function wizardView(existingId = '') {
   };
 
   const renderStep2 = () => {
-    if (isHitster()) {
+    if (isHitster() && !isHitsterCustom()) {
       if (isHitsterMusic()) {
         frame('Nova partida', `<section class="panel wizard-panel"><div class="eyebrow">Pas 2</div><h2>Quin bloc musical?</h2><p class="form-hint" id="hitster-catalog-note">Comprovant els blocs actius...</p><div class="setup-playlist-list" id="hitster-blocks"></div><p class="form-hint wizard-error" id="wizard-status" role="alert"></p><div class="wizard-actions"><button class="button secondary" id="wizard-back" type="button">Enrere</button><button class="button primary" id="wizard-create" type="button" disabled>Crea la sala</button></div></section>`);
         document.querySelector('#wizard-back').addEventListener('click', () => { wizard.step = 1; renderStep1(); });
@@ -254,7 +255,8 @@ async function wizardView(existingId = '') {
     const list = listHtml();
     if (wizard.playlist && playlistIssue(wizard.playlist)) wizard.playlist = null;
     if (wizard.playlistDisplayFor !== wizard.gameType) { wizard.playlistDisplayFor = wizard.gameType; wizard.playlistDisplay = { show: false, onlyDiscovered: false, ...(catalog.games.find(item => item.id === wizard.gameType)?.playlistDisplay || {}) }; }
-    frame('Nova partida', `<section class="panel wizard-panel"><div class="eyebrow">Pas 2</div><h2>Quina música sona?</h2><div class="playlist-tools"><input type="search" id="playlist-search" placeholder="Cerca una playlist..." value="${esc(wizard.search)}" autocomplete="off" />${range ? `<label class="wizard-check playlist-filter"><input type="checkbox" id="playlist-filter" ${wizard.filterLimits ? 'checked' : ''} /><span>Filtre ${range.min}–${range.max}</span></label>` : ''}</div><p class="form-hint" id="playlist-range">${esc(notice() + sampleNote())}</p><div class="setup-playlist-list" id="setup-playlists">${list}</div>${`<h2 class="wizard-subtitle">Mostrar la playlist</h2><div class="wizard-fields wizard-fields-single"><label class="wizard-check"><input type="checkbox" id="pd-show" ${wizard.playlistDisplay.show ? 'checked' : ''} /><span>Mostrar playlist</span></label><label class="wizard-check"><input type="checkbox" id="pd-only" ${wizard.playlistDisplay.onlyDiscovered ? 'checked' : ''} ${wizard.playlistDisplay.show ? '' : 'disabled'} /><span>Mostrar només cançons ja descobertes</span></label><small class="wizard-hint">${isDiscovery() ? 'Si es mostra, la pantalla de TV té un QR amb la llista de cançons.' : 'Si es mostra, els jugadors poden veure la llista de cançons des del cartró amb un botó a dalt a la dreta.'}</small></div>`}<p class="form-hint wizard-error" id="wizard-status" role="alert"></p><div class="wizard-actions"><button class="button secondary" id="wizard-back" type="button">Enrere</button><button class="button primary" id="wizard-create" type="button" ${wizard.playlist ? '' : 'disabled'}>${isDiscovery() ? 'Crea la partida' : 'Crea la sala'}</button></div></section>`);
+    const customNotice = isHitsterCustom() ? '<p class="wizard-hint">MusicBrainz és un servei gratuït. Verificarem cada cançó abans de reproduir-la amb el correu de l’administrador; les cançons dubtoses s’ometran automàticament.</p>' : '';
+    frame('Nova partida', `<section class="panel wizard-panel"><div class="eyebrow">Pas 2</div><h2>Quina música sona?</h2><div class="playlist-tools"><input type="search" id="playlist-search" placeholder="Cerca una playlist..." value="${esc(wizard.search)}" autocomplete="off" />${range ? `<label class="wizard-check playlist-filter"><input type="checkbox" id="playlist-filter" ${wizard.filterLimits ? 'checked' : ''} /><span>Filtre ${range.min}–${range.max}</span></label>` : ''}</div><p class="form-hint" id="playlist-range">${esc(notice() + sampleNote())}</p>${customNotice}<div class="setup-playlist-list" id="setup-playlists">${list}</div>${`<h2 class="wizard-subtitle">Mostrar la playlist</h2><div class="wizard-fields wizard-fields-single"><label class="wizard-check"><input type="checkbox" id="pd-show" ${wizard.playlistDisplay.show ? 'checked' : ''} /><span>Mostrar playlist</span></label><label class="wizard-check"><input type="checkbox" id="pd-only" ${wizard.playlistDisplay.onlyDiscovered ? 'checked' : ''} ${wizard.playlistDisplay.show ? '' : 'disabled'} /><span>Mostrar només cançons ja descobertes</span></label><small class="wizard-hint">${isDiscovery() ? 'Si es mostra, la pantalla de TV té un QR amb la llista de cançons.' : 'Si es mostra, els jugadors poden veure la llista de cançons des del cartró amb un botó a dalt a la dreta.'}</small></div>`}<p class="form-hint wizard-error" id="wizard-status" role="alert"></p><div class="wizard-actions"><button class="button secondary" id="wizard-back" type="button">Enrere</button><button class="button primary" id="wizard-create" type="button" ${wizard.playlist ? '' : 'disabled'}>${isDiscovery() ? 'Crea la partida' : 'Crea la sala'}</button></div></section>`);
     document.querySelector('#wizard-back').addEventListener('click', () => { wizard.step = 1; renderStep1(); });
     const pdShow = document.querySelector('#pd-show'); const pdOnly = document.querySelector('#pd-only');
     pdShow?.addEventListener('change', () => { wizard.playlistDisplay.show = pdShow.checked; if (!pdShow.checked) { wizard.playlistDisplay.onlyDiscovered = false; pdOnly.checked = false; } pdOnly.disabled = !pdShow.checked; });
@@ -323,7 +325,7 @@ async function wizardView(existingId = '') {
     const render = data => {
       wizard.game = data;
       const recap = document.querySelector('#wizard-recap'); const config = data.config || {};
-      if (recap) recap.textContent = data.gameType === 'hitster-bso' ? `Hitster BSO · ${config.difficulty === 'expert' ? 'Expert' : 'Basic'} · ${config.songSeconds} segons · Catàleg Hitster` : data.gameType === 'hitster-music' ? `Hitster musical · ${config.difficulty === 'expert' ? 'Expert' : 'Basic'} · ${config.songSeconds} segons · ${data.playlist?.name || 'Bloc musical'}` : `Bingo · ${config.rows}×${config.columns} · ${config.numbersPerRow} cançons per fila · ${data.playlist?.name || 'Playlist de Spotify'} · lletra: ${(lyricsModes.find(([value]) => value === config.lyrics) || lyricsModes[0])[1].toLowerCase()}`;
+      if (recap) recap.textContent = data.gameType === 'hitster-bso' ? `Hitster BSO · ${config.difficulty === 'expert' ? 'Expert' : 'Basic'} · ${config.songSeconds} segons · Catàleg Hitster` : data.gameType === 'hitster-music' ? `Hitster musical · ${config.difficulty === 'expert' ? 'Expert' : 'Basic'} · ${config.songSeconds} segons · ${data.playlist?.name || 'Bloc musical'}` : data.gameType === 'hitster-custom' ? `Hitster Custom · ${config.difficulty === 'expert' ? 'Expert' : 'Basic'} · ${config.songSeconds} segons · ${data.playlist?.name || 'Playlist de Spotify'}` : `Bingo · ${config.rows}×${config.columns} · ${config.numbersPerRow} cançons per fila · ${data.playlist?.name || 'Playlist de Spotify'} · lletra: ${(lyricsModes.find(([value]) => value === config.lyrics) || lyricsModes[0])[1].toLowerCase()}`;
       const players = document.querySelector('#setup-players');
       if (players) players.innerHTML = data.players.length ? data.players.map(player => `<div class="setup-player"><i></i><span>${esc(player.name)}</span></div>`).join('') : '<span class="empty">Encara no s’ha connectat ningú.</span>';
       const startButton = document.querySelector('#start-game'); const connected = data.players.filter(player => player.connected).length;
@@ -332,7 +334,7 @@ async function wizardView(existingId = '') {
       if (hint && !starting) { if (connected === 0) hint.textContent = 'Cal almenys un jugador connectat per començar.'; else if (hint.textContent === 'Cal almenys un jugador connectat per començar.') hint.textContent = ''; }
     };
     render(wizard.game);
-    prefetchLyrics(id, wizard.game?.config?.lyrics);
+    if (!['hitster-bso', 'hitster-music', 'hitster-custom'].includes(wizard.game?.gameType)) prefetchLyrics(id, wizard.game?.config?.lyrics);
     document.querySelector('#open-screen')?.addEventListener('click', () => openTvScreen(id));
     document.querySelector('#pair-tv')?.addEventListener('click', () => pairTvDialog(id));
     document.querySelector('#start-game').addEventListener('click', async () => {
@@ -367,7 +369,8 @@ async function legacyHostView(id) {
 
 async function hitsterAdminView(id, first) {
   const music = first.gameType === 'hitster-music';
-  document.title = `${music ? 'Hitster musical' : 'Hitster BSO'} · Administració`;
+  const custom = first.gameType === 'hitster-custom';
+  document.title = `${custom ? 'Hitster Custom' : music ? 'Hitster musical' : 'Hitster BSO'} · Administració`;
   state.game = first;
   app.innerHTML = `<main class="admin-page hitster-admin"><div class="game-head admin-head"><div><div class="eyebrow">Hitster BSO · Sala <span class="room-code">${esc(id)}</span></div><h1>La partida està en joc.</h1><p class="game-playlist">Catàleg Hitster · Basic · ${esc(first.config?.songSeconds || 25)} segons</p></div><div class="host-actions">${isAdminPc ? '<button class="button secondary" id="open-screen" type="button">Obrir pantalla</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button><button class="button danger" id="finish-game" type="button">Finalitzar partida</button></div></div><div class="admin-dashboard"><section class="panel admin-main"><div class="current-song"><div class="label">Pregunta actual</div><div id="hitster-color" class="hitster-color-badge">Preparats?</div><h2 id="hitster-question">Prem «Nova pregunta» per començar.</h2><p id="hitster-solution" class="current-song-meta"></p><div id="hitster-countdown" class="hitster-countdown"></div></div><div class="admin-controls"><button class="button primary" id="hitster-round" type="button">Nova pregunta</button></div><div id="hitster-answers" class="hitster-answers"><span class="empty">Encara no hi ha cap ronda.</span></div></section><aside class="panel admin-participants"><div class="eyebrow">Sala en directe</div><h2>Participants</h2><div id="admin-players" class="participant-list"></div></aside></div></main>`;
   const render = data => {
@@ -375,11 +378,11 @@ async function hitsterAdminView(id, first) {
     const round = data.hitster?.round;
     const color = document.querySelector('#hitster-color'); const question = document.querySelector('#hitster-question'); const solution = document.querySelector('#hitster-solution'); const answers = document.querySelector('#hitster-answers'); const button = document.querySelector('#hitster-round');
     color.textContent = round ? ({ green: 'Verd', pink: 'Rosa', purple: 'Morat', yellow: 'Groc', blue: 'Blau' }[round.color] || round.color) : 'Preparats?'; color.className = `hitster-color-badge ${round?.color || ''}`;
-    question.textContent = round?.question?.text || 'Prem «Nova pregunta» per començar.';
+    question.textContent = round?.question?.text || (data.hitster?.prepare?.status === 'preparing' ? 'Preparant una cançó...' : data.hitster?.prepare?.status === 'failed' ? (data.hitster.prepare.message || 'No hi ha cap cançó vàlida.') : 'Prem «Nova pregunta» per començar.');
     const remaining = round ? Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000)) : 0; document.querySelector('#hitster-countdown').textContent = round?.status === 'answering' ? `${remaining} s` : round ? 'Temps acabat' : '';
     solution.innerHTML = round?.solution ? hitsterSolutionHtml(round.solution) : round?.soundtrack ? `BSO: ${esc(round.soundtrack.trackTitle)}` : '';
     const pending = (round?.answers || []).some(answer => (answer.validationStatus || answer.status) === 'pending');
-    button.disabled = Boolean(round?.status === 'answering') || data.status === 'finished'; button.textContent = data.status === 'finished' ? 'Partida finalitzada' : round && round.status !== 'answering' ? 'Continua' : 'Nova pregunta';
+    button.disabled = Boolean(round?.status === 'answering') || data.status === 'finished' || data.hitster?.prepare?.status === 'preparing'; button.textContent = data.status === 'finished' ? 'Partida finalitzada' : data.hitster?.prepare?.status === 'preparing' ? 'Preparant...' : round && round.status !== 'answering' ? 'Continua' : 'Nova pregunta';
     answers.innerHTML = round ? ((round.answers || []).length ? round.answers.map(answer => { const status = answer.validationStatus || answer.status; const pending = status === 'pending'; const ok = (answer.validatedCorrect ?? answer.correct) === true; const ledger = data.hitster?.correctColors?.[answer.playerId] || []; const ledgerHasColor = ledger.includes(round.color); const validationControls = round.status !== 'answering' && pending ? `<span class="hitster-validation-controls"><button class="button secondary small-button" data-validate-player="${esc(answer.playerId)}" data-validate-correct="true">Correcta</button><button class="button danger small-button" data-validate-player="${esc(answer.playerId)}" data-validate-correct="false">Incorrecta</button></span>` : ''; return `<div class="hitster-answer-row ${ok ? 'is-valid' : ''} ${pending ? 'is-pending' : ''}"><strong>${esc(answer.playerName)}</strong><span>${esc(String(answer.value))}</span><small>Auto: ${answer.automaticCorrect === null ? 'manual' : answer.automaticCorrect ? 'OK' : 'KO'}</small><b class="answer-${esc(status)}">${esc(status)}</b>${validationControls}<button class="button secondary small-button ${ledgerHasColor ? 'feedback-success' : ''}" data-ledger-player="${esc(answer.playerId)}" data-ledger-color="${esc(round.color)}">${ledgerHasColor ? 'Color encertat ✓' : 'Apuntar color encertat'}</button></div>`; }).join('') : '<span class="empty">Encara no ha contestat ningú.</span>') : '<span class="empty">Encara no hi ha cap ronda.</span>';
     document.querySelector('#admin-players').innerHTML = data.players.map(player => { const answered = Boolean(round?.answeredPlayerIds?.includes(player.id)); return `<div class="admin-player ${player.connected ? 'is-connected' : ''}"><span class="player-dot ${player.connected ? 'connected' : ''}"></span><strong>${esc(player.name)}</strong><small>${answered ? 'Ha contestat' : 'Pendent'}</small></div>`; }).join('');
   };
@@ -424,7 +427,7 @@ async function hitsterAdminView(id, first) {
   });
   document.querySelector('#open-screen')?.addEventListener('click', () => openTvScreen(id));
   document.querySelector('#pair-tv')?.addEventListener('click', () => pairTvDialog(id));
-  document.querySelector('#hitster-round').addEventListener('click', async () => { const button = document.querySelector('#hitster-round'); button.disabled = true; try { await runAdminMutation(() => api(`/api/games/${id}/hitster/round`, { method: 'POST' })); } catch (error) { button.disabled = false; alert(error.message); } });
+  document.querySelector('#hitster-round').addEventListener('click', async () => { const button = document.querySelector('#hitster-round'); button.disabled = true; button.textContent = custom ? 'Preparant cançó...' : 'Preparant...'; try { await runAdminMutation(() => api(`/api/games/${id}/hitster/round`, { method: 'POST' })); } catch (error) { button.disabled = false; button.textContent = 'Nova pregunta'; alert(error.message); } });
   document.querySelector('#finish-game').addEventListener('click', async () => { try { await api(`/api/games/${id}/close`, { method: 'POST' }); location.href = adminUrl(); } catch (error) { alert(error.message); } });
   pollTimer = setInterval(refreshAdmin, 1000);
 }
@@ -433,7 +436,7 @@ async function hostView(id) {
   document.title = 'Control · Bingo Musical';
   let game = await api(`/api/games/${id}`); state.game = game;
   if (game.gameType === 'karaoke') return karaokeAdminView(id, game);
-  if (['hitster-bso', 'hitster-music'].includes(game.gameType)) return hitsterAdminView(id, game);
+  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game.gameType)) return hitsterAdminView(id, game);
   const spotify = await api('/api/spotify/status');
   const noPlayers = game.gameType === 'discovery';
   app.innerHTML = `<main class="admin-page"><div class="game-head admin-head"><div><div class="eyebrow">Control de la partida${noPlayers ? ' · Descobriment' : ` · <span class="room-code">${esc(id)}</span>`}</div><h1>La partida està en joc.</h1><p class="game-playlist">Playlist: <strong>${esc(game.playlist.name)}</strong> · ${game.playlist.songCount} cançons</p></div><div class="host-actions">${isAdminPc ? '<button class="button secondary" id="open-screen" type="button">Obrir pantalla</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button><button class="button secondary" id="new-room">Nova partida</button><button class="button danger" id="finish-game" type="button">Finalitzar partida</button></div></div>${deviceSelectorHtml()}<div class="admin-dashboard ${noPlayers ? 'is-solo' : ''}"><section class="panel admin-main"><div class="current-song"><div class="label">Cançó que està sonant</div><div class="current-number" id="current-number"></div><h2 id="current-title">Preparats?</h2><p class="current-song-meta"><span id="current-year"></span><span id="current-artist">Esperant la primera cançó.</span></p><div class="song-owners" ${noPlayers ? 'hidden' : ''}><strong>La tenen al cartró:</strong><span id="current-owners">—</span></div><button class="button primary reveal-admin" id="reveal-song" type="button">Revela</button></div><div class="admin-controls radio-controls"><button class="button secondary" id="pause-song" type="button">⏸ Pausa</button><button class="button secondary" id="resume-song" type="button">▶ Play</button><button class="button primary draw-button" id="draw-song" type="button">⏭ Next</button></div>${game.config?.lyrics && game.config.lyrics !== 'off' ? `<div class="lyrics-sync"><span>Sincronització de la lletra</span><button class="button secondary" id="lyrics-earlier" type="button">− 0,5 s</button><b id="lyrics-offset">${((game.playback?.offsetMs || 0) / 1000).toFixed(1).replace('.', ',')} s</b><button class="button secondary" id="lyrics-later" type="button">+ 0,5 s</button></div>` : ''}<div class="history"><div class="history-heading"><h3>Cançons que han sonat</h3><span id="draw-count">0</span></div><div class="history-list" id="history-list"><span class="empty">Encara no hi ha cançons.</span></div></div></section><aside class="panel admin-participants" ${noPlayers ? 'hidden' : ''}><div class="eyebrow">Sala en directe</div><h2>Participants</h2><div class="participant-list" id="admin-players"></div></aside></div></main>`;
@@ -472,7 +475,7 @@ async function hitsterScreenView(id, tv = null) {
 async function screenView(id, tv = null) {
   document.title = 'Screen · Bingo Musical';
   const initial = await api(`/api/games/${id}?view=screen`);
-  if (['hitster-bso', 'hitster-music'].includes(initial.gameType)) return hitsterScreenView(id, tv);
+  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(initial.gameType)) return hitsterScreenView(id, tv);
   const discovery = initial.gameType === 'discovery';
   const karaoke = initial.gameType === 'karaoke';
   const showList = discovery && initial.playlistDisplay?.show;
@@ -898,7 +901,7 @@ function renderHitsterPlayer(id) {
 }
 
 function renderCard(id) {
-  if (['hitster-bso', 'hitster-music'].includes(state.game.gameType)) return renderHitsterPlayer(id);
+  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(state.game.gameType)) return renderHitsterPlayer(id);
   const cardFields = state.game.cardFields || ['number', 'title', 'artist'];
   const renderCell = c => {
     if (c.empty) return '<div class="cell empty" aria-label="Casella comodí" role="img"></div>';

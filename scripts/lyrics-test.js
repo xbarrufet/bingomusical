@@ -75,6 +75,7 @@ async function unit() {
   assert.deepStrictEqual(bingo.validate(bingo.normalizeConfig({ lyrics: 'xxx' })).map(error => error.field), ['lyrics']);
   assert.deepStrictEqual(bingo.validate(bingo.normalizeConfig({ lyrics: 'off' })), []);
   assert.strictEqual(lyrics.lyricsMode({ gameType: 'bingo', config: { rows: 3 } }), 'after-reveal', 'partida antiga sense el camp');
+  assert.strictEqual(lyrics.lyricsMode({ gameType: 'hitster-custom', config: { lyrics: 'always' } }), 'off', 'Hitster no descarrega lletres');
 
   // Visibilitat segons el mode
   const drawn = revealed => [{ number: 1, title: 'Cançó A', artist: 'Artista', durationMs: 200000, revealed }];

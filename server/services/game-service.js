@@ -16,10 +16,12 @@ const { getGame, usesPlayers, normalizePlaylistDisplay, isKaraoke, playlistLimit
 const { HITSTER_COLORS } = require('../games-catalog');
 const hitsterCatalog = require('../db/hitster-soundtracks');
 const hitsterMusicCatalog = require('../db/hitster-music');
+const musicbrainz = require('./musicbrainz-service');
 
 const PLAYBACK_SYNC_INTERVAL_MS = 12000;
 const LYRICS_DRAW_WAIT_MS = 2500;
 const lastPlaybackSync = new Map();
+const hitsterPrepareLocks = new Set();
 
 class GameError extends Error {
   constructor(status, message, extra = {}) { super(message); this.status = status; this.extra = extra; }
@@ -71,8 +73,9 @@ function assertPlaylistSize(count, limits) {
 const assertNotKaraoke = game => { if (isKaraoke(game)) fail(400, 'Aquesta acció no està disponible en una sessió de Karaoke', { code: 'karaoke_not_supported' }); };
 const assertAcceptsPlayers = game => { if (!usesPlayers(game)) fail(400, 'Aquesta partida no admet jugadors'); };
 const hasStarted = game => game.drawn.length || game.players.some(player => player.card);
-const isHitster = game => ['hitster-bso', 'hitster-music'].includes(game?.gameType);
+const isHitster = game => ['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game?.gameType);
 const isHitsterMusic = game => game?.gameType === 'hitster-music';
+const isHitsterCustom = game => game?.gameType === 'hitster-custom';
 
 function hitsterQuestion(color, entry) {
   if (entry && entry.difficulty === 'expert') return hitsterExpertQuestion(color);
@@ -166,17 +169,13 @@ function hitsterRoundSolution(round) {
 const hitsterWait = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function loadHitsterTrackMetadata(spotifyId, organizerId) {
   for (let attempt = 1; attempt <= 2; attempt++) {
-    console.info('[hitster-spotify] metadata request', { spotifyId, attempt });
     try {
       const metadata = await getSpotifyTrack(spotifyId, organizerId);
-      console.info('[hitster-spotify] metadata response', { spotifyId, attempt, found: Boolean(metadata), uri: metadata?.uri || null, durationMs: metadata?.durationMs || null, title: metadata?.title || null });
       if (metadata?.durationMs) return metadata;
     } catch (error) {
-      console.warn('[hitster-spotify] metadata error', { spotifyId, attempt, status: error.status || null, message: error.message });
     }
     if (attempt < 2) await hitsterWait(250);
   }
-  console.warn('[hitster-spotify] duration unavailable; starting at 0ms', { spotifyId });
   return null;
 }
 function hitsterStartOffset(durationMs, songSeconds, random = Math.random) {
@@ -213,6 +212,7 @@ async function createGame(data, organizer) {
   if (!definition.available) fail(400, `El joc ${definition.name} encara no està disponible`, { field: 'gameType' });
   const config = definition.normalizeConfig(data.config);
   if (gameType === 'hitster-bso' || gameType === 'hitster-music') return createHitsterGame({ data, config, gameType }, organizer);
+  if (gameType === 'hitster-custom') return createHitsterCustomGame({ data, config }, organizer);
   let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
   if (!playlist && isSpotifyId(data)) playlist = spotifyPlaylistStub(data);
   if (!playlist) fail(400, 'Selecciona una playlist vàlida');
@@ -253,6 +253,20 @@ async function createHitsterGame({ data, config, gameType = 'hitster-bso' }, org
   const players = (Array.isArray(data.players) ? data.players : []).map(name => String(name).trim()).filter(Boolean).slice(0, 40);
   const id = core.newGameId();
   const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, gameType, config, playlist: source, cardFields: [], maxSongs: entries.length, playlistDisplay: { show: false, onlyDiscovered: false }, status: 'lobby', drawn: [], paused: false, revealed: false, createdAt: Date.now(), players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })), hitster: { usedSoundtrackIds: [], currentRound: null, winners: [] } };
+  await saveGame(game);
+  return publicGame(game);
+}
+
+async function createHitsterCustomGame({ data, config }, organizer) {
+  let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
+  if (!playlist && isSpotifyId(data)) playlist = spotifyPlaylistStub(data);
+  if (!playlist) fail(400, 'Selecciona una playlist vàlida');
+  if (!playlist.songs?.length) playlist = await loadSpotifyPlaylist(playlist.spotifyUrl || playlist.id, organizer.id, null);
+  playlist = normalizePlaylistNumbers(playlist);
+  assertPlaylistSize(playlist.songs.length, null);
+  const players = (Array.isArray(data.players) ? data.players : []).map(name => String(name).trim()).filter(Boolean).slice(0, 40);
+  const id = core.newGameId();
+  const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, gameType: 'hitster-custom', config, playlist, cardFields: [], maxSongs: playlist.songs.length, playlistDisplay: { show: false, onlyDiscovered: false }, status: 'lobby', drawn: [], paused: false, revealed: false, createdAt: Date.now(), musicbrainzContact: organizer.email || (organizer.testBypass ? 'test@example.com' : null), players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })), hitster: { usedSoundtrackIds: [], skippedTrackIds: [], currentRound: null, winners: [] } };
   await saveGame(game);
   return publicGame(game);
 }
@@ -398,29 +412,44 @@ async function markCell(game, data) {
   return { ok: true, cell: { id: cell.id, marked: cell.marked } };
 }
 
-async function startHitsterRound(game, organizer) {
+async function prepareHitsterRound(game, organizer) {
   if (!isHitster(game)) fail(400, 'Aquesta acció només està disponible a Hitster BSO');
   if (game.status !== 'playing') fail(409, 'La partida encara no està iniciada');
   const previous = game.hitster?.currentRound;
   if (previous?.status === 'answering') fail(409, 'Ja hi ha una pregunta activa');
-  const entries = isHitsterMusic(game) ? await hitsterMusicCatalog.activeTracks(game.config.blockId) : await hitsterCatalog.list({ active: true });
+  const entries = isHitsterMusic(game) ? await hitsterMusicCatalog.activeTracks(game.config.blockId) : isHitsterCustom(game) ? (game.playlist.songs || []).map(song => ({ id: song.spotifyId || song.uri || song.number, spotifyId: song.spotifyId, trackTitle: song.title, artistName: song.artist, artistType: null, releaseYear: song.year || null, isrc: song.isrc || null, sourceSong: song })) : await hitsterCatalog.list({ active: true });
   const used = new Set(game.hitster?.usedSoundtrackIds || []);
-  const remaining = entries.filter(entry => !used.has(entry.id));
+  const skipped = new Set(game.hitster?.skippedTrackIds || []);
+  const remaining = entries.filter(entry => !used.has(entry.id) && !skipped.has(entry.id));
   if (!remaining.length) fail(400, 'No queden entrades Hitster disponibles');
-  const entry = remaining[Math.floor(Math.random() * remaining.length)];
-  const color = HITSTER_COLORS[Math.floor(Math.random() * HITSTER_COLORS.length)];
+  const shuffled = remaining.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(10, remaining.length));
+  const prepareRoundId = crypto.randomUUID();
+  let entry; let song; let color;
+  for (const candidate of shuffled) {
+    color = HITSTER_COLORS[Math.floor(Math.random() * HITSTER_COLORS.length)];
+    song = isHitsterMusic(game) ? { title: candidate.trackTitle, artist: candidate.artistName, year: candidate.releaseYear, spotifyId: candidate.spotifyId, uri: `spotify:track:${candidate.spotifyId}` } : isHitsterCustom(game) ? { ...(candidate.sourceSong || {}), title: candidate.trackTitle, artist: candidate.artistName, year: candidate.releaseYear, spotifyId: candidate.spotifyId, uri: candidate.sourceSong?.uri || `spotify:track:${candidate.spotifyId}` } : hitsterSong(candidate);
+    if (isHitsterCustom(game)) {
+      const resolved = await musicbrainz.resolve(song, { contact: organizer.email || game.musicbrainzContact, gameId: game.id, roundId: prepareRoundId });
+      if (resolved.status !== 'matched') { game.hitster.skippedTrackIds ||= []; game.hitster.skippedTrackIds.push(candidate.id); continue; }
+      if (color === 'green' && game.config.difficulty !== 'expert' && !['artista', 'grupo'].includes(resolved.artistType)) { game.hitster.skippedTrackIds ||= []; game.hitster.skippedTrackIds.push(candidate.id); continue; }
+      entry = { id: candidate.id, spotifyId: candidate.spotifyId, trackTitle: resolved.trackTitle, artistName: resolved.artistName, artistType: resolved.artistType, releaseYear: resolved.releaseYear, musicbrainzId: resolved.musicbrainzId, confidence: resolved.confidence };
+      song = { ...song, title: entry.trackTitle, artist: entry.artistName, year: entry.releaseYear };
+      break;
+    }
+    entry = candidate;
+    break;
+  }
+  if (!entry) fail(503, 'No s’ha trobat cap cançó prou fiable per preparar la ronda', { code: 'hitster_custom_prepare_failed' });
   const startedAt = Date.now();
-  const song = isHitsterMusic(game) ? { title: entry.trackTitle, artist: entry.artistName, year: entry.releaseYear, spotifyId: entry.spotifyId, uri: `spotify:track:${entry.spotifyId}` } : hitsterSong(entry);
   let playableSong = song;
   if (song.spotifyId) {
     const metadata = await loadHitsterTrackMetadata(song.spotifyId, organizer.id);
     if (metadata) playableSong = { ...song, uri: metadata.uri || song.uri, durationMs: metadata.durationMs, image: metadata.image || null };
   }
   const startOffsetMs = hitsterStartOffset(playableSong.durationMs, game.config.songSeconds);
-  console.info('[hitster-spotify] selected start', { spotifyId: song.spotifyId || null, durationMs: playableSong.durationMs || null, songSeconds: game.config.songSeconds, startOffsetMs });
   game.hitster ||= { usedSoundtrackIds: [], currentRound: null, winners: [] };
   const difficulty = game.config.difficulty === 'expert' ? 'expert' : 'basic';
-  const round = { id: crypto.randomUUID(), kind: isHitsterMusic(game) ? 'music' : 'bso', soundtrack: entry, difficulty, color, question: isHitsterMusic(game) ? hitsterMusicQuestion(color, entry, difficulty) : hitsterQuestion(color, { ...entry, difficulty }), startedAt, deadlineAt: startedAt + game.config.songSeconds * 1000, status: 'answering', answers: [], startOffsetMs };
+  const round = { id: prepareRoundId, kind: (isHitsterMusic(game) || isHitsterCustom(game)) ? 'music' : 'bso', soundtrack: entry, difficulty, color, question: (isHitsterMusic(game) || isHitsterCustom(game)) ? hitsterMusicQuestion(color, entry, difficulty) : hitsterQuestion(color, { ...entry, difficulty }), startedAt, deadlineAt: startedAt + game.config.songSeconds * 1000, status: 'answering', answers: [], startOffsetMs };
   try {
     const playback = await playSpotifySong(game, playableSong, organizer.id, { positionMs: startOffsetMs });
     noteFallback(game, playback);
@@ -436,8 +465,26 @@ async function startHitsterRound(game, organizer) {
   return publicGame(game);
 }
 
+async function startHitsterRound(game, organizer) {
+  if (hitsterPrepareLocks.has(game.id)) fail(409, 'La cançó encara s’està preparant', { code: 'hitster_prepare_in_progress' });
+  hitsterPrepareLocks.add(game.id);
+  game.hitster ||= { usedSoundtrackIds: [], skippedTrackIds: [], currentRound: null, winners: [] };
+  game.hitster.prepare = { status: 'preparing', startedAt: Date.now() };
+  await saveGame(game);
+  try {
+    const result = await prepareHitsterRound(game, organizer);
+    game.hitster.prepare = { status: 'ready', completedAt: Date.now() };
+    await saveGame(game);
+    return result;
+  } catch (error) {
+    game.hitster.prepare = { status: 'failed', completedAt: Date.now(), message: error.message };
+    await saveGame(game);
+    throw error;
+  } finally { hitsterPrepareLocks.delete(game.id); }
+}
+
 async function answerHitster(game, data) {
-  if (!isHitster(game)) fail(400, 'Aquesta acció només està disponible a Hitster BSO');
+  if (!isHitster(game)) fail(400, 'Aquesta acció només està disponible a Hitster');
   const round = game.hitster?.currentRound;
   if (!round) fail(409, 'No hi ha cap pregunta activa');
   if (await hitsterTick(game)) await saveGame(game);

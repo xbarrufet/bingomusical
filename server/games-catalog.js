@@ -103,6 +103,12 @@ function hitsterMusicValidate(config) {
   if (!config.blockId.trim()) errors.push({ field: 'blockId', message: 'Selecciona un bloc musical' });
   return errors;
 }
+function hitsterCustomDefaults() { return { difficulty: 'basic', songSeconds: HITSTER_DEFAULT_SONG_SECONDS }; }
+function hitsterCustomNormalize(input) {
+  const source = input && typeof input === 'object' ? input : {};
+  return { difficulty: source.difficulty === undefined || source.difficulty === null || source.difficulty === '' ? 'basic' : String(source.difficulty), songSeconds: source.songSeconds === undefined || source.songSeconds === null || source.songSeconds === '' ? HITSTER_DEFAULT_SONG_SECONDS : toInteger(source.songSeconds) };
+}
+function hitsterCustomValidate(config) { return hitsterValidate(config); }
 
 const games = {
   bingo: { id: 'bingo', name: 'Bingo', playlistLimits: () => ({ min: minimumPlaylistSongs(), max: maximumPlaylistSongs() }), description: 'Cartrons amb cançons: marca les que van sonant.', available: true, defaults: bingoDefaults, normalizeConfig: bingoNormalize, validate: bingoValidate, validateSetup: bingoValidateSetup },
@@ -112,6 +118,7 @@ const games = {
   hitster: { id: 'hitster', name: 'Hitster', playlistLimits: () => null, description: 'Ordena les cançons per any de publicació.', available: false, hidden: true, defaults: () => ({}), normalizeConfig: () => ({}), validate: () => [{ field: 'gameType', message: 'El Hitster encara no està disponible' }] },
   'hitster-bso': { id: 'hitster-bso', name: 'Hitster BSO', playlistLimits: () => null, description: 'Endevina pel·lícules i sèries a partir de la seva banda sonora.', available: true, usesPlayers: true, defaults: hitsterDefaults, normalizeConfig: hitsterNormalize, validate: hitsterValidate }
   , 'hitster-music': { id: 'hitster-music', name: 'Hitster musical', playlistLimits: () => null, description: 'Endevina cançons, artistes i anys a partir de blocs musicals.', available: true, usesPlayers: true, defaults: hitsterMusicDefaults, normalizeConfig: hitsterMusicNormalize, validate: hitsterMusicValidate }
+  , 'hitster-custom': { id: 'hitster-custom', name: 'Hitster Custom', playlistLimits: () => null, description: 'Juga amb qualsevol playlist i verifica les cançons abans de reproduir-les.', available: true, usesPlayers: true, defaults: hitsterCustomDefaults, normalizeConfig: hitsterCustomNormalize, validate: hitsterCustomValidate }
 };
 
 function getGame(id) { return games[String(id || 'bingo')] || null; }

@@ -12,6 +12,7 @@ function cleanTitle(title) {
 function lyricsKey(song) { return `${normalizeText(song.artist)}|${normalizeText(cleanTitle(song.title))}`; }
 
 function lyricsMode(game) {
+  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game?.gameType)) return 'off';
   const mode = configForGame(game).lyrics;
   return ['off', 'after-reveal', 'always'].includes(mode) ? mode : 'after-reveal';
 }

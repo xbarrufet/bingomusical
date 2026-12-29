@@ -20,7 +20,7 @@ function publicGame(game, audience = 'admin', { playerId = null } = {}) {
   const drawn = audience === 'player' ? game.drawn.map(song => ({ playlistNumber: song.playlistNumber })) : audience === 'screen' ? game.drawn.map(song => song.revealed ? song : {}) : game.drawn;
   const players = game.players.map(({ joinTokenHash, connectedAt, lastSeenAt, ...player }) => player);
   const result = { id: game.id, gameType: game.gameType || 'bingo', config: configForGame(game), playlist: playlistSummary(game.playlist), cardFields: game.cardFields, maxSongs: game.maxSongs, players, drawn, paused: game.paused, revealed: game.revealed, status: game.status, playlistDisplay: game.playlistDisplay || { show: false, onlyDiscovered: false }, createdAt: game.createdAt, ...(game.gameType === 'karaoke' ? { karaoke: karaokeView(game, audience, playerId) } : {}), ...(audience === 'player' ? {} : { playback: publicPlayback(game) }), ...(audience === 'admin' ? { deviceId: game.deviceId || null, playbackWarning: game.playbackWarning || null } : {}) };
-  if (['hitster-bso', 'hitster-music'].includes(game.gameType)) result.hitster = hitsterView(game, audience, playerId);
+  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game.gameType)) result.hitster = hitsterView(game, audience, playerId);
   return result;
 }
 
@@ -30,6 +30,7 @@ function hitsterView(game, audience, playerId = null) {
   if (!round) return {
     colors: HITSTER_COLORS,
     round: null,
+    prepare: hitster.prepare || null,
     winners: hitster.winners || [],
     ...(audience !== 'player' ? { correctColors: hitster.correctColors || {} } : {})
   };
@@ -55,6 +56,7 @@ function hitsterView(game, audience, playerId = null) {
     myAnswer: answers.find(answer => answer.playerId === playerId) || null,
     answers
   };
+  base.prepare = hitster.prepare || null;
   if (audience !== 'player') base.question = round.question;
   else base.question = round.question;
   if (audience === 'admin') base.soundtrack = round.soundtrack;
@@ -131,7 +133,7 @@ function cardPattern(capacities, rowCount, numbersPerRow) {
 }
 
 function createCard(game, playerId) {
-  if (['hitster-bso', 'hitster-music'].includes(game.gameType)) return createHitsterCard(playerId);
+  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game.gameType)) return createHitsterCard(playerId);
   const { columns, rows: rowCount, numbersPerRow } = configForGame(game);
   const songs = (game.playlist.songs || []).map((song, index) => ({ ...song, number: index + 1 }));
   if (songs.length < columns) throw new Error(`La playlist necessita almenys ${columns} cançons per omplir les columnes`);

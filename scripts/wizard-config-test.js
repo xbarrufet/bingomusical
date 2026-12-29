@@ -24,7 +24,8 @@ function unit() {
   assert.strictEqual(getGame('xxx'), null);
   const catalog = publicCatalog();
   assert.strictEqual(catalog.games.find(game => game.id === 'bingo').available, true);
-  assert.strictEqual(catalog.games.find(game => game.id === 'hitster').available, false);
+  assert.strictEqual(catalog.games.some(game => game.id === 'hitster'), false);
+  assert.strictEqual(catalog.games.find(game => game.id === 'hitster-custom').available, true);
 
   const songs = Array.from({ length: 60 }, (_, index) => ({ title: `T${index}`, artist: 'A', number: index + 1 }));
   const build = config => createCard({ id: 'X', gameType: 'bingo', config, playlist: { songs }, drawn: [] }, 'p1');
@@ -62,7 +63,8 @@ async function integration() {
     await new Promise((resolve, reject) => { const timer = setTimeout(() => reject(new Error('El servidor no ha arrencat')), 8000); server.stdout.on('data', chunk => { if (chunk.toString().includes('Bingo Musical disponible')) { clearTimeout(timer); resolve(); } }); server.on('error', reject); });
     const catalog = await call('/api/games/catalog');
     assert.strictEqual(catalog.status, 200);
-    assert.strictEqual(catalog.data.games.find(game => game.id === 'hitster').available, false);
+    assert.strictEqual(catalog.data.games.some(game => game.id === 'hitster'), false);
+    assert.strictEqual(catalog.data.games.find(game => game.id === 'hitster-custom').available, true);
     const playlist = (await call('/api/playlists')).data.find(item => item.songCount >= 30);
     assert.ok(playlist, 'cal una playlist local amb 30 cançons');
     const create = body => call('/api/games', { method: 'POST', body: { playlistId: playlist.id, players: ['Prova'], ...body } });

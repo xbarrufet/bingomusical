@@ -3,8 +3,8 @@ process.env.NODE_ENV = 'test';
 
 const assert = require('assert');
 const http = require('http');
-const movie = require('../public/playlists/game_movies.json').tracks[0];
-const series = require('../public/playlists/game_series.json').tracks[0];
+const movie = require('../public/playlists/game_movies.json')[0];
+const series = require('../public/playlists/game_series.json')[0];
 const { normalizeInput } = require('../server/services/hitster-soundtrack-service');
 const { handleHttpRequest } = require('../server/http');
 
