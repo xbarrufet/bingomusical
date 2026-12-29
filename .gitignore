@@ -1,5 +1,8 @@
 .env
 config.env
+.tmdb_cache.json
+exploratory/.tmdb_cache.json
+exploratory/hister/.musicbrainz_cache.json
 node_modules/
 .DS_Store
 data/

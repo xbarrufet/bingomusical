@@ -1,0 +1,4536 @@
+[
+  {
+    "spotify_id": "4eHbdreAnSOrDDsFfc4Fpm",
+    "pista": "I Will Always Love You",
+    "album": "The Bodyguard - Original Soundtrack Album",
+    "popularidad": 77,
+    "titulo": "The Bodyguard",
+    "anio": 1992,
+    "director": [
+      "Mick Jackson"
+    ],
+    "reparto": [
+      {
+        "actor": "Kevin Costner",
+        "personaje": "Frank Farmer"
+      },
+      {
+        "actor": "Whitney Houston",
+        "personaje": "Rachel Marron"
+      },
+      {
+        "actor": "Gary Kemp",
+        "personaje": "Sy Spector"
+      },
+      {
+        "actor": "Bill Cobbs",
+        "personaje": "Bill Devaney"
+      },
+      {
+        "actor": "Ralph Waite",
+        "personaje": "Herb Farmer"
+      }
+    ],
+    "tmdb_id": 619,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Bodyguard",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6XJGpirOP4Bgurcvkdanxb",
+    "pista": "American Beauty",
+    "album": "American Beauty (Original Motion Picture Score)",
+    "popularidad": 57,
+    "titulo": "American Beauty",
+    "anio": 1999,
+    "director": [
+      "Sam Mendes"
+    ],
+    "reparto": [
+      {
+        "actor": "Kevin Spacey",
+        "personaje": "Lester Burnham"
+      },
+      {
+        "actor": "Annette Bening",
+        "personaje": "Carolyn Burnham"
+      },
+      {
+        "actor": "Thora Birch",
+        "personaje": "Jane Burnham"
+      },
+      {
+        "actor": "Wes Bentley",
+        "personaje": "Ricky Fitts"
+      },
+      {
+        "actor": "Mena Suvari",
+        "personaje": "Angela Hayes"
+      }
+    ],
+    "tmdb_id": 14,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "American Beauty",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "568SEFtDjKr7N2PytpA6D5",
+    "pista": "Over The Rainbow",
+    "album": "The Wizard of Oz (Original Motion Picture Soundtrack) [Deluxe Edition]",
+    "popularidad": 54,
+    "titulo": "The Wizard of Oz",
+    "anio": 1939,
+    "director": [
+      "Victor Fleming"
+    ],
+    "reparto": [
+      {
+        "actor": "Judy Garland",
+        "personaje": "Dorothy"
+      },
+      {
+        "actor": "Frank Morgan",
+        "personaje": "Professor Marvel"
+      },
+      {
+        "actor": "Ray Bolger",
+        "personaje": "'Hunk'"
+      },
+      {
+        "actor": "Bert Lahr",
+        "personaje": "'Zeke'"
+      },
+      {
+        "actor": "Jack Haley",
+        "personaje": "'Hickory'"
+      }
+    ],
+    "tmdb_id": 630,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Wizard of Oz",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "0GJdlmUYa1oBqjcj93Z5GC",
+    "pista": "The Bridge On The River Kwai - The Colonel Bogey March",
+    "album": "Movie Memories- Music From the Greatest Films",
+    "popularidad": 39,
+    "titulo": "The Bridge on the River Kwai",
+    "anio": 1957,
+    "director": [
+      "David Lean"
+    ],
+    "reparto": [
+      {
+        "actor": "William Holden",
+        "personaje": "Cmdr. Shears"
+      },
+      {
+        "actor": "Alec Guinness",
+        "personaje": "Col. Nicholson"
+      },
+      {
+        "actor": "Jack Hawkins",
+        "personaje": "Maj. Warden"
+      },
+      {
+        "actor": "Sessue Hayakawa",
+        "personaje": "Col. Saito"
+      },
+      {
+        "actor": "James Donald",
+        "personaje": "Maj. Clipton"
+      }
+    ],
+    "tmdb_id": 826,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Bridge On The River Kwai",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "5SXsXjVJCWeJuf7FHvgBYR",
+    "pista": "The Avengers",
+    "album": "The Avengers (Original Motion Picture Soundtrack)",
+    "popularidad": 64,
+    "titulo": "The Avengers",
+    "anio": 2012,
+    "director": [
+      "Joss Whedon"
+    ],
+    "reparto": [
+      {
+        "actor": "Robert Downey Jr.",
+        "personaje": "Tony Stark / Iron Man"
+      },
+      {
+        "actor": "Chris Evans",
+        "personaje": "Steve Rogers / Captain America"
+      },
+      {
+        "actor": "Mark Ruffalo",
+        "personaje": "Bruce Banner / The Hulk"
+      },
+      {
+        "actor": "Chris Hemsworth",
+        "personaje": "Thor"
+      },
+      {
+        "actor": "Scarlett Johansson",
+        "personaje": "Natasha Romanoff / Black Widow"
+      }
+    ],
+    "tmdb_id": 24428,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Avengers",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "02TVrXmI9EBYpuSdmTr4gn",
+    "pista": "I See You (Theme from Avatar)",
+    "album": "AVATAR Music From The Motion Picture Music Composed and Conducted by James Horner",
+    "popularidad": 49,
+    "titulo": "Avatar",
+    "anio": 2009,
+    "director": [
+      "James Cameron"
+    ],
+    "reparto": [
+      {
+        "actor": "Sam Worthington",
+        "personaje": "Jake Sully"
+      },
+      {
+        "actor": "Zoe Saldaña",
+        "personaje": "Neytiri"
+      },
+      {
+        "actor": "Sigourney Weaver",
+        "personaje": "Dr. Grace Augustine"
+      },
+      {
+        "actor": "Stephen Lang",
+        "personaje": "Colonel Miles Quaritch"
+      },
+      {
+        "actor": "Michelle Rodriguez",
+        "personaje": "Trudy Chacon"
+      }
+    ],
+    "tmdb_id": 19995,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Avatar)",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "4O6ZaZrRCFfiZZKjnrXqlk",
+    "pista": "That Thing You Do!",
+    "album": "That Thing You Do! Original Motion Picture Soundtrack",
+    "popularidad": 52,
+    "titulo": "That Thing You Do!",
+    "anio": 1996,
+    "director": [
+      "Tom Hanks"
+    ],
+    "reparto": [
+      {
+        "actor": "Tom Hanks",
+        "personaje": "Mr. White"
+      },
+      {
+        "actor": "Tom Everett Scott",
+        "personaje": "Guy Patterson"
+      },
+      {
+        "actor": "Liv Tyler",
+        "personaje": "Faye Dolan"
+      },
+      {
+        "actor": "Johnathon Schaech",
+        "personaje": "Jimmy Mattingly"
+      },
+      {
+        "actor": "Steve Zahn",
+        "personaje": "Lenny Haise"
+      }
+    ],
+    "tmdb_id": 9591,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "That Thing You Do!",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "5w4DKOH3EsOPUuoHXieLtB",
+    "pista": "Axel F - From \"Beverly Hills Cop\" Soundtrack",
+    "album": "Beverly Hills Cop (Music From The Motion Picture Soundtrack)",
+    "popularidad": 46,
+    "titulo": "Beverly Hills Cop",
+    "anio": 1984,
+    "director": [
+      "Martin Brest"
+    ],
+    "reparto": [
+      {
+        "actor": "Eddie Murphy",
+        "personaje": "Axel Foley"
+      },
+      {
+        "actor": "Judge Reinhold",
+        "personaje": "Det. Billy Rosewood"
+      },
+      {
+        "actor": "John Ashton",
+        "personaje": "Sgt. Taggart"
+      },
+      {
+        "actor": "Lisa Eilbacher",
+        "personaje": "Jenny Summers"
+      },
+      {
+        "actor": "Ronny Cox",
+        "personaje": "Lt. Bogomil"
+      }
+    ],
+    "tmdb_id": 90,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Beverly Hills Cop",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "7ob7mrVX7FEQIT2gSClVtA",
+    "pista": "La vita è bella",
+    "album": "In quintetto",
+    "popularidad": 50,
+    "titulo": "La vita è bella",
+    "anio": 1943,
+    "director": [
+      "Carlo Ludovico Bragaglia"
+    ],
+    "reparto": [
+      {
+        "actor": "Alberto Rabagliati",
+        "personaje": "Conte Alberto Morandi"
+      },
+      {
+        "actor": "María Mercader",
+        "personaje": "Nadina"
+      },
+      {
+        "actor": "Anna Magnani",
+        "personaje": "Virginia"
+      },
+      {
+        "actor": "Carlo Campanini",
+        "personaje": "Leone"
+      },
+      {
+        "actor": "Gualtiero Tumiati",
+        "personaje": "Luca Lucedius"
+      }
+    ],
+    "tmdb_id": 377939,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "La vita è bella",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "74iZuPGwyL33VlTr6jTnab",
+    "pista": "Always Remember Us This Way",
+    "album": "A Star Is Born Soundtrack",
+    "popularidad": 65,
+    "titulo": "A Star Is Born",
+    "anio": 2018,
+    "director": [
+      "Bradley Cooper"
+    ],
+    "reparto": [
+      {
+        "actor": "Lady Gaga",
+        "personaje": "Ally Campana"
+      },
+      {
+        "actor": "Bradley Cooper",
+        "personaje": "Jackson Maine"
+      },
+      {
+        "actor": "Sam Elliott",
+        "personaje": "Bobby Maine"
+      },
+      {
+        "actor": "Andrew Dice Clay",
+        "personaje": "Lorenzo Campana"
+      },
+      {
+        "actor": "Rafi Gavron",
+        "personaje": "Rez Gavron"
+      }
+    ],
+    "tmdb_id": 332562,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "A Star Is Born",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6EIVLz5xM1xE29r0OmIkWt",
+    "pista": "Falling Slowly",
+    "album": "Once (Music From The Motion Picture)",
+    "popularidad": 59,
+    "titulo": "Once",
+    "anio": 2007,
+    "director": [
+      "John Carney"
+    ],
+    "reparto": [
+      {
+        "actor": "Glen Hansard",
+        "personaje": "Guy"
+      },
+      {
+        "actor": "Markéta Irglová",
+        "personaje": "Girl"
+      },
+      {
+        "actor": "Hugh Walsh",
+        "personaje": "Timmy Drummer"
+      },
+      {
+        "actor": "Gerard Hendrick",
+        "personaje": "Lead Guitarist"
+      },
+      {
+        "actor": "Alaistair Foley",
+        "personaje": "Bassist"
+      }
+    ],
+    "tmdb_id": 5723,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Once",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "0ZNYGrmcehorhh9JOeg5Iv",
+    "pista": "Stay Alive - From \"The Secret Life of Walter Mitty\" Soundtrack",
+    "album": "Stay Alive (From The Secret Life Of Walter Mitty)",
+    "popularidad": 68,
+    "titulo": "The Secret Life of Walter Mitty",
+    "anio": 2013,
+    "director": [
+      "Ben Stiller"
+    ],
+    "reparto": [
+      {
+        "actor": "Ben Stiller",
+        "personaje": "Walter Mitty"
+      },
+      {
+        "actor": "Kristen Wiig",
+        "personaje": "Cheryl Melhoff"
+      },
+      {
+        "actor": "Sean Penn",
+        "personaje": "Sean O'Connell"
+      },
+      {
+        "actor": "Shirley MacLaine",
+        "personaje": "Edna Mitty"
+      },
+      {
+        "actor": "Adam Scott",
+        "personaje": "Ted Hendricks"
+      }
+    ],
+    "tmdb_id": 116745,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Secret Life of Walter Mitty",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "2S1JhDcpEArlLTmNYhW4q5",
+    "pista": "Up Where We Belong - From \"An Officer And A Gentleman\"",
+    "album": "You Are So Beautiful",
+    "popularidad": 40,
+    "titulo": "An Officer and a Gentleman",
+    "anio": 1982,
+    "director": [
+      "Taylor Hackford"
+    ],
+    "reparto": [
+      {
+        "actor": "Richard Gere",
+        "personaje": "Zack Mayo"
+      },
+      {
+        "actor": "Debra Winger",
+        "personaje": "Paula Pokrifki"
+      },
+      {
+        "actor": "Louis Gossett Jr.",
+        "personaje": "Sergeant Emil Foley"
+      },
+      {
+        "actor": "David Keith",
+        "personaje": "Sid Worley"
+      },
+      {
+        "actor": "Robert Loggia",
+        "personaje": "Byron Mayo"
+      }
+    ],
+    "tmdb_id": 2623,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "An Officer And A Gentleman",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1elGwF4VwkwglV4nCBPJtv",
+    "pista": "Now We Are Free",
+    "album": "Gladiator - Music From The Motion Picture",
+    "popularidad": 65,
+    "titulo": "Gladiator",
+    "anio": 2000,
+    "director": [
+      "Ridley Scott"
+    ],
+    "reparto": [
+      {
+        "actor": "Russell Crowe",
+        "personaje": "Maximus"
+      },
+      {
+        "actor": "Joaquin Phoenix",
+        "personaje": "Commodus"
+      },
+      {
+        "actor": "Connie Nielsen",
+        "personaje": "Lucilla"
+      },
+      {
+        "actor": "Oliver Reed",
+        "personaje": "Proximo"
+      },
+      {
+        "actor": "Richard Harris",
+        "personaje": "Marcus Aurelius"
+      }
+    ],
+    "tmdb_id": 98,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Gladiator",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "2AVkArcfALVk2X8sfPRzya",
+    "pista": "Summer Nights - From “Grease”",
+    "album": "Grease (The Original Motion Picture Soundtrack)",
+    "popularidad": 67,
+    "titulo": "Grease",
+    "anio": 1978,
+    "director": [
+      "Randal Kleiser"
+    ],
+    "reparto": [
+      {
+        "actor": "Olivia Newton-John",
+        "personaje": "Sandy"
+      },
+      {
+        "actor": "John Travolta",
+        "personaje": "Danny"
+      },
+      {
+        "actor": "Stockard Channing",
+        "personaje": "Rizzo"
+      },
+      {
+        "actor": "Jeff Conaway",
+        "personaje": "Kenickie"
+      },
+      {
+        "actor": "Barry Pearl",
+        "personaje": "Doody"
+      }
+    ],
+    "tmdb_id": 621,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Grease",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "528QhCT2v3HgD71RmrSUNW",
+    "pista": "Goldeneye",
+    "album": "Goldeneye",
+    "popularidad": 53,
+    "titulo": "GoldenEye",
+    "anio": 1995,
+    "director": [
+      "Martin Campbell"
+    ],
+    "reparto": [
+      {
+        "actor": "Pierce Brosnan",
+        "personaje": "James Bond"
+      },
+      {
+        "actor": "Sean Bean",
+        "personaje": "Alec Trevelyan"
+      },
+      {
+        "actor": "Izabella Scorupco",
+        "personaje": "Natalya Simonova"
+      },
+      {
+        "actor": "Famke Janssen",
+        "personaje": "Xenia Onatopp"
+      },
+      {
+        "actor": "Joe Don Baker",
+        "personaje": "Jack Wade"
+      }
+    ],
+    "tmdb_id": 710,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Goldeneye",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "3ZSf1TJZyRb0rnWYuUtdX4",
+    "pista": "Main Title",
+    "album": "Star Wars: A New Hope (Original Motion Picture Soundtrack)",
+    "popularidad": 45,
+    "titulo": "Star Wars",
+    "anio": 1977,
+    "director": [
+      "George Lucas"
+    ],
+    "reparto": [
+      {
+        "actor": "Mark Hamill",
+        "personaje": "Luke Skywalker"
+      },
+      {
+        "actor": "Harrison Ford",
+        "personaje": "Han Solo"
+      },
+      {
+        "actor": "Carrie Fisher",
+        "personaje": "Princess Leia Organa"
+      },
+      {
+        "actor": "Peter Cushing",
+        "personaje": "Grand Moff Tarkin"
+      },
+      {
+        "actor": "Alec Guinness",
+        "personaje": "Obi-Wan \"Ben\" Kenobi"
+      }
+    ],
+    "tmdb_id": 11,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Star Wars: A New Hope",
+      "confianza": 0.621,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "3gDPjU8URd9mtZhBBYwI2R",
+    "pista": "As Time Goes By",
+    "album": "Casablanca (1942 Film Score)",
+    "popularidad": 44,
+    "titulo": "Casablanca",
+    "anio": 1943,
+    "director": [
+      "Michael Curtiz"
+    ],
+    "reparto": [
+      {
+        "actor": "Humphrey Bogart",
+        "personaje": "Rick Blaine"
+      },
+      {
+        "actor": "Ingrid Bergman",
+        "personaje": "Ilsa Lund"
+      },
+      {
+        "actor": "Paul Henreid",
+        "personaje": "Victor Laszlo"
+      },
+      {
+        "actor": "Claude Rains",
+        "personaje": "Captain Louis Renault"
+      },
+      {
+        "actor": "Conrad Veidt",
+        "personaje": "Major Heinrich Strasser"
+      }
+    ],
+    "tmdb_id": 289,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Casablanca",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "3GCdLUSnKSMJhs4Tj6CV3s",
+    "pista": "All The Stars (with SZA) - From \"Black Panther: The Album\"",
+    "album": "Black Panther The Album Music From And Inspired By",
+    "popularidad": 87,
+    "titulo": "Black Panther",
+    "anio": 2018,
+    "director": [
+      "Ryan Coogler"
+    ],
+    "reparto": [
+      {
+        "actor": "Chadwick Boseman",
+        "personaje": "T'Challa / Black Panther"
+      },
+      {
+        "actor": "Michael B. Jordan",
+        "personaje": "Erik Killmonger"
+      },
+      {
+        "actor": "Lupita Nyong'o",
+        "personaje": "Nakia"
+      },
+      {
+        "actor": "Danai Gurira",
+        "personaje": "Okoye"
+      },
+      {
+        "actor": "Martin Freeman",
+        "personaje": "Everett K. Ross"
+      }
+    ],
+    "tmdb_id": 284054,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Black Panther",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "32GikG80Mgfp4pQaI5LgjC",
+    "pista": "Night Fever - From \"Saturday Night Fever\" Soundtrack",
+    "album": "The Ultimate Bee Gees",
+    "popularidad": 43,
+    "titulo": "Saturday Night Fever",
+    "anio": 1977,
+    "director": [
+      "John Badham"
+    ],
+    "reparto": [
+      {
+        "actor": "John Travolta",
+        "personaje": "Tony Manero"
+      },
+      {
+        "actor": "Karen Lynn Gorney",
+        "personaje": "Stephanie"
+      },
+      {
+        "actor": "Barry Miller",
+        "personaje": "Bobby C."
+      },
+      {
+        "actor": "Joseph Cali",
+        "personaje": "Joey"
+      },
+      {
+        "actor": "Paul Pape",
+        "personaje": "Double J."
+      }
+    ],
+    "tmdb_id": 11009,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Saturday Night Fever",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6kvoHl80mfCVTv7XnZkjQn",
+    "pista": "It Must Have Been Love - From the Film \"Pretty Woman\"",
+    "album": "It Must Have Been Love",
+    "popularidad": 80,
+    "titulo": "Pretty Woman",
+    "anio": 1990,
+    "director": [
+      "Garry Marshall"
+    ],
+    "reparto": [
+      {
+        "actor": "Julia Roberts",
+        "personaje": "Vivian Ward"
+      },
+      {
+        "actor": "Richard Gere",
+        "personaje": "Edward Lewis"
+      },
+      {
+        "actor": "Ralph Bellamy",
+        "personaje": "James Morse"
+      },
+      {
+        "actor": "Jason Alexander",
+        "personaje": "Philip Stuckey"
+      },
+      {
+        "actor": "Laura San Giacomo",
+        "personaje": "Kit De Luca"
+      }
+    ],
+    "tmdb_id": 114,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Pretty Woman",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "2fmqPLRFdJNPhLU3b2NSFp",
+    "pista": "Glory (From the Motion Picture Selma)",
+    "album": "Glory (From the Motion Picture Selma)",
+    "popularidad": 0,
+    "titulo": "Selma",
+    "anio": 2014,
+    "director": [
+      "Ava DuVernay"
+    ],
+    "reparto": [
+      {
+        "actor": "David Oyelowo",
+        "personaje": "Dr. Martin Luther King, Jr."
+      },
+      {
+        "actor": "Tom Wilkinson",
+        "personaje": "President Lyndon B. Johnson"
+      },
+      {
+        "actor": "Carmen Ejogo",
+        "personaje": "Coretta Scott King"
+      },
+      {
+        "actor": "André Holland",
+        "personaje": "Andrew Young"
+      },
+      {
+        "actor": "Giovanni Ribisi",
+        "personaje": "Lee White"
+      }
+    ],
+    "tmdb_id": 273895,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Selma",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "4RW7EZi7SHSLRwvn1Q8Mqj",
+    "pista": "The Heart Asks Pleasure First",
+    "album": "The Piano: Music From The Motion Picture",
+    "popularidad": 53,
+    "titulo": "The Piano",
+    "anio": 1993,
+    "director": [
+      "Jane Campion"
+    ],
+    "reparto": [
+      {
+        "actor": "Holly Hunter",
+        "personaje": "Ada McGrath"
+      },
+      {
+        "actor": "Harvey Keitel",
+        "personaje": "George Baines"
+      },
+      {
+        "actor": "Sam Neill",
+        "personaje": "Alisdair Stewart"
+      },
+      {
+        "actor": "Anna Paquin",
+        "personaje": "Flora McGrath"
+      },
+      {
+        "actor": "Cliff Curtis",
+        "personaje": "Mana"
+      }
+    ],
+    "tmdb_id": 713,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Piano",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6XQHlsNu6so4PdglFkJQRJ",
+    "pista": "City Of Stars - From \"La La Land\" Soundtrack",
+    "album": "La La Land (Original Motion Picture Soundtrack)",
+    "popularidad": 63,
+    "titulo": "La La Land",
+    "anio": 2016,
+    "director": [
+      "Damien Chazelle"
+    ],
+    "reparto": [
+      {
+        "actor": "Ryan Gosling",
+        "personaje": "Sebastian"
+      },
+      {
+        "actor": "Emma Stone",
+        "personaje": "Mia"
+      },
+      {
+        "actor": "John Legend",
+        "personaje": "Keith"
+      },
+      {
+        "actor": "Rosemarie DeWitt",
+        "personaje": "Laura"
+      },
+      {
+        "actor": "Finn Wittrock",
+        "personaje": "Greg"
+      }
+    ],
+    "tmdb_id": 313369,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "La La Land",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "5llCIz1U9DoI03Hit31wna",
+    "pista": "2001 a Space Odyssey",
+    "album": "2001 a Space Odyssey",
+    "popularidad": 45,
+    "titulo": "2001: A Space Odyssey",
+    "anio": 1968,
+    "director": [
+      "Stanley Kubrick"
+    ],
+    "reparto": [
+      {
+        "actor": "Keir Dullea",
+        "personaje": "Dr. David Bowman"
+      },
+      {
+        "actor": "Gary Lockwood",
+        "personaje": "Dr. Frank Poole"
+      },
+      {
+        "actor": "William Sylvester",
+        "personaje": "Dr. Heywood Floyd"
+      },
+      {
+        "actor": "Douglas Rain",
+        "personaje": "HAL 9000 (voice)"
+      },
+      {
+        "actor": "Daniel Richter",
+        "personaje": "Moonwatcher"
+      }
+    ],
+    "tmdb_id": 62,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "2001 a Space Odyssey",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1zSkHrYVRdpDH8FwYjI9mD",
+    "pista": "Theme - From \"Platoon\"",
+    "album": "Great Composers: Georges Delerue",
+    "popularidad": 42,
+    "titulo": "Platoon",
+    "anio": 1986,
+    "director": [
+      "Oliver Stone"
+    ],
+    "reparto": [
+      {
+        "actor": "Charlie Sheen",
+        "personaje": "Chris Taylor"
+      },
+      {
+        "actor": "Willem Dafoe",
+        "personaje": "Sergeant Elias Grodin"
+      },
+      {
+        "actor": "Tom Berenger",
+        "personaje": "Sergeant Robert 'Bob' Barnes"
+      },
+      {
+        "actor": "Kevin Dillon",
+        "personaje": "Bunny"
+      },
+      {
+        "actor": "Forest Whitaker",
+        "personaje": "Big Harold"
+      }
+    ],
+    "tmdb_id": 792,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Platoon",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "0Ai8kxhieTjlqrdHBz9ZPC",
+    "pista": "Listen (From the Motion Picture \"Dreamgirls\")",
+    "album": "Dreamgirls (Music from the Motion Picture)",
+    "popularidad": 42,
+    "titulo": "Dreamgirls",
+    "anio": 2006,
+    "director": [
+      "Bill Condon"
+    ],
+    "reparto": [
+      {
+        "actor": "Beyoncé",
+        "personaje": "Deena Jones"
+      },
+      {
+        "actor": "Eddie Murphy",
+        "personaje": "James 'Thunder' Early"
+      },
+      {
+        "actor": "Jennifer Hudson",
+        "personaje": "Effie White"
+      },
+      {
+        "actor": "Jamie Foxx",
+        "personaje": "Curtis Taylor Jr."
+      },
+      {
+        "actor": "Danny Glover",
+        "personaje": "Marty Madison"
+      }
+    ],
+    "tmdb_id": 1125,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Dreamgirls",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "52xJxFP6TqMuO4Yt0eOkMz",
+    "pista": "We Don't Talk About Bruno",
+    "album": "Encanto (Original Motion Picture Soundtrack)",
+    "popularidad": 69,
+    "titulo": "Encanto",
+    "anio": 2021,
+    "director": [
+      "Byron Howard",
+      "Jared Bush"
+    ],
+    "reparto": [
+      {
+        "actor": "Mirabel (voice)",
+        "personaje": "Mirabel (voice)",
+        "voz": "Stephanie Beatriz"
+      },
+      {
+        "actor": "Abuela Alma (voice)",
+        "personaje": "Abuela Alma (voice)",
+        "voz": "María Cecilia Botero"
+      },
+      {
+        "actor": "Bruno (voice)",
+        "personaje": "Bruno (voice)",
+        "voz": "John Leguizamo"
+      },
+      {
+        "actor": "Félix (voice)",
+        "personaje": "Félix (voice)",
+        "voz": "Mauro Castillo"
+      },
+      {
+        "actor": "Luisa (voice)",
+        "personaje": "Luisa (voice)",
+        "voz": "Jess Darrow"
+      }
+    ],
+    "tmdb_id": 568124,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Encanto",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "5Ds0VGkTSQ1jf4KzLUpZPb",
+    "pista": "Change the World",
+    "album": "Clapton Chronicles: The Best of Eric Clapton",
+    "popularidad": 64,
+    "titulo": "Phenomenon",
+    "anio": 1996,
+    "director": [
+      "Jon Turteltaub"
+    ],
+    "reparto": [
+      {
+        "actor": "John Travolta",
+        "personaje": "George Malley"
+      },
+      {
+        "actor": "Kyra Sedgwick",
+        "personaje": "Lace Pennamin"
+      },
+      {
+        "actor": "Forest Whitaker",
+        "personaje": "Nate Pope"
+      },
+      {
+        "actor": "Robert Duvall",
+        "personaje": "Doc"
+      },
+      {
+        "actor": "Jeffrey DeMunn",
+        "personaje": "Professor Ringold"
+      }
+    ],
+    "tmdb_id": 9294,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Phenomenon",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "3G0NNqwQ1sqRpySr6soHlH",
+    "pista": "Who's That Girl",
+    "album": "Who's That Girl Soundtrack",
+    "popularidad": 57,
+    "titulo": "Who's That Girl",
+    "anio": 1987,
+    "director": [
+      "James Foley"
+    ],
+    "reparto": [
+      {
+        "actor": "Madonna",
+        "personaje": "Nikki Finn"
+      },
+      {
+        "actor": "Griffin Dunne",
+        "personaje": "Loudon Trott"
+      },
+      {
+        "actor": "Bibi Besch",
+        "personaje": "Ms. Worthington"
+      },
+      {
+        "actor": "John McMartin",
+        "personaje": "Simon Worthington"
+      },
+      {
+        "actor": "John Mills",
+        "personaje": "Montgomery Bell"
+      }
+    ],
+    "tmdb_id": 26827,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Who's That Girl",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "7AFy1aN1RQVgGOXzCtrK87",
+    "pista": "Cabaret",
+    "album": "Cabaret (Original Soundtrack Recording)",
+    "popularidad": 47,
+    "titulo": "Cabaret",
+    "anio": 1972,
+    "director": [
+      "Bob Fosse"
+    ],
+    "reparto": [
+      {
+        "actor": "Liza Minnelli",
+        "personaje": "Sally Bowles"
+      },
+      {
+        "actor": "Michael York",
+        "personaje": "Brian Roberts"
+      },
+      {
+        "actor": "Helmut Griem",
+        "personaje": "Maximilian von Heune"
+      },
+      {
+        "actor": "Joel Grey",
+        "personaje": "Master of Ceremonies"
+      },
+      {
+        "actor": "Fritz Wepper",
+        "personaje": "Fritz Wendel"
+      }
+    ],
+    "tmdb_id": 10784,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Cabaret",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "15MJ5NThPjj6xhPcts8MiY",
+    "pista": "Take My Breath Away - Love Theme from \"Top Gun\"",
+    "album": "Top Gun - Motion Picture Soundtrack (Special Expanded Edition)",
+    "popularidad": 73,
+    "titulo": "Top Gun",
+    "anio": 1986,
+    "director": [
+      "Tony Scott"
+    ],
+    "reparto": [
+      {
+        "actor": "Tom Cruise",
+        "personaje": "Maverick"
+      },
+      {
+        "actor": "Kelly McGillis",
+        "personaje": "Charlie"
+      },
+      {
+        "actor": "Val Kilmer",
+        "personaje": "Ice"
+      },
+      {
+        "actor": "Anthony Edwards",
+        "personaje": "Goose"
+      },
+      {
+        "actor": "Tom Skerritt",
+        "personaje": "Viper"
+      }
+    ],
+    "tmdb_id": 744,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Top Gun",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "2Q84nSfFAHtFNwZhAKH0Sa",
+    "pista": "Main Title Terminator 2 Theme - Remastered 2017",
+    "album": "Terminator 2: Judgment Day (Remastered 2017)",
+    "popularidad": 50,
+    "titulo": "Terminator 2: Judgment Day",
+    "anio": 1991,
+    "director": [
+      "James Cameron"
+    ],
+    "reparto": [
+      {
+        "actor": "Arnold Schwarzenegger",
+        "personaje": "The Terminator"
+      },
+      {
+        "actor": "Linda Hamilton",
+        "personaje": "Sarah Connor"
+      },
+      {
+        "actor": "Edward Furlong",
+        "personaje": "John Connor"
+      },
+      {
+        "actor": "Robert Patrick",
+        "personaje": "T-1000"
+      },
+      {
+        "actor": "Earl Boen",
+        "personaje": "Dr. Silberman"
+      }
+    ],
+    "tmdb_id": 280,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Terminator 2: Judgment Day",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6W2VbtvMrDXm5vYeB7amkO",
+    "pista": "Footloose",
+    "album": "Yesterday, Today, Tomorrow - The Greatest Hits Of Kenny Loggins",
+    "popularidad": 72,
+    "titulo": "Footloose",
+    "anio": 1984,
+    "director": [
+      "Herbert Ross"
+    ],
+    "reparto": [
+      {
+        "actor": "Kevin Bacon",
+        "personaje": "Ren"
+      },
+      {
+        "actor": "Lori Singer",
+        "personaje": "Ariel"
+      },
+      {
+        "actor": "John Lithgow",
+        "personaje": "Rev. Shaw Moore"
+      },
+      {
+        "actor": "Dianne Wiest",
+        "personaje": "Vi Moore"
+      },
+      {
+        "actor": "Chris Penn",
+        "personaje": "Willard"
+      }
+    ],
+    "tmdb_id": 1788,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Footloose",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1XwAKjAZ1xDZOcuyZoqce4",
+    "pista": "Moon River (From Breakfast at Tiffany's) [Remastered]",
+    "album": "Moon River (Breakfast at Tiffany's) [Remastered]",
+    "popularidad": 57,
+    "titulo": "Breakfast at Tiffany's",
+    "anio": 1961,
+    "director": [
+      "Blake Edwards"
+    ],
+    "reparto": [
+      {
+        "actor": "Audrey Hepburn",
+        "personaje": "Holly Golightly"
+      },
+      {
+        "actor": "George Peppard",
+        "personaje": "Paul Varjak"
+      },
+      {
+        "actor": "Patricia Neal",
+        "personaje": "2E Failenson"
+      },
+      {
+        "actor": "Buddy Ebsen",
+        "personaje": "Doc Golightly"
+      },
+      {
+        "actor": "Martin Balsam",
+        "personaje": "O.J. Berman"
+      }
+    ],
+    "tmdb_id": 164,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Breakfast at Tiffany's",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1JSIWsJfxOji0FrxFcxdCK",
+    "pista": "The Good, The Bad And The Ugly - 2004 Remaster",
+    "album": "The Good, The Bad And The Ugly [Original Motion Picture Soundtrack / (Remastered & Expanded)]",
+    "popularidad": 58,
+    "titulo": "The Good, the Bad and the Ugly",
+    "anio": 1966,
+    "director": [
+      "Sergio Leone"
+    ],
+    "reparto": [
+      {
+        "actor": "Clint Eastwood",
+        "personaje": "Blondie"
+      },
+      {
+        "actor": "Eli Wallach",
+        "personaje": "Tuco Ramirez"
+      },
+      {
+        "actor": "Lee Van Cleef",
+        "personaje": "Sentenza / Angel Eyes"
+      },
+      {
+        "actor": "Aldo Giuffrè",
+        "personaje": "Alcoholic Union Captain"
+      },
+      {
+        "actor": "Luigi Pistilli",
+        "personaje": "Father Pablo Ramirez"
+      }
+    ],
+    "tmdb_id": 429,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Good, The Bad And The Ugly",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1tdltVUBkiBCW1C3yB4zyD",
+    "pista": "Yellow Submarine",
+    "album": "Yellow Submarine Songtrack",
+    "popularidad": 60,
+    "titulo": "Yellow Submarine",
+    "anio": 1968,
+    "director": [
+      "George Dunning"
+    ],
+    "reparto": [
+      {
+        "actor": "Ringo Starr / Chief Blue Meanie / George / Narrator (voice)",
+        "personaje": "Ringo Starr / Chief Blue Meanie / George / Narrator (voice)",
+        "voz": "Paul Angelis"
+      },
+      {
+        "actor": "John Lennon (voice)",
+        "personaje": "John Lennon (voice)",
+        "voz": "John Clive"
+      },
+      {
+        "actor": "Jeremy Hillary Boob, Ph.D. - Nowhere Man / Lord Mayor / Max (voice)",
+        "personaje": "Jeremy Hillary Boob, Ph.D. - Nowhere Man / Lord Mayor / Max (voice)",
+        "voz": "Dick Emery"
+      },
+      {
+        "actor": "Paul McCartney (voice)",
+        "personaje": "Paul McCartney (voice)",
+        "voz": "Geoffrey Hughes"
+      },
+      {
+        "actor": "Old Fred (voice)",
+        "personaje": "Old Fred (voice)",
+        "voz": "Lance Percival"
+      }
+    ],
+    "tmdb_id": 12105,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Yellow Submarine",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "4Ylqc711Eq763XbTAOABu3",
+    "pista": "Que Sera Sera (Whatever Will Be, Will Be) [From \"The Man Who Knew Too Much\"] (with Frank DeVol & His Orchestra)",
+    "album": "Doris Day - Her Greatest Songs",
+    "popularidad": 51,
+    "titulo": "The Man Who Knew Too Much",
+    "anio": 1956,
+    "director": [
+      "Alfred Hitchcock"
+    ],
+    "reparto": [
+      {
+        "actor": "James Stewart",
+        "personaje": "Ben McKenna"
+      },
+      {
+        "actor": "Doris Day",
+        "personaje": "Jo McKenna"
+      },
+      {
+        "actor": "Brenda De Banzie",
+        "personaje": "Lucy Drayton"
+      },
+      {
+        "actor": "Bernard Miles",
+        "personaje": "Edward Drayton"
+      },
+      {
+        "actor": "Ralph Truman",
+        "personaje": "Buchanan"
+      }
+    ],
+    "tmdb_id": 574,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Man Who Knew Too Much",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "50csT5Qb2qOF7lHdDQ1Sbx",
+    "pista": "The Batman Theme",
+    "album": "Batman (Original Motion Picture Score)",
+    "popularidad": 54,
+    "titulo": "Batman",
+    "anio": 1989,
+    "director": [
+      "Tim Burton"
+    ],
+    "reparto": [
+      {
+        "actor": "Michael Keaton",
+        "personaje": "Batman / Bruce Wayne"
+      },
+      {
+        "actor": "Jack Nicholson",
+        "personaje": "Joker / Jack Napier"
+      },
+      {
+        "actor": "Kim Basinger",
+        "personaje": "Vicki Vale"
+      },
+      {
+        "actor": "Robert Wuhl",
+        "personaje": "Alexander Knox"
+      },
+      {
+        "actor": "Pat Hingle",
+        "personaje": "Commissioner Gordon"
+      }
+    ],
+    "tmdb_id": 268,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Batman",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "225xvV8r1yKMHErSWivnow",
+    "pista": "I Don't Want to Miss a Thing - From \"Armageddon\" Soundtrack",
+    "album": "Armageddon - The Album",
+    "popularidad": 73,
+    "titulo": "Armageddon",
+    "anio": 1998,
+    "director": [
+      "Michael Bay"
+    ],
+    "reparto": [
+      {
+        "actor": "Bruce Willis",
+        "personaje": "Harry S. Stamper"
+      },
+      {
+        "actor": "Billy Bob Thornton",
+        "personaje": "Dan Truman"
+      },
+      {
+        "actor": "Ben Affleck",
+        "personaje": "A.J. Frost"
+      },
+      {
+        "actor": "Liv Tyler",
+        "personaje": "Grace Stamper"
+      },
+      {
+        "actor": "Will Patton",
+        "personaje": "Chick"
+      }
+    ],
+    "tmdb_id": 95,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Armageddon",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "3126iwAXVfyNQDP5iW2OAr",
+    "pista": "Theme From Shaft",
+    "album": "Ultimate Isaac Hayes - Can You Dig It? (International Version)",
+    "popularidad": 42,
+    "titulo": "Shaft",
+    "anio": 2019,
+    "director": [
+      "Tim Story"
+    ],
+    "reparto": [
+      {
+        "actor": "Samuel L. Jackson",
+        "personaje": "John Shaft"
+      },
+      {
+        "actor": "Jessie T. Usher",
+        "personaje": "JJ Shaft"
+      },
+      {
+        "actor": "Regina Hall",
+        "personaje": "Maya Babanikos"
+      },
+      {
+        "actor": "Alexandra Shipp",
+        "personaje": "Sasha Arias"
+      },
+      {
+        "actor": "Method Man",
+        "personaje": "Freddie P."
+      }
+    ],
+    "tmdb_id": 486131,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Shaft",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "4DEcdqqKokU7UAE4wCGQEy",
+    "pista": "Always Look On The Bright Side Of Life",
+    "album": "Monty Python Sings",
+    "popularidad": 54,
+    "titulo": "Life of Brian",
+    "anio": 1979,
+    "director": [
+      "Terry Jones"
+    ],
+    "reparto": [
+      {
+        "actor": "Graham Chapman",
+        "personaje": "Wise Man #2 / Brian Cohen / Biggus Dickus"
+      },
+      {
+        "actor": "John Cleese",
+        "personaje": "Wise Man #1 / Reg / Jewish Official / First Centurion / Deadly Dirk / Arthur"
+      },
+      {
+        "actor": "Terry Gilliam",
+        "personaje": "Man Even Further Forward / Revolutionary / Jailer / Blood and Thunder Prophet / Frank / Audience Member / Crucifee"
+      },
+      {
+        "actor": "Eric Idle",
+        "personaje": "Mr. Cheeky / Stan 'Loretta' / Harry the Haggler / Culprit Woman / Warris / Intensely Dull Youth / Jailer's Assistant / Otto / Lead Singer Crucifee"
+      },
+      {
+        "actor": "Terry Jones",
+        "personaje": "Mandy Cohen / Colin / Simon the Holy Man / Bob Hoskins / Saintly Passer-by / Alarmed Crucifixion Assistant"
+      }
+    ],
+    "tmdb_id": 583,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Monty Python's Life of Brian",
+      "confianza": 0.634,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "2rJFFUEl1LURkV0b0OARXx",
+    "pista": "Beauty and the Beast",
+    "album": "Beauty and the Beast",
+    "popularidad": 61,
+    "titulo": "Beauty and the Beast",
+    "anio": 1991,
+    "director": [
+      "Gary Trousdale",
+      "Kirk Wise"
+    ],
+    "reparto": [
+      {
+        "actor": "Belle (voice)",
+        "personaje": "Belle (voice)",
+        "voz": "Paige O'Hara"
+      },
+      {
+        "actor": "Beast (voice)",
+        "personaje": "Beast (voice)",
+        "voz": "Robby Benson"
+      },
+      {
+        "actor": "Gaston (voice)",
+        "personaje": "Gaston (voice)",
+        "voz": "Richard White"
+      },
+      {
+        "actor": "Lumiere (voice)",
+        "personaje": "Lumiere (voice)",
+        "voz": "Jerry Orbach"
+      },
+      {
+        "actor": "Cogsworth (voice)",
+        "personaje": "Cogsworth (voice)",
+        "voz": "David Ogden Stiers"
+      }
+    ],
+    "tmdb_id": 10020,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Beauty and the Beast",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "2aXDWWlbLUapMZnYNDErmv",
+    "pista": "El Tango De Roxanne - From \"Moulin Rouge\" Soundtrack",
+    "album": "Moulin Rouge",
+    "popularidad": 55,
+    "titulo": "Moulin Rouge!",
+    "anio": 2001,
+    "director": [
+      "Baz Luhrmann"
+    ],
+    "reparto": [
+      {
+        "actor": "Ewan McGregor",
+        "personaje": "Christian"
+      },
+      {
+        "actor": "Nicole Kidman",
+        "personaje": "Satine"
+      },
+      {
+        "actor": "John Leguizamo",
+        "personaje": "Toulouse-Lautrec"
+      },
+      {
+        "actor": "Jim Broadbent",
+        "personaje": "Harold Zidler"
+      },
+      {
+        "actor": "Richard Roxburgh",
+        "personaje": "The Duke"
+      }
+    ],
+    "tmdb_id": 824,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Moulin Rouge",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "4tABZngfyleLXr5wxHgRxZ",
+    "pista": "Theme from Superman - Concert Version",
+    "album": "Superman: The Movie (Original Motion Picture Soundtrack)",
+    "popularidad": 48,
+    "titulo": "Superman",
+    "anio": 1978,
+    "director": [
+      "Richard Donner"
+    ],
+    "reparto": [
+      {
+        "actor": "Christopher Reeve",
+        "personaje": "Superman / Clark Kent"
+      },
+      {
+        "actor": "Margot Kidder",
+        "personaje": "Lois Lane"
+      },
+      {
+        "actor": "Gene Hackman",
+        "personaje": "Lex Luthor"
+      },
+      {
+        "actor": "Marlon Brando",
+        "personaje": "Jor-El"
+      },
+      {
+        "actor": "Ned Beatty",
+        "personaje": "Otis"
+      }
+    ],
+    "tmdb_id": 1924,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Superman: The Movie",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6qLLYJGpPhHPF7M4o53qJB",
+    "pista": "I Had A Farm (Main Title) - Main Title From \"Out Of Africa\"",
+    "album": "Out Of Africa",
+    "popularidad": 46,
+    "titulo": "Out of Africa",
+    "anio": 1985,
+    "director": [
+      "Sydney Pollack"
+    ],
+    "reparto": [
+      {
+        "actor": "Robert Redford",
+        "personaje": "Denys Finch Hatton"
+      },
+      {
+        "actor": "Meryl Streep",
+        "personaje": "Karen Blixen"
+      },
+      {
+        "actor": "Klaus Maria Brandauer",
+        "personaje": "Bror / Hans von Blixen-Finecke"
+      },
+      {
+        "actor": "Michael Kitchen",
+        "personaje": "Berkeley Cole"
+      },
+      {
+        "actor": "Malick Bowens",
+        "personaje": "Farah Aden"
+      }
+    ],
+    "tmdb_id": 606,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Out Of Africa",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "2dRjEirtMproK2r4gzda1j",
+    "pista": "Last Tango in Paris - Ultimo Tango a Parigi (Titles)",
+    "album": "Last Tango in Paris (Original Motion Picture Soundtrack)",
+    "popularidad": 42,
+    "titulo": "Last Tango in Paris",
+    "anio": 1972,
+    "director": [
+      "Bernardo Bertolucci"
+    ],
+    "reparto": [
+      {
+        "actor": "Marlon Brando",
+        "personaje": "Paul"
+      },
+      {
+        "actor": "Maria Schneider",
+        "personaje": "Jeanne"
+      },
+      {
+        "actor": "Maria Michi",
+        "personaje": "Rosa's Mother"
+      },
+      {
+        "actor": "Giovanna Galletti",
+        "personaje": "Prostitute"
+      },
+      {
+        "actor": "Jean-Pierre Léaud",
+        "personaje": "Tom"
+      }
+    ],
+    "tmdb_id": 1643,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Last Tango in Paris",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1vZTgn4JXWMahR8r99ug5H",
+    "pista": "The Way We Were",
+    "album": "The Way We Were",
+    "popularidad": 58,
+    "titulo": "The Way We Were",
+    "anio": 1973,
+    "director": [
+      "Sydney Pollack"
+    ],
+    "reparto": [
+      {
+        "actor": "Barbra Streisand",
+        "personaje": "Katie Morosky"
+      },
+      {
+        "actor": "Robert Redford",
+        "personaje": "Hubbell Gardner"
+      },
+      {
+        "actor": "Bradford Dillman",
+        "personaje": "J.J."
+      },
+      {
+        "actor": "Lois Chiles",
+        "personaje": "Carol Ann"
+      },
+      {
+        "actor": "Patrick O'Neal",
+        "personaje": "George Bissinger"
+      }
+    ],
+    "tmdb_id": 10236,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Way We Were",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "7MJQ9Nfxzh8LPZ9e9u68Fq",
+    "pista": "Lose Yourself",
+    "album": "SHADYXV",
+    "popularidad": 66,
+    "titulo": "8 Mile",
+    "anio": 2002,
+    "director": [
+      "Curtis Hanson"
+    ],
+    "reparto": [
+      {
+        "actor": "Eminem",
+        "personaje": "Jimmy"
+      },
+      {
+        "actor": "Kim Basinger",
+        "personaje": "Stephanie"
+      },
+      {
+        "actor": "Mekhi Phifer",
+        "personaje": "Future"
+      },
+      {
+        "actor": "Brittany Murphy",
+        "personaje": "Alex"
+      },
+      {
+        "actor": "Evan Jones",
+        "personaje": "Cheddar Bob"
+      }
+    ],
+    "tmdb_id": 65,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "8 Mile",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "4AD2dterIUjNt1LFNI9Bvi",
+    "pista": "He's a Pirate",
+    "album": "Pirates Of The Caribbean Original Soundtrack",
+    "popularidad": 60,
+    "titulo": "Pirates of the Caribbean: The Curse of the Black Pearl",
+    "anio": 2003,
+    "director": [
+      "Gore Verbinski"
+    ],
+    "reparto": [
+      {
+        "actor": "Johnny Depp",
+        "personaje": "Jack Sparrow"
+      },
+      {
+        "actor": "Geoffrey Rush",
+        "personaje": "Barbossa"
+      },
+      {
+        "actor": "Orlando Bloom",
+        "personaje": "Will Turner"
+      },
+      {
+        "actor": "Keira Knightley",
+        "personaje": "Elizabeth Swann"
+      },
+      {
+        "actor": "Jack Davenport",
+        "personaje": "Norrington"
+      }
+    ],
+    "tmdb_id": 22,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Pirates of the Caribbean: The Curse of the Black Pearl",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "45aBsnKRWUzhwbcqOJLwfe",
+    "pista": "This Is Me",
+    "album": "The Greatest Showman (Original Motion Picture Soundtrack)",
+    "popularidad": 71,
+    "titulo": "The Greatest Showman",
+    "anio": 2017,
+    "director": [
+      "Michael Gracey"
+    ],
+    "reparto": [
+      {
+        "actor": "Hugh Jackman",
+        "personaje": "P. T. Barnum"
+      },
+      {
+        "actor": "Zac Efron",
+        "personaje": "Phillip Carlyle"
+      },
+      {
+        "actor": "Michelle Williams",
+        "personaje": "Charity Barnum"
+      },
+      {
+        "actor": "Rebecca Ferguson",
+        "personaje": "Jenny Lind"
+      },
+      {
+        "actor": "Zendaya",
+        "personaje": "Anne Wheeler"
+      }
+    ],
+    "tmdb_id": 316029,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Greatest Showman",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "655OjsI6LbHdo3565qEfbE",
+    "pista": "Forrest Gump Suite",
+    "album": "Forrest Gump - The Soundtrack",
+    "popularidad": 51,
+    "titulo": "Forrest Gump",
+    "anio": 1994,
+    "director": [
+      "Robert Zemeckis"
+    ],
+    "reparto": [
+      {
+        "actor": "Tom Hanks",
+        "personaje": "Forrest Gump"
+      },
+      {
+        "actor": "Robin Wright",
+        "personaje": "Jenny Curran"
+      },
+      {
+        "actor": "Gary Sinise",
+        "personaje": "Lieutenant Dan Taylor"
+      },
+      {
+        "actor": "Mykelti Williamson",
+        "personaje": "Bubba Blue"
+      },
+      {
+        "actor": "Sally Field",
+        "personaje": "Mrs. Gump"
+      }
+    ],
+    "tmdb_id": 13,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Forrest Gump",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "2AogRMqARWyUP7VQ3gmSoY",
+    "pista": "Can't Fight The Moonlight",
+    "album": "I Need You",
+    "popularidad": 73,
+    "titulo": "Coyote Ugly",
+    "anio": 2000,
+    "director": [
+      "David McNally"
+    ],
+    "reparto": [
+      {
+        "actor": "Piper Perabo",
+        "personaje": "Violet Sanford (Jersey)"
+      },
+      {
+        "actor": "Maria Bello",
+        "personaje": "Lil"
+      },
+      {
+        "actor": "Bridget Moynahan",
+        "personaje": "Rachel"
+      },
+      {
+        "actor": "Tyra Banks",
+        "personaje": "Zoe"
+      },
+      {
+        "actor": "Izabella Miko",
+        "personaje": "Cammie"
+      }
+    ],
+    "tmdb_id": 6282,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Coyote Ugly",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "36qn2bFfZzUwM6eIv2XOc9",
+    "pista": "Titles",
+    "album": "Chariots Of Fire (Original Motion Picture Soundtrack / Remastered)",
+    "popularidad": 53,
+    "titulo": "Chariots of Fire",
+    "anio": 1981,
+    "director": [
+      "Hugh Hudson"
+    ],
+    "reparto": [
+      {
+        "actor": "Ben Cross",
+        "personaje": "Harold Abrahams"
+      },
+      {
+        "actor": "Ian Charleson",
+        "personaje": "Eric Liddell"
+      },
+      {
+        "actor": "Cheryl Campbell",
+        "personaje": "Jennie Liddell"
+      },
+      {
+        "actor": "Alice Krige",
+        "personaje": "Sybil Gordon"
+      },
+      {
+        "actor": "Nigel Havers",
+        "personaje": "Lord Andrew Lindsay"
+      }
+    ],
+    "tmdb_id": 9443,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Chariots Of Fire",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "28Tmk14BdrfaV2YzxpB35c",
+    "pista": "Cell Block Tango",
+    "album": "Chicago - Music From The Miramax Motion Picture",
+    "popularidad": 57,
+    "titulo": "Chicago",
+    "anio": 2002,
+    "director": [
+      "Rob Marshall"
+    ],
+    "reparto": [
+      {
+        "actor": "Renée Zellweger",
+        "personaje": "Roxie Hart"
+      },
+      {
+        "actor": "Catherine Zeta-Jones",
+        "personaje": "Velma Kelly"
+      },
+      {
+        "actor": "Richard Gere",
+        "personaje": "Billy Flynn"
+      },
+      {
+        "actor": "Dana Owens",
+        "personaje": "Matron Mama Morton"
+      },
+      {
+        "actor": "John C. Reilly",
+        "personaje": "Amos Hart"
+      }
+    ],
+    "tmdb_id": 1574,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Chicago",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "18lR4BzEs7e3qzc0KVkTpU",
+    "pista": "What I've Done",
+    "album": "Minutes to Midnight",
+    "popularidad": 83,
+    "titulo": "Transformers: Revenge of the Fallen",
+    "anio": 2009,
+    "director": [
+      "Michael Bay"
+    ],
+    "reparto": [
+      {
+        "actor": "Shia LaBeouf",
+        "personaje": "Sam Witwicky"
+      },
+      {
+        "actor": "Megan Fox",
+        "personaje": "Mikaela Banes"
+      },
+      {
+        "actor": "Peter Cullen",
+        "personaje": "Optimus Prime (voice)"
+      },
+      {
+        "actor": "Hugo Weaving",
+        "personaje": "Megatron (voice)"
+      },
+      {
+        "actor": "Tony Todd",
+        "personaje": "Fallen (voice)"
+      }
+    ],
+    "tmdb_id": 8373,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Transformers: Revenge of the Fallen",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1NojrDCqDLh4dWRZ7F589Q",
+    "pista": "Bad Boys",
+    "album": "Blazzin' Fire",
+    "popularidad": 65,
+    "titulo": "Bad Boys",
+    "anio": 1995,
+    "director": [
+      "Michael Bay"
+    ],
+    "reparto": [
+      {
+        "actor": "Will Smith",
+        "personaje": "Mike Lowrey"
+      },
+      {
+        "actor": "Martin Lawrence",
+        "personaje": "Marcus Burnett"
+      },
+      {
+        "actor": "Téa Leoni",
+        "personaje": "Julie Mott"
+      },
+      {
+        "actor": "Tchéky Karyo",
+        "personaje": "Fouchet"
+      },
+      {
+        "actor": "Joe Pantoliano",
+        "personaje": "Captain Howard"
+      }
+    ],
+    "tmdb_id": 9737,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Bad Boys",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6lanRgr6wXibZr8KgzXxBl",
+    "pista": "a thousand years",
+    "album": "a thousand years",
+    "popularidad": 83,
+    "titulo": "The Twilight Saga: Breaking Dawn - Part 1",
+    "anio": 2011,
+    "director": [
+      "Bill Condon"
+    ],
+    "reparto": [
+      {
+        "actor": "Kristen Stewart",
+        "personaje": "Bella Swan"
+      },
+      {
+        "actor": "Robert Pattinson",
+        "personaje": "Edward Cullen"
+      },
+      {
+        "actor": "Taylor Lautner",
+        "personaje": "Jacob Black"
+      },
+      {
+        "actor": "Billy Burke",
+        "personaje": "Charlie Swan"
+      },
+      {
+        "actor": "Peter Facinelli",
+        "personaje": "Dr. Carlisle Cullen"
+      }
+    ],
+    "tmdb_id": 50619,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Twilight Saga: Breaking Dawn – Part 1",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6zW80jVqLtgSF1yCtGHiiD",
+    "pista": "The Shire",
+    "album": "The Lord of the Rings: The Fellowship of the Ring - the Complete Recordings",
+    "popularidad": 63,
+    "titulo": "The Lord of the Rings: The Fellowship of the Ring",
+    "anio": 2001,
+    "director": [
+      "Peter Jackson"
+    ],
+    "reparto": [
+      {
+        "actor": "Elijah Wood",
+        "personaje": "Frodo"
+      },
+      {
+        "actor": "Ian McKellen",
+        "personaje": "Gandalf"
+      },
+      {
+        "actor": "Viggo Mortensen",
+        "personaje": "Aragorn"
+      },
+      {
+        "actor": "Sean Astin",
+        "personaje": "Sam"
+      },
+      {
+        "actor": "Ian Holm",
+        "personaje": "Bilbo"
+      }
+    ],
+    "tmdb_id": 120,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Lord of the Rings: The Fellowship of the Ring",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "22yxHt6UqZpH7tP6W4PooI",
+    "pista": "For The Love Of A Princess",
+    "album": "Braveheart (Original Motion Picture Soundtrack)",
+    "popularidad": 59,
+    "titulo": "Braveheart",
+    "anio": 1995,
+    "director": [
+      "Mel Gibson"
+    ],
+    "reparto": [
+      {
+        "actor": "Mel Gibson",
+        "personaje": "William Wallace"
+      },
+      {
+        "actor": "Catherine McCormack",
+        "personaje": "Murron MacClannough"
+      },
+      {
+        "actor": "Sophie Marceau",
+        "personaje": "Princess Isabelle"
+      },
+      {
+        "actor": "Patrick McGoohan",
+        "personaje": "King Edward"
+      },
+      {
+        "actor": "Angus Macfadyen",
+        "personaje": "Robert the Bruce"
+      }
+    ],
+    "tmdb_id": 197,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Braveheart",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "0Uy8lcDHiPDicBQ7rnDgcK",
+    "pista": "Princes Of The Universe - Remastered 2011",
+    "album": "A Kind Of Magic (2011 Remaster)",
+    "popularidad": 3,
+    "titulo": "Highlander",
+    "anio": 1986,
+    "director": [
+      "Russell Mulcahy"
+    ],
+    "reparto": [
+      {
+        "actor": "Christopher Lambert",
+        "personaje": "Connor 'The Highlander' MacLeod"
+      },
+      {
+        "actor": "Roxanne Hart",
+        "personaje": "Brenda J. Wyatt"
+      },
+      {
+        "actor": "Clancy Brown",
+        "personaje": "Victor 'The Kurgan' Kruger"
+      },
+      {
+        "actor": "Sean Connery",
+        "personaje": "Juan Sanchez Villa-Lobos Ramirez"
+      },
+      {
+        "actor": "Beatie Edney",
+        "personaje": "Heather MacLeod"
+      }
+    ],
+    "tmdb_id": 8009,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Highlander",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "3X7uFMzJrEE0sxn62qd8Ch",
+    "pista": "Nothing's Gonna Stop Us Now",
+    "album": "No Protection",
+    "popularidad": 82,
+    "titulo": "Mannequin",
+    "anio": 1987,
+    "director": [
+      "Michael Gottlieb"
+    ],
+    "reparto": [
+      {
+        "actor": "Andrew McCarthy",
+        "personaje": "Jonathan Switcher"
+      },
+      {
+        "actor": "Kim Cattrall",
+        "personaje": "Ema 'Emmy' Hesire"
+      },
+      {
+        "actor": "Estelle Getty",
+        "personaje": "Claire Prince Timkin"
+      },
+      {
+        "actor": "James Spader",
+        "personaje": "Mr. Richards"
+      },
+      {
+        "actor": "G.W. Bailey",
+        "personaje": "Captain Felix Maxwell"
+      }
+    ],
+    "tmdb_id": 10019,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Mannequin",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "779ooI3rBd0CLqCiiJmtVo",
+    "pista": "Hero (feat. Josey Scott)",
+    "album": "Hero (feat. Josey Scott)",
+    "popularidad": 71,
+    "titulo": "Spider-Man",
+    "anio": 2002,
+    "director": [
+      "Sam Raimi"
+    ],
+    "reparto": [
+      {
+        "actor": "Tobey Maguire",
+        "personaje": "Spider-Man / Peter Parker"
+      },
+      {
+        "actor": "Willem Dafoe",
+        "personaje": "Green Goblin / Norman Osborn"
+      },
+      {
+        "actor": "Kirsten Dunst",
+        "personaje": "Mary Jane Watson"
+      },
+      {
+        "actor": "James Franco",
+        "personaje": "Harry Osborn"
+      },
+      {
+        "actor": "Cliff Robertson",
+        "personaje": "Ben Parker"
+      }
+    ],
+    "tmdb_id": 557,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Spider-Man",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "3WoSJF85H0qywD4qLp4HDd",
+    "pista": "The Godfather Waltz (Main Title)",
+    "album": "The Godfather (Music From The Original Motion Picture Soundtrack)",
+    "popularidad": 53,
+    "titulo": "The Godfather",
+    "anio": 1972,
+    "director": [
+      "Francis Ford Coppola"
+    ],
+    "reparto": [
+      {
+        "actor": "Marlon Brando",
+        "personaje": "Don Vito Corleone"
+      },
+      {
+        "actor": "Al Pacino",
+        "personaje": "Michael Corleone"
+      },
+      {
+        "actor": "James Caan",
+        "personaje": "Sonny Corleone"
+      },
+      {
+        "actor": "Robert Duvall",
+        "personaje": "Tom Hagen"
+      },
+      {
+        "actor": "Richard S. Castellano",
+        "personaje": "Clemenza"
+      }
+    ],
+    "tmdb_id": 238,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Godfather",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "2cq26EEiqgUDP1VBKm9r6Z",
+    "pista": "When You Say Nothing At All",
+    "album": "Notting Hill",
+    "popularidad": 44,
+    "titulo": "Notting Hill",
+    "anio": 1999,
+    "director": [
+      "Roger Michell"
+    ],
+    "reparto": [
+      {
+        "actor": "Julia Roberts",
+        "personaje": "Anna Scott"
+      },
+      {
+        "actor": "Hugh Grant",
+        "personaje": "William Thacker"
+      },
+      {
+        "actor": "Gina McKee",
+        "personaje": "Bella"
+      },
+      {
+        "actor": "Tim McInnerny",
+        "personaje": "Max"
+      },
+      {
+        "actor": "Rhys Ifans",
+        "personaje": "Spike"
+      }
+    ],
+    "tmdb_id": 509,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Notting Hill",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "5U3MkUWTpzj37A33GboDtv",
+    "pista": "Singin' In The Rain",
+    "album": "Singin' in the Rain (Original Motion Picture Soundtrack)",
+    "popularidad": 53,
+    "titulo": "Singin' in the Rain",
+    "anio": 1952,
+    "director": [
+      "Gene Kelly",
+      "Stanley Donen"
+    ],
+    "reparto": [
+      {
+        "actor": "Gene Kelly",
+        "personaje": "Don Lockwood"
+      },
+      {
+        "actor": "Donald O'Connor",
+        "personaje": "Cosmo Brown"
+      },
+      {
+        "actor": "Debbie Reynolds",
+        "personaje": "Kathy Selden"
+      },
+      {
+        "actor": "Jean Hagen",
+        "personaje": "Lina Lamont"
+      },
+      {
+        "actor": "Millard Mitchell",
+        "personaje": "R.F. Simpson"
+      }
+    ],
+    "tmdb_id": 872,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Singin' in the Rain",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "0BlMvHfyilCmgKrNUQabR6",
+    "pista": "Jai Ho",
+    "album": "Jai Ho A.R. Rahman",
+    "popularidad": 41,
+    "titulo": "Slumdog Millionaire",
+    "anio": 2008,
+    "director": [
+      "Danny Boyle"
+    ],
+    "reparto": [
+      {
+        "actor": "Dev Patel",
+        "personaje": "Older Jamal"
+      },
+      {
+        "actor": "Freida Pinto",
+        "personaje": "Older Latika"
+      },
+      {
+        "actor": "Madhur Mittal",
+        "personaje": "Older Salim"
+      },
+      {
+        "actor": "Anil Kapoor",
+        "personaje": "Prem"
+      },
+      {
+        "actor": "Mahesh Manjrekar",
+        "personaje": "Javed"
+      }
+    ],
+    "tmdb_id": 12405,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Slumdog Millionaire",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6i0V12jOa3mr6uu4WYhUBr",
+    "pista": "Heathens",
+    "album": "Heathens",
+    "popularidad": 81,
+    "titulo": "Suicide Squad",
+    "anio": 2016,
+    "director": [
+      "David Ayer"
+    ],
+    "reparto": [
+      {
+        "actor": "Will Smith",
+        "personaje": "Deadshot"
+      },
+      {
+        "actor": "Jared Leto",
+        "personaje": "The Joker"
+      },
+      {
+        "actor": "Margot Robbie",
+        "personaje": "Harley Quinn"
+      },
+      {
+        "actor": "Joel Kinnaman",
+        "personaje": "Rick Flag"
+      },
+      {
+        "actor": "Viola Davis",
+        "personaje": "Amanda Waller"
+      }
+    ],
+    "tmdb_id": 297761,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Suicide Squad",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "2ffVdgR2RUHIaENDIrlVvG",
+    "pista": "Clubbed to Death (From \"The Matrix\")",
+    "album": "The Very Best of Sci-fi & Fantasy (From Sucker Punch to V for Vendetta) [Original Motion Picture Soundtrack]",
+    "popularidad": 50,
+    "titulo": "The Matrix",
+    "anio": 1999,
+    "director": [
+      "Lana Wachowski",
+      "Lilly Wachowski"
+    ],
+    "reparto": [
+      {
+        "actor": "Keanu Reeves",
+        "personaje": "Neo"
+      },
+      {
+        "actor": "Laurence Fishburne",
+        "personaje": "Morpheus"
+      },
+      {
+        "actor": "Carrie-Anne Moss",
+        "personaje": "Trinity"
+      },
+      {
+        "actor": "Hugo Weaving",
+        "personaje": "Agent Smith"
+      },
+      {
+        "actor": "Gloria Foster",
+        "personaje": "Oracle"
+      }
+    ],
+    "tmdb_id": 603,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Matrix",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "7swocJUCUWTCiRUAU9oerC",
+    "pista": "Halloween Theme - Main Title",
+    "album": "Halloween Motion Picture Soundtrack",
+    "popularidad": 56,
+    "titulo": "Halloween",
+    "anio": 1978,
+    "director": [
+      "John Carpenter"
+    ],
+    "reparto": [
+      {
+        "actor": "Donald Pleasence",
+        "personaje": "Loomis"
+      },
+      {
+        "actor": "Jamie Lee Curtis",
+        "personaje": "Laurie"
+      },
+      {
+        "actor": "Nancy Kyes",
+        "personaje": "Annie"
+      },
+      {
+        "actor": "P. J. Soles",
+        "personaje": "Lynda"
+      },
+      {
+        "actor": "Charles Cyphers",
+        "personaje": "Brackett"
+      }
+    ],
+    "tmdb_id": 948,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Halloween",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "5CI1FP2Volc9wjz2MBZsGx",
+    "pista": "Fame",
+    "album": "Fame (Original Motion Picture Soundtrack)",
+    "popularidad": 67,
+    "titulo": "Fame",
+    "anio": 1980,
+    "director": [
+      "Alan Parker"
+    ],
+    "reparto": [
+      {
+        "actor": "Irene Cara",
+        "personaje": "Coco Hernandez"
+      },
+      {
+        "actor": "Barry Miller",
+        "personaje": "Ralph Garci/Raul Garcia"
+      },
+      {
+        "actor": "Maureen Teefy",
+        "personaje": "Doris Finsecker"
+      },
+      {
+        "actor": "Paul McCrane",
+        "personaje": "Montgomery MacNeil"
+      },
+      {
+        "actor": "Lee Curreri",
+        "personaje": "Bruno Martelli"
+      }
+    ],
+    "tmdb_id": 3537,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Fame",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6CeCOC2zx1qS8mQNYHe6IM",
+    "pista": "Prologue",
+    "album": "Harry Potter and The Sorcerer's Stone Original Motion Picture Soundtrack",
+    "popularidad": 61,
+    "titulo": "Prologue",
+    "anio": 2020,
+    "director": [
+      "Justin Joseph Hall"
+    ],
+    "reparto": [
+      {
+        "actor": "Claudia de Candia",
+        "personaje": "Julie"
+      },
+      {
+        "actor": "Shirley Venard",
+        "personaje": "Christina"
+      },
+      {
+        "actor": "Shawn Thomas Diefenbach",
+        "personaje": "Jack"
+      },
+      {
+        "actor": "Ariel Woodiwiss",
+        "personaje": "Barb"
+      },
+      {
+        "actor": "Doris Hall",
+        "personaje": "Dorie Adams"
+      }
+    ],
+    "tmdb_id": 623047,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Prologue",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "0OFknyqxmSQ42SoKxWVTok",
+    "pista": "Un Poco Loco",
+    "album": "Coco (Original Motion Picture Soundtrack)",
+    "popularidad": 65,
+    "titulo": "Coco",
+    "anio": 2017,
+    "director": [
+      "Lee Unkrich"
+    ],
+    "reparto": [
+      {
+        "actor": "Miguel Rivera (voice)",
+        "personaje": "Miguel Rivera (voice)",
+        "voz": "Anthony Gonzalez"
+      },
+      {
+        "actor": "Héctor (voice)",
+        "personaje": "Héctor (voice)",
+        "voz": "Gael García Bernal"
+      },
+      {
+        "actor": "Ernesto de la Cruz (voice)",
+        "personaje": "Ernesto de la Cruz (voice)",
+        "voz": "Benjamin Bratt"
+      },
+      {
+        "actor": "Mamá Imelda (voice)",
+        "personaje": "Mamá Imelda (voice)",
+        "voz": "Alanna Ubach"
+      },
+      {
+        "actor": "Abuelita (voice)",
+        "personaje": "Abuelita (voice)",
+        "voz": "Renée Victor"
+      }
+    ],
+    "tmdb_id": 354912,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Coco",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "2TZbQZXOuR8osP2AK8yYMN",
+    "pista": "Theme From Jurassic Park",
+    "album": "Jurassic Park",
+    "popularidad": 61,
+    "titulo": "Jurassic Park",
+    "anio": 1993,
+    "director": [
+      "Steven Spielberg"
+    ],
+    "reparto": [
+      {
+        "actor": "Sam Neill",
+        "personaje": "Grant"
+      },
+      {
+        "actor": "Laura Dern",
+        "personaje": "Ellie"
+      },
+      {
+        "actor": "Jeff Goldblum",
+        "personaje": "Malcolm"
+      },
+      {
+        "actor": "Richard Attenborough",
+        "personaje": "Hammond"
+      },
+      {
+        "actor": "Bob Peck",
+        "personaje": "Muldoon"
+      }
+    ],
+    "tmdb_id": 329,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Jurassic Park",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1qyJ6XpMHdsJD8pkiA7Qww",
+    "pista": "We Don't Need Another Hero (Thunderdome)",
+    "album": "Simply the Best",
+    "popularidad": 59,
+    "titulo": "Mad Max Beyond Thunderdome",
+    "anio": 1985,
+    "director": [
+      "George Miller",
+      "George Ogilvie"
+    ],
+    "reparto": [
+      {
+        "actor": "Mel Gibson",
+        "personaje": "Max Rockatansky"
+      },
+      {
+        "actor": "Tina Turner",
+        "personaje": "Aunty Entity"
+      },
+      {
+        "actor": "Helen Buday",
+        "personaje": "Savannah Nix"
+      },
+      {
+        "actor": "Bruce Spence",
+        "personaje": "Jedediah the Pilot"
+      },
+      {
+        "actor": "Angelo Rossitto",
+        "personaje": "Master"
+      }
+    ],
+    "tmdb_id": 9355,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Mad Max Beyond Thunderdome",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "0y8kwqOr9OfodZeBOGPdPp",
+    "pista": "Deeper Underground",
+    "album": "Godzilla - The Album",
+    "popularidad": 45,
+    "titulo": "Godzilla",
+    "anio": 1998,
+    "director": [
+      "Roland Emmerich"
+    ],
+    "reparto": [
+      {
+        "actor": "Matthew Broderick",
+        "personaje": "Dr. Niko Tatopoulos"
+      },
+      {
+        "actor": "Jean Reno",
+        "personaje": "Philippe Roaché"
+      },
+      {
+        "actor": "Maria Pitillo",
+        "personaje": "Audrey Timmonds"
+      },
+      {
+        "actor": "Hank Azaria",
+        "personaje": "Victor 'Animal' Palotti"
+      },
+      {
+        "actor": "Kevin Dunn",
+        "personaje": "Colonel Hicks"
+      }
+    ],
+    "tmdb_id": 929,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Godzilla",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "4EaBMhUIOfnFEbIgqCfKbi",
+    "pista": "The Phantom Of the Opera - From 'The Phantom Of The Opera' Motion Picture",
+    "album": "The Phantom Of The Opera (Original Motion Picture Soundtrack)",
+    "popularidad": 1,
+    "titulo": "The Phantom of the Opera",
+    "anio": 2004,
+    "director": [
+      "Joel Schumacher"
+    ],
+    "reparto": [
+      {
+        "actor": "Gerard Butler",
+        "personaje": "The Phantom"
+      },
+      {
+        "actor": "Emmy Rossum",
+        "personaje": "Christine"
+      },
+      {
+        "actor": "Patrick Wilson",
+        "personaje": "Raoul"
+      },
+      {
+        "actor": "Miranda Richardson",
+        "personaje": "Madame Giry"
+      },
+      {
+        "actor": "Minnie Driver",
+        "personaje": "Carlotta"
+      }
+    ],
+    "tmdb_id": 9833,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Phantom Of The Opera",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1hwdPQtFHISvZ9SXMkNrIK",
+    "pista": "A Whole New World",
+    "album": "Aladdin Special Edition",
+    "popularidad": 65,
+    "titulo": "Aladdin",
+    "anio": 1992,
+    "director": [
+      "John Musker",
+      "Ron Clements"
+    ],
+    "reparto": [
+      {
+        "actor": "Aladdin (voice)",
+        "personaje": "Aladdin (voice)",
+        "voz": "Scott Weinger"
+      },
+      {
+        "actor": "Genie / Peddler (voice)",
+        "personaje": "Genie / Peddler (voice)",
+        "voz": "Robin Williams"
+      },
+      {
+        "actor": "Jasmine (voice)",
+        "personaje": "Jasmine (voice)",
+        "voz": "Linda Larkin"
+      },
+      {
+        "actor": "Jafar (voice)",
+        "personaje": "Jafar (voice)",
+        "voz": "Jonathan Freeman"
+      },
+      {
+        "actor": "Iago (voice)",
+        "personaje": "Iago (voice)",
+        "voz": "Gilbert Gottfried"
+      }
+    ],
+    "tmdb_id": 812,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Aladdin",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1pA7B5yYdhsopaWPCOKDac",
+    "pista": "Diamonds Are a Girl's Best Friend (From \"Gentlemen Prefer Blondes\")",
+    "album": "Diamonds Are a Girl's Best Friend",
+    "popularidad": 40,
+    "titulo": "Gentlemen Prefer Blondes",
+    "anio": 1953,
+    "director": [
+      "Howard Hawks"
+    ],
+    "reparto": [
+      {
+        "actor": "Jane Russell",
+        "personaje": "Dorothy Shaw"
+      },
+      {
+        "actor": "Marilyn Monroe",
+        "personaje": "Lorelei Lee"
+      },
+      {
+        "actor": "Charles Coburn",
+        "personaje": "Sir Francis 'Piggy' Beekman"
+      },
+      {
+        "actor": "Elliott Reid",
+        "personaje": "Ernie Malone"
+      },
+      {
+        "actor": "Tommy Noonan",
+        "personaje": "Gus Esmond Jr."
+      }
+    ],
+    "tmdb_id": 759,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Gentlemen Prefer Blondes",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "55xly70WJY1cx5qsoogaqs",
+    "pista": "Main Title (Theme From Jaws) - From \"Jaws\"",
+    "album": "Jaws (Music From The Original Motion Picture Soundtrack)",
+    "popularidad": 44,
+    "titulo": "Jaws",
+    "anio": 1975,
+    "director": [
+      "Steven Spielberg"
+    ],
+    "reparto": [
+      {
+        "actor": "Roy Scheider",
+        "personaje": "Brody"
+      },
+      {
+        "actor": "Robert Shaw",
+        "personaje": "Quint"
+      },
+      {
+        "actor": "Richard Dreyfuss",
+        "personaje": "Hooper"
+      },
+      {
+        "actor": "Lorraine Gary",
+        "personaje": "Ellen Brody"
+      },
+      {
+        "actor": "Murray Hamilton",
+        "personaje": "Vaughn"
+      }
+    ],
+    "tmdb_id": 578,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Jaws",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "5qjVtEglMJOGe3xCCbjN25",
+    "pista": "Theme From Love Story",
+    "album": "Love Story",
+    "popularidad": 48,
+    "titulo": "Love Story",
+    "anio": 1970,
+    "director": [
+      "Arthur Hiller"
+    ],
+    "reparto": [
+      {
+        "actor": "Ali MacGraw",
+        "personaje": "Jennifer Cavilleri"
+      },
+      {
+        "actor": "Ryan O'Neal",
+        "personaje": "Oliver Barrett IV"
+      },
+      {
+        "actor": "John Marley",
+        "personaje": "Phil Cavilleri"
+      },
+      {
+        "actor": "Ray Milland",
+        "personaje": "Oliver Barrett III"
+      },
+      {
+        "actor": "Russell Nype",
+        "personaje": "Dean Thompson"
+      }
+    ],
+    "tmdb_id": 9062,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Love Story",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6E0YEPzjMvUymYOvmDIgp4",
+    "pista": "The Moon Song - Studio Version Duet",
+    "album": "The Moon Song (Music From And Inspired By The Motion Picture Her)",
+    "popularidad": 45,
+    "titulo": "Her",
+    "anio": 2013,
+    "director": [
+      "Spike Jonze"
+    ],
+    "reparto": [
+      {
+        "actor": "Joaquin Phoenix",
+        "personaje": "Theodore"
+      },
+      {
+        "actor": "Scarlett Johansson",
+        "personaje": "Samantha (voice)"
+      },
+      {
+        "actor": "Lynn Adrianna",
+        "personaje": "Letter Writer #1"
+      },
+      {
+        "actor": "Lisa Renee Pitts",
+        "personaje": "Letter Writer #2"
+      },
+      {
+        "actor": "Gabe Gomez",
+        "personaje": "Letter Writer #3"
+      }
+    ],
+    "tmdb_id": 152601,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Her",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "4WnuHIJTLrFkAQdpryLDe7",
+    "pista": "Main Title (The Shining)",
+    "album": "The Shining (Selections from the Original Motion Picture Soundtrack)",
+    "popularidad": 48,
+    "titulo": "The Shining",
+    "anio": 1980,
+    "director": [
+      "Stanley Kubrick"
+    ],
+    "reparto": [
+      {
+        "actor": "Jack Nicholson",
+        "personaje": "Jack Torrance"
+      },
+      {
+        "actor": "Shelley Duvall",
+        "personaje": "Wendy Torrance"
+      },
+      {
+        "actor": "Danny Lloyd",
+        "personaje": "Danny"
+      },
+      {
+        "actor": "Scatman Crothers",
+        "personaje": "Hallorann"
+      },
+      {
+        "actor": "Barry Nelson",
+        "personaje": "Ullman"
+      }
+    ],
+    "tmdb_id": 694,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Shining",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6VObnIkLVruX4UVyxWhlqm",
+    "pista": "Skyfall",
+    "album": "Skyfall",
+    "popularidad": 82,
+    "titulo": "Skyfall",
+    "anio": 2012,
+    "director": [
+      "Sam Mendes"
+    ],
+    "reparto": [
+      {
+        "actor": "Daniel Craig",
+        "personaje": "James Bond"
+      },
+      {
+        "actor": "Judi Dench",
+        "personaje": "M"
+      },
+      {
+        "actor": "Javier Bardem",
+        "personaje": "Silva"
+      },
+      {
+        "actor": "Ralph Fiennes",
+        "personaje": "Gareth Mallory"
+      },
+      {
+        "actor": "Naomie Harris",
+        "personaje": "Eve"
+      }
+    ],
+    "tmdb_id": 37724,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Skyfall",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "039tOvW37VzuntOfrUVS8L",
+    "pista": "Raindrops Keep Fallin' On My Head",
+    "album": "Classics - Volume 23 (Reissue)",
+    "popularidad": 41,
+    "titulo": "Butch Cassidy and the Sundance Kid",
+    "anio": 1969,
+    "director": [
+      "George Roy Hill"
+    ],
+    "reparto": [
+      {
+        "actor": "Paul Newman",
+        "personaje": "Butch Cassidy"
+      },
+      {
+        "actor": "Robert Redford",
+        "personaje": "The Sundance Kid"
+      },
+      {
+        "actor": "Katharine Ross",
+        "personaje": "Etta Place"
+      },
+      {
+        "actor": "Strother Martin",
+        "personaje": "Percy Garris"
+      },
+      {
+        "actor": "Henry Jones",
+        "personaje": "Bike Salesman"
+      }
+    ],
+    "tmdb_id": 642,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Butch Cassidy and the Sundance Kid",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "2bWizjWMdoTFUmMdaZsZsi",
+    "pista": "Christmas Is All Around - Soundtrack Version",
+    "album": "Love Actually (Original Motion Picture Score)",
+    "popularidad": 69,
+    "titulo": "Love Actually",
+    "anio": 2003,
+    "director": [
+      "Richard Curtis"
+    ],
+    "reparto": [
+      {
+        "actor": "Hugh Grant",
+        "personaje": "The Prime Minister"
+      },
+      {
+        "actor": "Alan Rickman",
+        "personaje": "Harry"
+      },
+      {
+        "actor": "Emma Thompson",
+        "personaje": "Karen"
+      },
+      {
+        "actor": "Liam Neeson",
+        "personaje": "Daniel"
+      },
+      {
+        "actor": "Martine McCutcheon",
+        "personaje": "Natalie"
+      }
+    ],
+    "tmdb_id": 508,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Love Actually",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1FlxqJmoZWS2q1uRlyZVur",
+    "pista": "Main Title \"Somewhere in My Memory\" (From \"Home Alone\" Soundtrack)",
+    "album": "Home Alone (Original Motion Picture Soundtrack)",
+    "popularidad": 76,
+    "titulo": "Home Alone",
+    "anio": 1990,
+    "director": [
+      "Chris Columbus"
+    ],
+    "reparto": [
+      {
+        "actor": "Macaulay Culkin",
+        "personaje": "Kevin"
+      },
+      {
+        "actor": "Joe Pesci",
+        "personaje": "Harry"
+      },
+      {
+        "actor": "Daniel Stern",
+        "personaje": "Marv"
+      },
+      {
+        "actor": "John Heard",
+        "personaje": "Peter"
+      },
+      {
+        "actor": "Roberts Blossom",
+        "personaje": "Marley"
+      }
+    ],
+    "tmdb_id": 771,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Home Alone",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1fiorGW4O4s6vpFhbdc7EV",
+    "pista": "Kokomo",
+    "album": "80s Songs",
+    "popularidad": 40,
+    "titulo": "Cocktail",
+    "anio": 1988,
+    "director": [
+      "Roger Donaldson"
+    ],
+    "reparto": [
+      {
+        "actor": "Tom Cruise",
+        "personaje": "Brian Flanagan"
+      },
+      {
+        "actor": "Bryan Brown",
+        "personaje": "Douglas \"Doug\" Coughlin"
+      },
+      {
+        "actor": "Elisabeth Shue",
+        "personaje": "Jordan Mooney"
+      },
+      {
+        "actor": "Lisa Banes",
+        "personaje": "Bonnie"
+      },
+      {
+        "actor": "Kelly Lynch",
+        "personaje": "Kerry Coughlin"
+      }
+    ],
+    "tmdb_id": 7520,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Cocktail",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "5BZAhQYLSqjtF4Xio5MIQd",
+    "pista": "The Diva Dance",
+    "album": "Le cinquième élément (Original Motion Picture Soundtrack)",
+    "popularidad": 48,
+    "titulo": "The Fifth Element",
+    "anio": 1997,
+    "director": [
+      "Luc Besson"
+    ],
+    "reparto": [
+      {
+        "actor": "Bruce Willis",
+        "personaje": "Korben Dallas"
+      },
+      {
+        "actor": "Milla Jovovich",
+        "personaje": "Leeloo"
+      },
+      {
+        "actor": "Gary Oldman",
+        "personaje": "Zorg"
+      },
+      {
+        "actor": "Ian Holm",
+        "personaje": "Cornelius"
+      },
+      {
+        "actor": "Chris Tucker",
+        "personaje": "Ruby Rhod"
+      }
+    ],
+    "tmdb_id": 18,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Fifth Element",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "57feAoAx0AkUZL9YskARaF",
+    "pista": "Main Theme - From \"Police Academy\"",
+    "album": "Police Academy Theme",
+    "popularidad": 43,
+    "titulo": "Police Academy",
+    "anio": 1984,
+    "director": [
+      "Hugh Wilson"
+    ],
+    "reparto": [
+      {
+        "actor": "Steve Guttenberg",
+        "personaje": "Carey Mahoney"
+      },
+      {
+        "actor": "Kim Cattrall",
+        "personaje": "Karen Thompson"
+      },
+      {
+        "actor": "G.W. Bailey",
+        "personaje": "Lieutenant Harris"
+      },
+      {
+        "actor": "Bubba Smith",
+        "personaje": "Moses Hightower"
+      },
+      {
+        "actor": "Donovan Scott",
+        "personaje": "Leslie Barbara"
+      }
+    ],
+    "tmdb_id": 9336,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Police Academy",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "4nZInUxh3l1qp2nUFq1ICp",
+    "pista": "Extreme Ways",
+    "album": "The Bourne Supremacy (Original Motion Picture Soundtrack)",
+    "popularidad": 44,
+    "titulo": "The Bourne Supremacy",
+    "anio": 2004,
+    "director": [
+      "Paul Greengrass"
+    ],
+    "reparto": [
+      {
+        "actor": "Matt Damon",
+        "personaje": "Jason Bourne"
+      },
+      {
+        "actor": "Franka Potente",
+        "personaje": "Marie Helene Kreutz"
+      },
+      {
+        "actor": "Brian Cox",
+        "personaje": "Ward Abbott"
+      },
+      {
+        "actor": "Julia Stiles",
+        "personaje": "Nicky Parsons"
+      },
+      {
+        "actor": "Karl Urban",
+        "personaje": "Kirill"
+      }
+    ],
+    "tmdb_id": 2502,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Bourne Supremacy",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "62Da3JOu9H9EIgmqV7DoLG",
+    "pista": "Lux Aeterna",
+    "album": "Requiem for a Dream / OST",
+    "popularidad": 59,
+    "titulo": "Requiem for a Dream",
+    "anio": 2000,
+    "director": [
+      "Darren Aronofsky"
+    ],
+    "reparto": [
+      {
+        "actor": "Ellen Burstyn",
+        "personaje": "Sara Goldfarb"
+      },
+      {
+        "actor": "Jared Leto",
+        "personaje": "Harry Goldfarb"
+      },
+      {
+        "actor": "Jennifer Connelly",
+        "personaje": "Marion Silver"
+      },
+      {
+        "actor": "Marlon Wayans",
+        "personaje": "Tyrone C. Love"
+      },
+      {
+        "actor": "Christopher McDonald",
+        "personaje": "Tappy Tibbons"
+      }
+    ],
+    "tmdb_id": 641,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Requiem for a Dream /",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1Eb90nmqTrxylKFhcUzW8P",
+    "pista": "(Everything I Do) I Do It For You",
+    "album": "Waking Up The Neighbours",
+    "popularidad": 77,
+    "titulo": "Robin Hood: Prince of Thieves",
+    "anio": 1991,
+    "director": [
+      "Kevin Reynolds"
+    ],
+    "reparto": [
+      {
+        "actor": "Kevin Costner",
+        "personaje": "Robin of Locksley / Robin Hood"
+      },
+      {
+        "actor": "Morgan Freeman",
+        "personaje": "Azeem"
+      },
+      {
+        "actor": "Mary Elizabeth Mastrantonio",
+        "personaje": "Marian"
+      },
+      {
+        "actor": "Christian Slater",
+        "personaje": "Will Scarlett"
+      },
+      {
+        "actor": "Alan Rickman",
+        "personaje": "Sheriff of Nottingham"
+      }
+    ],
+    "tmdb_id": 8367,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Robin Hood: Prince of Thieves",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "5L5fwo8nQjcFhSMTWpLOes",
+    "pista": "Prelude",
+    "album": "Psycho (Original Soundtrack Theme)",
+    "popularidad": 0,
+    "titulo": "Psycho",
+    "anio": 1960,
+    "director": [
+      "Alfred Hitchcock"
+    ],
+    "reparto": [
+      {
+        "actor": "Anthony Perkins",
+        "personaje": "Norman Bates"
+      },
+      {
+        "actor": "Janet Leigh",
+        "personaje": "Marion Crane"
+      },
+      {
+        "actor": "Vera Miles",
+        "personaje": "Lila Crane"
+      },
+      {
+        "actor": "John Gavin",
+        "personaje": "Sam Loomis"
+      },
+      {
+        "actor": "Martin Balsam",
+        "personaje": "Milton Arbogast"
+      }
+    ],
+    "tmdb_id": 539,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Psycho",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "4dBllWRbahO6aIC4pLGjHa",
+    "pista": "Supercalifragilisticexpialidocious",
+    "album": "Mary Poppins Original Soundtrack",
+    "popularidad": 43,
+    "titulo": "Mary Poppins",
+    "anio": 1964,
+    "director": [
+      "Robert Stevenson"
+    ],
+    "reparto": [
+      {
+        "actor": "Julie Andrews",
+        "personaje": "Mary Poppins"
+      },
+      {
+        "actor": "Dick Van Dyke",
+        "personaje": "Bert / Mr. Dawes Sr."
+      },
+      {
+        "actor": "David Tomlinson",
+        "personaje": "Mr. Banks"
+      },
+      {
+        "actor": "Glynis Johns",
+        "personaje": "Mrs. Banks"
+      },
+      {
+        "actor": "Hermione Baddeley",
+        "personaje": "Ellen"
+      }
+    ],
+    "tmdb_id": 433,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Mary Poppins",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "5QMytOF6piEYwZDCHbjxTf",
+    "pista": "Indiana Jones Theme",
+    "album": "Indiana Jones Theme",
+    "popularidad": 46,
+    "titulo": "Raiders of the Lost Ark",
+    "anio": 1981,
+    "director": [
+      "Steven Spielberg"
+    ],
+    "reparto": [
+      {
+        "actor": "Harrison Ford",
+        "personaje": "Indiana Jones"
+      },
+      {
+        "actor": "Karen Allen",
+        "personaje": "Marion Ravenwood"
+      },
+      {
+        "actor": "Paul Freeman",
+        "personaje": "Dr. René Belloq"
+      },
+      {
+        "actor": "John Rhys-Davies",
+        "personaje": "Sallah"
+      },
+      {
+        "actor": "Ronald Lacey",
+        "personaje": "Major Arnold Toht"
+      }
+    ],
+    "tmdb_id": 85,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Raiders of the Lost Ark",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "1RZ6jzlPeEaDeKYe7IJ792",
+    "pista": "West Side Story: Act I: America",
+    "album": "West Side Story (Original Motion Picture Soundtrack)",
+    "popularidad": 47,
+    "titulo": "West Side Story",
+    "anio": 1961,
+    "director": [
+      "Robert Wise",
+      "Jerome Robbins"
+    ],
+    "reparto": [
+      {
+        "actor": "Natalie Wood",
+        "personaje": "Maria"
+      },
+      {
+        "actor": "Richard Beymer",
+        "personaje": "Tony"
+      },
+      {
+        "actor": "Russ Tamblyn",
+        "personaje": "Riff"
+      },
+      {
+        "actor": "Rita Moreno",
+        "personaje": "Anita"
+      },
+      {
+        "actor": "George Chakiris",
+        "personaje": "Bernardo"
+      }
+    ],
+    "tmdb_id": 1725,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "West Side Story",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "4cbJwuAEbaodP4InQDfAmW",
+    "pista": "Let It Go - From \"Frozen / Single Version",
+    "album": "Demi (Deluxe)",
+    "popularidad": 56,
+    "titulo": "Frozen",
+    "anio": 2013,
+    "director": [
+      "Chris Buck",
+      "Jennifer Lee"
+    ],
+    "reparto": [
+      {
+        "actor": "Anna (voice)",
+        "personaje": "Anna (voice)",
+        "voz": "Kristen Bell"
+      },
+      {
+        "actor": "Elsa (voice)",
+        "personaje": "Elsa (voice)",
+        "voz": "Idina Menzel"
+      },
+      {
+        "actor": "Kristoff (voice)",
+        "personaje": "Kristoff (voice)",
+        "voz": "Jonathan Groff"
+      },
+      {
+        "actor": "Olaf (voice)",
+        "personaje": "Olaf (voice)",
+        "voz": "Josh Gad"
+      },
+      {
+        "actor": "Hans (voice)",
+        "personaje": "Hans (voice)",
+        "voz": "Santino Fontana"
+      }
+    ],
+    "tmdb_id": 109445,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Frozen",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "0juPSJLFnLFim7BK6VzTes",
+    "pista": "The Pink Panther Theme - From \"The Pink Panther\"",
+    "album": "The Pink Panther - Original Soundtrack",
+    "popularidad": 53,
+    "titulo": "The Pink Panther",
+    "anio": 1963,
+    "director": [
+      "Blake Edwards"
+    ],
+    "reparto": [
+      {
+        "actor": "David Niven",
+        "personaje": "Sir Charles Lytton"
+      },
+      {
+        "actor": "Peter Sellers",
+        "personaje": "Insp. Jacques Clouseau"
+      },
+      {
+        "actor": "Claudia Cardinale",
+        "personaje": "The Princess Dala"
+      },
+      {
+        "actor": "Capucine",
+        "personaje": "Simone Clouseau"
+      },
+      {
+        "actor": "Robert Wagner",
+        "personaje": "George Lytton"
+      }
+    ],
+    "tmdb_id": 936,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Pink Panther",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "7h5crXBSY5SSpXRIlklv74",
+    "pista": "The Bare Necessities",
+    "album": "The Jungle Book",
+    "popularidad": 59,
+    "titulo": "The Jungle Book",
+    "anio": 1967,
+    "director": [
+      "Wolfgang Reitherman"
+    ],
+    "reparto": [
+      {
+        "actor": "Mowgli the Man Cub (voice)",
+        "personaje": "Mowgli the Man Cub (voice)",
+        "voz": "Bruce Reitherman"
+      },
+      {
+        "actor": "Baloo the Bear (voice)",
+        "personaje": "Baloo the Bear (voice)",
+        "voz": "Phil Harris"
+      },
+      {
+        "actor": "Bagheera the Panther (voice)",
+        "personaje": "Bagheera the Panther (voice)",
+        "voz": "Sebastian Cabot"
+      },
+      {
+        "actor": "Shere Khan the Tiger (voice)",
+        "personaje": "Shere Khan the Tiger (voice)",
+        "voz": "George Sanders"
+      },
+      {
+        "actor": "Kaa the Snake (voice)",
+        "personaje": "Kaa the Snake (voice)",
+        "voz": "Sterling Holloway"
+      }
+    ],
+    "tmdb_id": 9325,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Jungle Book",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "3zXIvb4nZ3cTdT8CsbTy3U",
+    "pista": "I'm Just Ken",
+    "album": "Barbie The Album",
+    "popularidad": 56,
+    "titulo": "Barbie",
+    "anio": 2023,
+    "director": [
+      "Greta Gerwig"
+    ],
+    "reparto": [
+      {
+        "actor": "Margot Robbie",
+        "personaje": "Barbie"
+      },
+      {
+        "actor": "Ryan Gosling",
+        "personaje": "Ken"
+      },
+      {
+        "actor": "America Ferrera",
+        "personaje": "Gloria"
+      },
+      {
+        "actor": "Ariana Greenblatt",
+        "personaje": "Sasha"
+      },
+      {
+        "actor": "Issa Rae",
+        "personaje": "Barbie"
+      }
+    ],
+    "tmdb_id": 346698,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Barbie",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "3ik79qXV15D3ae33uveasw",
+    "pista": "Love Song for a Vampire",
+    "album": "The Annie Lennox Collection",
+    "popularidad": 45,
+    "titulo": "Bram Stoker's Dracula",
+    "anio": 1992,
+    "director": [
+      "Francis Ford Coppola"
+    ],
+    "reparto": [
+      {
+        "actor": "Gary Oldman",
+        "personaje": "Dracula"
+      },
+      {
+        "actor": "Winona Ryder",
+        "personaje": "Mina Murray / Elisabeta"
+      },
+      {
+        "actor": "Anthony Hopkins",
+        "personaje": "Professor Abraham Van Helsing"
+      },
+      {
+        "actor": "Keanu Reeves",
+        "personaje": "Jonathan Harker"
+      },
+      {
+        "actor": "Sadie Frost",
+        "personaje": "Lucy Westenra"
+      }
+    ],
+    "tmdb_id": 6114,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Bram Stoker's Dracula",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "5e0O7MjhNHq9G67qDFM8nR",
+    "pista": "Monsters, Inc.",
+    "album": "Monsters, Inc. (Original Motion Picture Soundtrack)",
+    "popularidad": 54,
+    "titulo": "Monsters, Inc.",
+    "anio": 2001,
+    "director": [
+      "Pete Docter"
+    ],
+    "reparto": [
+      {
+        "actor": "Sullivan (voice)",
+        "personaje": "Sullivan (voice)",
+        "voz": "John Goodman"
+      },
+      {
+        "actor": "Mike (voice)",
+        "personaje": "Mike (voice)",
+        "voz": "Billy Crystal"
+      },
+      {
+        "actor": "Boo (voice)",
+        "personaje": "Boo (voice)",
+        "voz": "Mary Gibbs"
+      },
+      {
+        "actor": "Randall (voice)",
+        "personaje": "Randall (voice)",
+        "voz": "Steve Buscemi"
+      },
+      {
+        "actor": "Waternoose (voice)",
+        "personaje": "Waternoose (voice)",
+        "voz": "James Coburn"
+      }
+    ],
+    "tmdb_id": 585,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Monsters, Inc.",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6C2PfemHQul77DVpnvuAIs",
+    "pista": "Gonna Fly Now - Theme From \"Rocky\"",
+    "album": "Rocky III (Original Motion Picture Score)",
+    "popularidad": 52,
+    "titulo": "Rocky III",
+    "anio": 1982,
+    "director": [
+      "Sylvester Stallone"
+    ],
+    "reparto": [
+      {
+        "actor": "Sylvester Stallone",
+        "personaje": "Robert 'Rocky' Balboa"
+      },
+      {
+        "actor": "Talia Shire",
+        "personaje": "Adrianna 'Adrian' Balboa"
+      },
+      {
+        "actor": "Burt Young",
+        "personaje": "Paulie Pennino"
+      },
+      {
+        "actor": "Carl Weathers",
+        "personaje": "Apollo Creed"
+      },
+      {
+        "actor": "Mr. T",
+        "personaje": "Clubber Lang"
+      }
+    ],
+    "tmdb_id": 1371,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Rocky III",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "4rVrHxLGV2iSN4nJtI9hKh",
+    "pista": "Mah Na Mah Na",
+    "album": "The Muppets (Original Motion Picture Soundtrack)",
+    "popularidad": 49,
+    "titulo": "The Muppets",
+    "anio": 2011,
+    "director": [
+      "James Bobin"
+    ],
+    "reparto": [
+      {
+        "actor": "Jason Segel",
+        "personaje": "Gary"
+      },
+      {
+        "actor": "Amy Adams",
+        "personaje": "Mary"
+      },
+      {
+        "actor": "Chris Cooper",
+        "personaje": "Tex Richman"
+      },
+      {
+        "actor": "Rashida Jones",
+        "personaje": "CDE Executive"
+      },
+      {
+        "actor": "Steve Whitmire",
+        "personaje": "Kermit / Beaker / Statler / Rizzo / Link / Newsman (voice)"
+      }
+    ],
+    "tmdb_id": 64328,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "The Muppets",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "0g9ne3xgPwtCj4W7QR7RFY",
+    "pista": "Out Of Reach",
+    "album": "Bridget Jones's Diary (Music From The Motion Picture)",
+    "popularidad": 43,
+    "titulo": "Bridget Jones's Diary",
+    "anio": 2001,
+    "director": [
+      "Sharon Maguire"
+    ],
+    "reparto": [
+      {
+        "actor": "Renée Zellweger",
+        "personaje": "Bridget Jones"
+      },
+      {
+        "actor": "Colin Firth",
+        "personaje": "Mark Darcy"
+      },
+      {
+        "actor": "Hugh Grant",
+        "personaje": "Daniel Cleaver"
+      },
+      {
+        "actor": "Jim Broadbent",
+        "personaje": "Bridget's Dad"
+      },
+      {
+        "actor": "Gemma Jones",
+        "personaje": "Bridget's Mum"
+      }
+    ],
+    "tmdb_id": 634,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Bridget Jones's Diary",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "0phGofl3ppS5Itk1zM9eKa",
+    "pista": "Ghostbusters - from the \"Ghostbusters\" Original Motion Picture Soundtrack",
+    "album": "Ghostbusters (Original Motion Picture Soundtrack) [1984]",
+    "popularidad": 52,
+    "titulo": "Ghostbusters",
+    "anio": 1984,
+    "director": [
+      "Ivan Reitman"
+    ],
+    "reparto": [
+      {
+        "actor": "Bill Murray",
+        "personaje": "Dr. Peter Venkman"
+      },
+      {
+        "actor": "Dan Aykroyd",
+        "personaje": "Dr. Raymond Stantz"
+      },
+      {
+        "actor": "Sigourney Weaver",
+        "personaje": "Dana Barrett"
+      },
+      {
+        "actor": "Harold Ramis",
+        "personaje": "Dr. Egon Spengler"
+      },
+      {
+        "actor": "Rick Moranis",
+        "personaje": "Louis Tully"
+      }
+    ],
+    "tmdb_id": 620,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Ghostbusters",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "6kucJsz2GR6oN8glzqGdTh",
+    "pista": "Main Title - Gone With the Wind",
+    "album": "Gone With the Wind (Original Motion Picture Soundtrack)",
+    "popularidad": 43,
+    "titulo": "Gone with the Wind",
+    "anio": 1939,
+    "director": [
+      "Victor Fleming"
+    ],
+    "reparto": [
+      {
+        "actor": "Vivien Leigh",
+        "personaje": "Scarlett O'Hara"
+      },
+      {
+        "actor": "Clark Gable",
+        "personaje": "Rhett Butler"
+      },
+      {
+        "actor": "Olivia de Havilland",
+        "personaje": "Melanie Hamilton"
+      },
+      {
+        "actor": "Leslie Howard",
+        "personaje": "Ashley Wilkes"
+      },
+      {
+        "actor": "Hattie McDaniel",
+        "personaje": "Mammy"
+      }
+    ],
+    "tmdb_id": 770,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Gone with the Wind",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "4HjwGX3pJKJTeOSDpT6GCo",
+    "pista": "What's New Pussycat?",
+    "album": "What's New Pussycat",
+    "popularidad": 50,
+    "titulo": "What's New Pussycat?",
+    "anio": 1965,
+    "director": [
+      "Clive Donner"
+    ],
+    "reparto": [
+      {
+        "actor": "Peter Sellers",
+        "personaje": "Dr. Fritz Fassbender"
+      },
+      {
+        "actor": "Peter O'Toole",
+        "personaje": "Michael James"
+      },
+      {
+        "actor": "Romy Schneider",
+        "personaje": "Carole Werner"
+      },
+      {
+        "actor": "Capucine",
+        "personaje": "Renée Lefebvre"
+      },
+      {
+        "actor": "Paula Prentiss",
+        "personaje": "Liz Bien"
+      }
+    ],
+    "tmdb_id": 3681,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "What's New Pussycat",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "2R7Bg8CbvJDmfiSRZ0qgOh",
+    "pista": "1988: Let The River Run (Working Girl)",
+    "album": "Movie Award Winners - Best Songs Vol. 4, 1988 - 2009",
+    "popularidad": 41,
+    "titulo": "Working Girl",
+    "anio": 1988,
+    "director": [
+      "Mike Nichols"
+    ],
+    "reparto": [
+      {
+        "actor": "Melanie Griffith",
+        "personaje": "Tess McGill"
+      },
+      {
+        "actor": "Harrison Ford",
+        "personaje": "Jack Trainer"
+      },
+      {
+        "actor": "Sigourney Weaver",
+        "personaje": "Katharine Parker"
+      },
+      {
+        "actor": "Alec Baldwin",
+        "personaje": "Mick Dugan"
+      },
+      {
+        "actor": "Joan Cusack",
+        "personaje": "Cyn"
+      }
+    ],
+    "tmdb_id": 3525,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Working Girl",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "0gJBPDy458wPeWGHei3TvO",
+    "pista": "Here I Am - End Title",
+    "album": "Spirit: Stallion Of The Cimarron (Music From The Original Motion Picture)",
+    "popularidad": 57,
+    "titulo": "Spirit: Stallion of the Cimarron",
+    "anio": 2002,
+    "director": [
+      "Kelly Asbury",
+      "Lorna Cook"
+    ],
+    "reparto": [
+      {
+        "actor": "Spirit (voice)",
+        "personaje": "Spirit (voice)",
+        "voz": "Matt Damon"
+      },
+      {
+        "actor": "The Colonel (voice)",
+        "personaje": "The Colonel (voice)",
+        "voz": "James Cromwell"
+      },
+      {
+        "actor": "Little Creek (voice)",
+        "personaje": "Little Creek (voice)",
+        "voz": "Daniel Studi"
+      },
+      {
+        "actor": "Sgt. Adams (voice)",
+        "personaje": "Sgt. Adams (voice)",
+        "voz": "Chopper Bernet"
+      },
+      {
+        "actor": "Murphy / Railroad Foreman (voice)",
+        "personaje": "Murphy / Railroad Foreman (voice)",
+        "voz": "Jeff LeBeau"
+      }
+    ],
+    "tmdb_id": 9023,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "Spirit: Stallion Of The Cimarron",
+      "confianza": 1.0,
+      "revision": false
+    }
+  },
+  {
+    "spotify_id": "5t5LFepMdws4nudg1EiWdd",
+    "pista": "We're All In This Together",
+    "album": "High School Musical Original Soundtrack",
+    "popularidad": 48,
+    "titulo": "High School Musical",
+    "anio": 2006,
+    "director": [
+      "Kenny Ortega"
+    ],
+    "reparto": [
+      {
+        "actor": "Zac Efron",
+        "personaje": "Troy Bolton"
+      },
+      {
+        "actor": "Vanessa Hudgens",
+        "personaje": "Gabriella Montez"
+      },
+      {
+        "actor": "Ashley French",
+        "personaje": "Sharpay Evans"
+      },
+      {
+        "actor": "Lucas Grabeel",
+        "personaje": "Ryan Evans"
+      },
+      {
+        "actor": "Corbin Bleu",
+        "personaje": "Chad Danforth"
+      }
+    ],
+    "tmdb_id": 10947,
+    "tmdb_tipo": "movie",
+    "match": {
+      "consulta": "High School Musical",
+      "confianza": 1.0,
+      "revision": false
+    }
+  }
+]

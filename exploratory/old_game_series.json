@@ -1,0 +1,2225 @@
+[
+ {
+  "spotify_id": "2JIg3InFapDHAA7i2zkD20",
+  "pista": "The A-Team",
+  "serie": "The A-Team",
+  "serie_es": "The A-Team",
+  "anio_estreno": 1983,
+  "wikidata": "Q464123",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Mr. T",
+    "personaje": "B. A. Baracus"
+   },
+   {
+    "actor": "Robert Vaughn",
+    "personaje": "Hunt Stockwell"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "57feAoAx0AkUZL9YskARaF",
+  "pista": "Main Theme - From \"Police Academy\"",
+  "serie": "Police Academy",
+  "serie_es": "Loca academia de policía",
+  "anio_estreno": 1988,
+  "wikidata": "Q152278",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Steve Guttenberg",
+    "personaje": "Carey Mahoney"
+   },
+   {
+    "actor": "Kim Cattrall",
+    "personaje": "Karen Thompson"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "7GtQGAPt0FaK5qJQpc4tpf",
+  "pista": "Theme from Magnum, P. I. (feat. Larry Carlton)",
+  "serie": "Magnum, P.I.",
+  "serie_es": "Magnum P.I.",
+  "anio_estreno": 1980,
+  "wikidata": "Q254689",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Tom Selleck",
+    "personaje": "Thomas Magnum"
+   },
+   {
+    "actor": "John Hillerman",
+    "personaje": "Jonathan Higgins"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "5ZH2ISplp2uwnu4oyM3zCR",
+  "pista": "Battlestar Galactica Theme",
+  "serie": "Battlestar Galactica",
+  "serie_es": "Battlestar Galactica",
+  "anio_estreno": 2003,
+  "wikidata": "Q237072",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Lucy Lawless",
+    "personaje": "Number Three"
+   },
+   {
+    "actor": "Edward James Olmos",
+    "personaje": "William Adama"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2R2gMe3zb9BgCdT2PZh1s3",
+  "pista": "Main Title (from the Television Series \"Knight Rider\")",
+  "serie": "Knight Rider",
+  "serie_es": "Knight Rider",
+  "anio_estreno": 1982,
+  "wikidata": "Q464009",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "David Hasselhoff",
+    "personaje": "Michael Knight"
+   },
+   {
+    "actor": "Peter Cullen",
+    "personaje": "KARR"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "0UREO3QWbXJW3gOUXpK1am",
+  "pista": "The Fresh Prince of Bel-Air",
+  "serie": "The Fresh Prince of Bel-Air",
+  "serie_es": "The Fresh Prince of Bel-Air",
+  "anio_estreno": 1990,
+  "wikidata": "Q309063",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Will Smith",
+    "personaje": "Will Smith"
+   },
+   {
+    "actor": "James Avery",
+    "personaje": "Philip Banks"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "4AhQcwlozi88l6ehSIotka",
+  "pista": "The Simpsons",
+  "serie": "The Simpsons",
+  "serie_es": "Los Simpson",
+  "anio_estreno": 1989,
+  "wikidata": "Q886",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Homer Simpson",
+    "personaje": "Homer Simpson",
+    "voz": "Dan Castellaneta"
+   },
+   {
+    "actor": "Marge Simpson",
+    "personaje": "Marge Simpson",
+    "voz": "Julie Kavner"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "3TZ3NVQtkj4nFPANN946Ct",
+  "pista": "Buffy The Vampire Slayer",
+  "serie": "Buffy the Vampire Slayer",
+  "serie_es": "Buffy the Vampire Slayer",
+  "anio_estreno": 1997,
+  "wikidata": "Q183513",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Alyson Hannigan",
+    "personaje": "Willow Rosenberg"
+   },
+   {
+    "actor": "Sarah Michelle Gellar",
+    "personaje": "Buffy Summers"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "6jfeN7ag7jFZ1gba4LRVXs",
+  "pista": "South Park Theme",
+  "serie": "South Park",
+  "serie_es": null,
+  "anio_estreno": 1997,
+  "wikidata": "Q16538",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Elon Musk",
+    "personaje": null
+   },
+   {
+    "actor": "Jennifer Aniston",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "3ejjg67qMcv2lacsbIGyMk",
+  "pista": "D' Artacán y los Tres Mosqueperros",
+  "serie": "Dogtanian and the Three Muskehounds",
+  "serie_es": "D'Artacán y los tres mosqueperros",
+  "anio_estreno": 1981,
+  "wikidata": "Q930079",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Keiko Han",
+    "personaje": null
+   },
+   {
+    "actor": "José Luis Gil",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "0D7ZpZihpZnwQIvWZV3xDS",
+  "pista": "Doraemon (De \"Doraemon\")",
+  "serie": "Doraemon",
+  "serie_es": "Doraemon, el gato cósmico",
+  "anio_estreno": 1979,
+  "wikidata": "Q664927",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Noriko Ohara",
+    "personaje": null
+   },
+   {
+    "actor": "Nobuyo Ōyama",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "6jiqTWWv3c7cMl6tMpieWS",
+  "pista": "Little Einsteins™",
+  "serie": "Little Einsteins",
+  "serie_es": "Mini Einsteins",
+  "anio_estreno": 2005,
+  "wikidata": "Q1466644",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Leo",
+    "personaje": "Leo",
+    "voz": "Jesse Schwartz"
+   },
+   {
+    "actor": "June",
+    "personaje": "June",
+    "voz": "Erica Huang"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "7s91gb6uV5PPDq6muq6z9g",
+  "pista": "Big Bang Theory Theme",
+  "serie": "The Big Bang Theory",
+  "serie_es": "The Big Bang Theory",
+  "anio_estreno": 2007,
+  "wikidata": "Q8539",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Kaley Cuoco",
+    "personaje": "Penny"
+   },
+   {
+    "actor": "Mayim Bialik",
+    "personaje": "Amy Farrah Fowler"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "6fVX8mF9ZqS1V8G2ZFCbLQ",
+  "pista": "Star Trek Main Theme",
+  "serie": "Star Trek: The Original Series",
+  "serie_es": "Star Trek: la serie original",
+  "anio_estreno": 1966,
+  "wikidata": "Q1077",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Leonard Nimoy",
+    "personaje": "Spock"
+   },
+   {
+    "actor": "George Takei",
+    "personaje": "Hikaru Sulu"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "6tJFtthY0rI1x06qb8NjK0",
+  "pista": "The Mandalorian",
+  "serie": "The Mandalorian",
+  "serie_es": "The Mandalorian",
+  "anio_estreno": 2019,
+  "wikidata": "Q56876444",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Werner Herzog",
+    "personaje": "The Client"
+   },
+   {
+    "actor": "Nick Nolte",
+    "personaje": "Kuiil"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2hIuEnjD66R7bwZbOOvEBV",
+  "pista": "Simon and Lady Danbury",
+  "serie": "Bridgerton",
+  "serie_es": "Los Bridgerton",
+  "anio_estreno": 2020,
+  "wikidata": "Q85748936",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Julie Andrews",
+    "personaje": null
+   },
+   {
+    "actor": "Jonathan Bailey",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2rYmQV33gQS9f2Myk4NXBb",
+  "pista": "Charlie's Angels",
+  "serie": "Charlie's Angels",
+  "serie_es": "Los ángeles de Charlie",
+  "anio_estreno": 1976,
+  "wikidata": "Q617274",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Farrah Fawcett",
+    "personaje": "Jill Munroe"
+   },
+   {
+    "actor": "Tanya Roberts",
+    "personaje": "Julie Rogers"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "3hi0e2WVLW5ejNcg4aqzVY",
+  "pista": "STARSKY AND HUTCH tv theme",
+  "serie": "Starsky & Hutch",
+  "serie_es": "Starsky y Hutch",
+  "anio_estreno": 1975,
+  "wikidata": "Q196226",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "David Soul",
+    "personaje": null
+   },
+   {
+    "actor": "Paul Michael Glaser",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "0kdqcbwei4MDWFEX5f33yG",
+  "pista": "Bling-Bang-Bang-Born",
+  "serie": "Mashle",
+  "serie_es": "Mashle: Magic and Muscles",
+  "anio_estreno": 2023,
+  "wikidata": "Q115754239",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Takuya Eguchi",
+    "personaje": null
+   },
+   {
+    "actor": "Reina Ueda",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "7bW88enIso7pp4U5iVkjQd",
+  "pista": "Bola de Drac",
+  "serie": "Dragon Ball",
+  "serie_es": "Dragon Ball",
+  "anio_estreno": 1986,
+  "wikidata": "Q239506",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Goku",
+    "personaje": "Goku",
+    "voz": "Masako Nozawa"
+   },
+   {
+    "actor": "Bulma",
+    "personaje": "Bulma",
+    "voz": "Hiromi Tsuru"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "0KiwlUzEr8AFl3EofUxZpj",
+  "pista": "\"Cheers\" Theme (Full Length Record)",
+  "serie": "Cheers",
+  "serie_es": "Cheers",
+  "anio_estreno": 1982,
+  "wikidata": "Q732063",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Woody Harrelson",
+    "personaje": "Woody Boyd"
+   },
+   {
+    "actor": "Kirstie Alley",
+    "personaje": "Rebecca Howe"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "7dQ2lz4Bltpn5lkqghcODN",
+  "pista": "Greenback Boogie - Suits Theme Song",
+  "serie": "Suits",
+  "serie_es": "Suits",
+  "anio_estreno": 2011,
+  "wikidata": "Q370185",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Meghan, Duchess of Sussex",
+    "personaje": "Rachel Zane"
+   },
+   {
+    "actor": "Gabriel Macht",
+    "personaje": "Harvey Specter"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "23IJ5wLRhEZ9DOuia5mPiZ",
+  "pista": "Who Are You",
+  "serie": "CSI: Crime Scene Investigation",
+  "serie_es": "CSI: Vegas",
+  "anio_estreno": 2000,
+  "wikidata": "Q117396",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Laurence Fishburne",
+    "personaje": "Raymond Langston"
+   },
+   {
+    "actor": "Elisabeth Shue",
+    "personaje": "Julie Finlay"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "15tHagkk8z306XkyOHqiip",
+  "pista": "I'll Be There for You - Theme From \"Friends\"",
+  "serie": "Friends",
+  "serie_es": null,
+  "anio_estreno": 1994,
+  "wikidata": "Q79784",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Jennifer Aniston",
+    "personaje": "Rachel Green"
+   },
+   {
+    "actor": "Matthew Perry",
+    "personaje": "Chandler Bing"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "4DMKwE2E2iYDKY01C335Uw",
+  "pista": "Carry on Wayward Son",
+  "serie": "Supernatural",
+  "serie_es": "Sobrenatural",
+  "anio_estreno": 2005,
+  "wikidata": "Q130585",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Jensen Ackles",
+    "personaje": "Dean Winchester"
+   },
+   {
+    "actor": "Jared Padalecki",
+    "personaje": "Sam Winchester"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "1dsqTdFXepiboy2nkhPJ2p",
+  "pista": "Theme - From \"Downton Abbey\"",
+  "serie": "Downton Abbey",
+  "serie_es": "Downton Abbey",
+  "anio_estreno": 2010,
+  "wikidata": "Q83071",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Shirley MacLaine",
+    "personaje": null
+   },
+   {
+    "actor": "Imelda Staunton",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2kgJYQKyQ1CK5GWcCUGwwh",
+  "pista": "Game Of Thrones",
+  "serie": "Game of Thrones",
+  "serie_es": "Juego de Tronos",
+  "anio_estreno": 2011,
+  "wikidata": "Q23572",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Emilia Clarke",
+    "personaje": "Daenerys Targaryen"
+   },
+   {
+    "actor": "Peter Dinklage",
+    "personaje": "Tyrion Lannister"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "0kwuKfWntoGh0EWyYb7Mpf",
+  "pista": "Stranger Things",
+  "serie": "Stranger Things",
+  "serie_es": "Stranger Things",
+  "anio_estreno": 2016,
+  "wikidata": "Q19798734",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Winona Ryder",
+    "personaje": "Joyce Byers"
+   },
+   {
+    "actor": "Jamie Campbell Bower",
+    "personaje": "Vecna"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2hsLpiKNkWpd4e9QuVdhar",
+  "pista": "Breaking Bad Main Title Theme (Extended)",
+  "serie": "Breaking Bad",
+  "serie_es": "Breaking Bad",
+  "anio_estreno": 2008,
+  "wikidata": "Q1079",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Bryan Cranston",
+    "personaje": "Walter White"
+   },
+   {
+    "actor": "Aaron Paul",
+    "personaje": "Jesse Pinkman"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "5qxv6jEm7CMgP663kw09OP",
+  "pista": "The Office - Main Theme",
+  "serie": "The Office",
+  "serie_es": "The Office",
+  "anio_estreno": 2005,
+  "wikidata": "Q23831",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Steve Carell",
+    "personaje": "Michael Scott"
+   },
+   {
+    "actor": "James Spader",
+    "personaje": "Robert California"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "1NdpUcsAG5mA3kZbGWc4TH",
+  "pista": "How I Met Your Mother Theme",
+  "serie": "How I Met Your Mother",
+  "serie_es": "How I Met Your Mother",
+  "anio_estreno": 2005,
+  "wikidata": "Q147235",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Britney Spears",
+    "personaje": "Abby"
+   },
+   {
+    "actor": "Jennifer Lopez",
+    "personaje": "Anita Appleby"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2s4uwsQcdDUzkxrsf5vnGO",
+  "pista": "The Witcher Theme Song",
+  "serie": "The Witcher",
+  "serie_es": "The Witcher",
+  "anio_estreno": 2019,
+  "wikidata": "Q47500433",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Henry Cavill",
+    "personaje": "Geralt of Rivia"
+   },
+   {
+    "actor": "Liam Hemsworth",
+    "personaje": "Geralt of Rivia"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "3tvYZIdxjSYwwTAymgwaZD",
+  "pista": "Peaky Blinders Theme (From \"Peaky Blinders\") - Instrumental",
+  "serie": "Peaky Blinders",
+  "serie_es": "Peaky Blinders",
+  "anio_estreno": 2013,
+  "wikidata": "Q14944179",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Tom Hardy",
+    "personaje": "Alfie Solomons"
+   },
+   {
+    "actor": "Helen McCrory",
+    "personaje": "Polly Gray"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "0bSHwuTOZVJUXWT03H9oD2",
+  "pista": "Succession (Main Title Theme)",
+  "serie": "Succession",
+  "serie_es": "Succession",
+  "anio_estreno": 2018,
+  "wikidata": "Q30599007",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Kieran Culkin",
+    "personaje": "Roman Roy"
+   },
+   {
+    "actor": "James Cromwell",
+    "personaje": "Ewan Roy"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "5nwlH3MmJtUgLaOxPNOPKd",
+  "pista": "Save Me (From \"Smallville\")",
+  "serie": "Smallville",
+  "serie_es": "Smallville",
+  "anio_estreno": 2001,
+  "wikidata": "Q180228",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Christopher Reeve",
+    "personaje": "Virgil Swann"
+   },
+   {
+    "actor": "Jensen Ackles",
+    "personaje": "Jason Teague"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "74lJvl31BTyAh2Pm2dYZ9K",
+  "pista": "Dexter Main Theme (From \"Dexter\")",
+  "serie": "Dexter",
+  "serie_es": "Dexter",
+  "anio_estreno": 2006,
+  "wikidata": "Q23577",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Michael C. Hall",
+    "personaje": "Dexter Morgan"
+   },
+   {
+    "actor": "Julie Benz",
+    "personaje": "Rita Bennett"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2pbZ6rcLTO5JJgpzrbQUQ1",
+  "pista": "Theme from House M.D.",
+  "serie": "House M.D.",
+  "serie_es": "House M. D.",
+  "anio_estreno": 2004,
+  "wikidata": "Q23558",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Hugh Laurie",
+    "personaje": "Gregory House"
+   },
+   {
+    "actor": "Olivia Wilde",
+    "personaje": "Thirteen"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "3xKMbaZ2wRMKcdp2WDBVfA",
+  "pista": "Mad Men Main Theme (From \"Mad Men\")",
+  "serie": "Mad Men",
+  "serie_es": "Mad Men",
+  "anio_estreno": 2007,
+  "wikidata": "Q223977",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Christina Hendricks",
+    "personaje": "Joan Holloway"
+   },
+   {
+    "actor": "Elisabeth Moss",
+    "personaje": "Peggy Olson"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "6cScnLnShDOjBLkJxco6JX",
+  "pista": "Pink Soldiers (Epic Version)",
+  "serie": "Squid Game",
+  "serie_es": "El juego del calamar",
+  "anio_estreno": 2021,
+  "wikidata": "Q106582931",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Gong Yoo",
+    "personaje": null
+   },
+   {
+    "actor": "Lee Jung-jae",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "3Af6XfS90PAZaC4Q2AjPtg",
+  "pista": "Uno más uno son 7",
+  "serie": "Los Serrano",
+  "serie_es": "Los Serrano",
+  "anio_estreno": 2003,
+  "wikidata": "Q899677",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Elsa Pataky",
+    "personaje": null
+   },
+   {
+    "actor": "Óscar Casas",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "3lWzVNe1yFZlkeBBzUuZYu",
+  "pista": "Bella Ciao - Música Original de la Serie la Casa de Papel/ Money Heist",
+  "serie": "Money Heist",
+  "serie_es": "La casa de papel",
+  "anio_estreno": 2017,
+  "wikidata": "Q29647346",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Úrsula Corberó",
+    "personaje": "Tokyo"
+   },
+   {
+    "actor": "Alba Flores",
+    "personaje": "Nairobi"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "0dGhSrwTAdfdVG1pDGiLJR",
+  "pista": "Fil de Llum",
+  "serie": "Polseres vermelles",
+  "serie_es": "Pulseras rojas",
+  "anio_estreno": 2011,
+  "wikidata": "Q2856050",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Àlex Monner",
+    "personaje": null
+   },
+   {
+    "actor": "Nil Cardoner",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "24MOLdY6NaWbLZjH0ncbFn",
+  "pista": "Magnum P.I. (Main Theme)",
+  "serie": "Magnum, P.I.",
+  "serie_es": "Magnum P.I.",
+  "anio_estreno": 1980,
+  "wikidata": "Q254689",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Tom Selleck",
+    "personaje": "Thomas Magnum"
+   },
+   {
+    "actor": "John Hillerman",
+    "personaje": "Jonathan Higgins"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "6QM2Xn5NKAjWPPk3FAGScP",
+  "pista": "Little House On the Prairie",
+  "serie": "Little House on the Prairie",
+  "serie_es": "Little House on the Prairie",
+  "anio_estreno": 1974,
+  "wikidata": "Q839869",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Michael Landon",
+    "personaje": null
+   },
+   {
+    "actor": "Melissa Gilbert",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "1VszMUdu2eDbMLkfwGljFQ",
+  "pista": "Kojak",
+  "serie": "Kojak",
+  "serie_es": "Kojak",
+  "anio_estreno": 1973,
+  "wikidata": "Q510554",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Sylvester Stallone",
+    "personaje": null
+   },
+   {
+    "actor": "Christopher Walken",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2hbTbweD3fR4DHO1lDAUVb",
+  "pista": "Expediente X",
+  "serie": "The X-Files",
+  "serie_es": "The X-Files",
+  "anio_estreno": 1993,
+  "wikidata": "Q2744",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Jack Black",
+    "personaje": null
+   },
+   {
+    "actor": "Gillian Anderson",
+    "personaje": "Dana Scully"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "0XMj5XkNKTkyEZWXCqc2mD",
+  "pista": "Miami Vice",
+  "serie": "Miami Vice",
+  "serie_es": "Miami Vice",
+  "anio_estreno": 1984,
+  "wikidata": "Q559321",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Don Johnson",
+    "personaje": "James \"Sonny\" Crockett"
+   },
+   {
+    "actor": "Philip Michael Thomas",
+    "personaje": "Ricardo Tubbs"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2W0eVWciO7RCbL4QhnD5qm",
+  "pista": "Falcon Crest - Theme from Season One (Bill Conti)",
+  "serie": "Falcon Crest",
+  "serie_es": "Falcon Crest",
+  "anio_estreno": 1981,
+  "wikidata": "Q662341",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Jane Wyman",
+    "personaje": null
+   },
+   {
+    "actor": "Lorenzo Lamas",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "3YxMmgX30boopUevfHeqQG",
+  "pista": "Twin Peaks Theme",
+  "serie": "Twin Peaks",
+  "serie_es": "Twin Peaks",
+  "anio_estreno": 1990,
+  "wikidata": "Q2085",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "David Bowie",
+    "personaje": "Phillip Jeffries"
+   },
+   {
+    "actor": "David Lynch",
+    "personaje": "Gordon Cole"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "0AUWZaBnDPZ2CVMB2fgoiO",
+  "pista": "Hawaii 5-0",
+  "serie": "Hawaii Five-O",
+  "serie_es": "Hawaii Five-O",
+  "anio_estreno": 1968,
+  "wikidata": "Q697407",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Jack Lord",
+    "personaje": null
+   },
+   {
+    "actor": "James MacArthur",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "00greyAsNQ9l6PewYq1iqR",
+  "pista": "La Dimensió Desconeguda",
+  "serie": "The Twilight Zone",
+  "serie_es": "The Twilight Zone",
+  "anio_estreno": 1959,
+  "wikidata": "Q742103",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Rod Serling",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "6xaxFYLv62HOt5otCeHYQK",
+  "pista": "House Of Cards Main Title Theme",
+  "serie": "House of Cards",
+  "serie_es": "House of Cards",
+  "anio_estreno": 2013,
+  "wikidata": "Q3330940",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Kevin Spacey",
+    "personaje": "Frank Underwood"
+   },
+   {
+    "actor": "Robin Wright",
+    "personaje": "Claire Underwood"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2W99Had0ohYlPoIbYn4NqJ",
+  "pista": "Frasier",
+  "serie": "Frasier",
+  "serie_es": "Frasier",
+  "anio_estreno": 1993,
+  "wikidata": "Q209282",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Kelsey Grammer",
+    "personaje": "Frasier Crane"
+   },
+   {
+    "actor": "John Mahoney",
+    "personaje": "Martin Crane"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2wqmfNYxkxfw2KHRqkxTA1",
+  "pista": "Sex And The City Theme",
+  "serie": "Sex and the City",
+  "serie_es": "Sex and the City",
+  "anio_estreno": 1998,
+  "wikidata": "Q35791",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Sarah Jessica Parker",
+    "personaje": "Carrie Bradshaw"
+   },
+   {
+    "actor": "Kim Cattrall",
+    "personaje": "Samantha Jones"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "4RtOJ6TCFCZZe6H6ijExE3",
+  "pista": "Sons of Anarchy Theme",
+  "serie": "Sons of Anarchy",
+  "serie_es": "Sons of Anarchy",
+  "anio_estreno": 2008,
+  "wikidata": "Q171254",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Ron Perlman",
+    "personaje": "Clay Morrow"
+   },
+   {
+    "actor": "Charlie Hunnam",
+    "personaje": "Jax Teller"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "0HIwcD6kicYqmY0yGWdZId",
+  "pista": "Two and a Half Men (Manly Men)",
+  "serie": "Two and a Half Men",
+  "serie_es": "Two and a Half Men",
+  "anio_estreno": 2003,
+  "wikidata": "Q189267",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Ashton Kutcher",
+    "personaje": "Walden Schmidt"
+   },
+   {
+    "actor": "Charlie Sheen",
+    "personaje": "Charlie Harper"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "7nC4YIHqW3Xs7g0GPvkwYY",
+  "pista": "Dallas: Theme From Dallas",
+  "serie": "Dallas",
+  "serie_es": "Dallas",
+  "anio_estreno": 1978,
+  "wikidata": "Q168708",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Larry Hagman",
+    "personaje": "J. R. Ewing"
+   },
+   {
+    "actor": "Patrick Duffy",
+    "personaje": "Bobby Ewing"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "3CfRAn1rpp7yqtMxglFDu9",
+  "pista": "Theme from the Flintstones",
+  "serie": "The Flintstones",
+  "serie_es": "Los Picapiedra",
+  "anio_estreno": 1960,
+  "wikidata": "Q201358",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Fred Flintstone",
+    "personaje": "Fred Flintstone",
+    "voz": "Alan Reed"
+   },
+   {
+    "actor": "Wilma Flintstone",
+    "personaje": "Wilma Flintstone",
+    "voz": "Jean Vander Pyl"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2jMrrIhYjXLtnstkg9GWJg",
+  "pista": "We Are! (One Piece) Opening 1",
+  "serie": "One Piece",
+  "serie_es": "One Piece",
+  "anio_estreno": 1999,
+  "wikidata": "Q710324",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Monkey D. Luffy",
+    "personaje": "Monkey D. Luffy",
+    "voz": "Mayumi Tanaka"
+   },
+   {
+    "actor": "Roronoa Zoro",
+    "personaje": "Roronoa Zoro",
+    "voz": "Kazuya Nakai"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "1nThz7yEG2vbyI4UmInj5z",
+  "pista": "Number One - Bankai",
+  "serie": "Bleach",
+  "serie_es": "Bleach: Burîchi",
+  "anio_estreno": 2004,
+  "wikidata": "Q5362638",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Masakazu Morita",
+    "personaje": null
+   },
+   {
+    "actor": "Toshihiko Seki",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "4O4pe3KUZUKtF1MSP3v4yS",
+  "pista": "Paint It Black",
+  "serie": "Wednesday",
+  "serie_es": "Wednesday",
+  "anio_estreno": 2022,
+  "wikidata": "Q105553568",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Catherine Zeta-Jones",
+    "personaje": "Morticia Addams"
+   },
+   {
+    "actor": "Jenna Ortega",
+    "personaje": "Wednesday Addams"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "1cuclT4cacekr88IvVtCpz",
+  "pista": "Woke Up This Morning",
+  "serie": "The Sopranos",
+  "serie_es": "Los Soprano",
+  "anio_estreno": 1999,
+  "wikidata": "Q23628",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "James Gandolfini",
+    "personaje": "Tony Soprano"
+   },
+   {
+    "actor": "Steve Buscemi",
+    "personaje": "Tony Blundetto"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "7oYCBKvdjrqp5vDbhDBuac",
+  "pista": "KICK BACK",
+  "serie": "Chainsaw Man",
+  "serie_es": "Chainsaw Man",
+  "anio_estreno": 2022,
+  "wikidata": "Q104211858",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Denji",
+    "personaje": "Denji",
+    "voz": "Kikunosuke Toya"
+   },
+   {
+    "actor": "Makima",
+    "personaje": "Makima",
+    "voz": "Tomori Kusunoki"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "0qMip0B2D4ePEjBJvAtYre",
+  "pista": "紅蓮華",
+  "serie": "Demon Slayer: Kimetsu no Yaiba",
+  "serie_es": "Demon Slayer: Kimetsu no Yaiba",
+  "anio_estreno": 2019,
+  "wikidata": "Q63350570",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Tanjirō Kamado",
+    "personaje": "Tanjirō Kamado",
+    "voz": "Natsuki Hanae"
+   },
+   {
+    "actor": "Nezuko Kamado",
+    "personaje": "Nezuko Kamado",
+    "voz": "Akari Kitō"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "6peoK5vIgex17ROJFWvINS",
+  "pista": "Running Up The Hill (A Deal With God) [From \"Stranger Things\"]",
+  "serie": "Stranger Things",
+  "serie_es": "Stranger Things",
+  "anio_estreno": 2016,
+  "wikidata": "Q19798734",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Winona Ryder",
+    "personaje": "Joyce Byers"
+   },
+   {
+    "actor": "Jamie Campbell Bower",
+    "personaje": "Vecna"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "5NbakuBtm6SKgmGxPS5QJh",
+  "pista": "Boss of Me (From \"Malcolm in the Middle\")",
+  "serie": "Malcolm in the Middle",
+  "serie_es": "Malcolm in the middle",
+  "anio_estreno": 2000,
+  "wikidata": "Q242596",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Bryan Cranston",
+    "personaje": "Hal Wilkerson"
+   },
+   {
+    "actor": "Frankie Muñiz",
+    "personaje": "Malcolm Wilkerson"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "7lYMS2YfWffd41s8HFhGz4",
+  "pista": "Greatest American Hero (Believe It or Not)",
+  "serie": "The Greatest American Hero",
+  "serie_es": "El gran héroe americano",
+  "anio_estreno": 1981,
+  "wikidata": "Q2297720",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "William Katt",
+    "personaje": "Ralph Hinkley"
+   },
+   {
+    "actor": "Robert Culp",
+    "personaje": "Bill Maxwell"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "34xKolWzMv1B94UuZwxcTd",
+  "pista": "The Golden Girls",
+  "serie": "The Golden Girls",
+  "serie_es": "The Golden Girls",
+  "anio_estreno": 1985,
+  "wikidata": "Q912467",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Betty White",
+    "personaje": "Rose Nylund"
+   },
+   {
+    "actor": "Bea Arthur",
+    "personaje": "Dorothy Zbornak"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "6NxKPSgpWDbeeOPxlzn7pE",
+  "pista": "Bad Things - Soundtrack Version",
+  "serie": "True Blood",
+  "serie_es": "True Blood",
+  "anio_estreno": 2008,
+  "wikidata": "Q186219",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Anna Paquin",
+    "personaje": "Sookie Stackhouse"
+   },
+   {
+    "actor": "Evan Rachel Wood",
+    "personaje": "Sophie-Anne Leclerq"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "0NtJn0DRa7LVhOK8Xzc5Zy",
+  "pista": "Theme from Moonlighting",
+  "serie": "Moonlighting",
+  "serie_es": "Luz de luna",
+  "anio_estreno": 1985,
+  "wikidata": "Q471350",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Bruce Willis",
+    "personaje": null
+   },
+   {
+    "actor": "Cybill Shepherd",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "3klCeG4WwUq40uqFj2pSxy",
+  "pista": "Theme from Mission:Impossible",
+  "serie": "Mission: Impossible",
+  "serie_es": "Misión imposible",
+  "anio_estreno": 1966,
+  "wikidata": "Q369111",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Martin Landau",
+    "personaje": null
+   },
+   {
+    "actor": "Leonard Nimoy",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "3FwscRgPhdA50LYUU5D7Ej",
+  "pista": "Theme from Fame",
+  "serie": "Fame",
+  "serie_es": "Fame",
+  "anio_estreno": 1982,
+  "wikidata": "Q640994",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Gene Anthony Ray",
+    "personaje": "Leroy Johnson"
+   },
+   {
+    "actor": "Debbie Allen",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2V0U3uLF1d0ucUSJTg5qdy",
+  "pista": "Theme from Mash (Suicide Is Painless)",
+  "serie": "M*A*S*H",
+  "serie_es": "MASH",
+  "anio_estreno": 1972,
+  "wikidata": "Q494244",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Alan Alda",
+    "personaje": "Benjamin Franklin 'Hawkeye' Pierce"
+   },
+   {
+    "actor": "David Ogden Stiers",
+    "personaje": "Charles Emerson Winchester III"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "59GxEaWNsFU3LDa1jToOah",
+  "pista": "Theme from The Addams Family",
+  "serie": "The Addams Family",
+  "serie_es": "The Addams Family",
+  "anio_estreno": 1964,
+  "wikidata": "Q266532",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Jackie Coogan",
+    "personaje": "Uncle Fester"
+   },
+   {
+    "actor": "Carolyn Jones",
+    "personaje": "Morticia Addams"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "1QHzf28GKB4xblsVPS6LPs",
+  "pista": "Forever",
+  "serie": "Euphoria",
+  "serie_es": "Euphoria",
+  "anio_estreno": 2019,
+  "wikidata": "Q56275505",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Zendaya",
+    "personaje": "Rue Bennett"
+   },
+   {
+    "actor": "Sydney Sweeney",
+    "personaje": "Cassie Howard"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "10hMM5nsZQf66ldBlgWBfG",
+  "pista": "All For Us - from the HBO Original Series Euphoria",
+  "serie": "Euphoria",
+  "serie_es": "Euphoria",
+  "anio_estreno": 2019,
+  "wikidata": "Q56275505",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Zendaya",
+    "personaje": "Rue Bennett"
+   },
+   {
+    "actor": "Sydney Sweeney",
+    "personaje": "Cassie Howard"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "4SPBOLnIJcpvYxssIY9ROv",
+  "pista": "Mandanga Style",
+  "serie": "La que se avecina",
+  "serie_es": "La que se avecina",
+  "anio_estreno": 2007,
+  "wikidata": "Q61072",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Macarena Gómez",
+    "personaje": "Lola Trujillo"
+   },
+   {
+    "actor": "Pablo Chiapella",
+    "personaje": "Amador Rivas"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2qFL8M59gEHGLJ74mP0bF6",
+  "pista": "Grey's Anatomy",
+  "serie": "Grey's Anatomy",
+  "serie_es": "Grey's Anatomy",
+  "anio_estreno": 2005,
+  "wikidata": "Q438406",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Katherine Heigl",
+    "personaje": "Izzie Stevens"
+   },
+   {
+    "actor": "Neve Campbell",
+    "personaje": "Liz Shepherd"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "3Sw4YN3tnfVY94ZLkynVs0",
+  "pista": "Main Title Theme (The Mentalist) - Extended Version",
+  "serie": "The Mentalist",
+  "serie_es": "El mentalista",
+  "anio_estreno": 2008,
+  "wikidata": "Q204228",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Malcolm McDowell",
+    "personaje": "Bret Stiles"
+   },
+   {
+    "actor": "Morena Baccarin",
+    "personaje": "Erica Flynn"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "4UZ8C40a3JtzOsU4AjEjYY",
+  "pista": "Law & Order - Main Theme",
+  "serie": "Law & Order",
+  "serie_es": "Law & Order",
+  "anio_estreno": 1990,
+  "wikidata": "Q321423",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "J. K. Simmons",
+    "personaje": "Emil Skoda"
+   },
+   {
+    "actor": "Dianne Wiest",
+    "personaje": "Nora Lewin"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "3EQ3xbQizgROebPrp8mDf3",
+  "pista": "Make It Shine (Victorious Theme) (feat. Victoria Justice)",
+  "serie": "Victorious",
+  "serie_es": "Victorious",
+  "anio_estreno": 2010,
+  "wikidata": "Q4533",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Ariana Grande",
+    "personaje": "Cat Valentine"
+   },
+   {
+    "actor": "Victoria Justice",
+    "personaje": "Tori Vega"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "4nfqCCpRFkM0V9Ms2RfbGp",
+  "pista": "Será un día fenomenal (La canción de Phineas y Ferb)",
+  "serie": "Phineas and Ferb",
+  "serie_es": "Phineas y Ferb",
+  "anio_estreno": 2007,
+  "wikidata": "Q217679",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Simon Pegg",
+    "personaje": null
+   },
+   {
+    "actor": "Ben Stiller",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "7CMIy0uwXyeBv2MvaEUJM1",
+  "pista": "Leave It All To Me (Theme from iCarly) (feat. Drake Bell)",
+  "serie": "iCarly",
+  "serie_es": "iCarly",
+  "anio_estreno": 2007,
+  "wikidata": "Q3013",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Miranda Cosgrove",
+    "personaje": "Carly Shay"
+   },
+   {
+    "actor": "Jennette McCurdy",
+    "personaje": "Sam Puckett"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "2afACv2enEQs4qkKs4YAoS",
+  "pista": "A World Without Danger",
+  "serie": "Code Lyoko",
+  "serie_es": "Código Lyoko",
+  "anio_estreno": 2003,
+  "wikidata": "Q637190",
+  "fuente": "override",
+  "reparto": [],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "6B4XeMyN3KkTE8tArmjl76",
+  "pista": "Campeones (Oliver y Benji)",
+  "serie": "Captain Tsubasa",
+  "serie_es": "Campeones: Oliver y Benji",
+  "anio_estreno": 1983,
+  "wikidata": "Q954612",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Tsubasa Ozora",
+    "personaje": "Tsubasa Ozora",
+    "voz": null
+   },
+   {
+    "actor": "Kojiro Hyuga",
+    "personaje": "Kojiro Hyuga",
+    "voz": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "6uqpHCbXPceYgS4KdzaOdU",
+  "pista": "We Rock",
+  "serie": "Camp Rock",
+  "serie_es": "Camp Rock",
+  "anio_estreno": 2008,
+  "wikidata": "Q217250",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Demi Lovato",
+    "personaje": "Mitchie Torres"
+   },
+   {
+    "actor": "Joe Jonas",
+    "personaje": "Shane Gray"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "79eUc9cUUoUOO1b5znphiU",
+  "pista": "Física o química",
+  "serie": "Física o Química",
+  "serie_es": "Física o química",
+  "anio_estreno": 2008,
+  "wikidata": "Q649097",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Úrsula Corberó",
+    "personaje": null
+   },
+   {
+    "actor": "Angy Fernández",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "6buqYaAyimysMjE8yuiaXy",
+  "pista": "Cuéntame",
+  "serie": "Cuéntame cómo pasó",
+  "serie_es": "Cuéntame cómo pasó",
+  "anio_estreno": 2001,
+  "wikidata": "Q1146803",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Imanol Arias",
+    "personaje": "Antonio Alcántara"
+   },
+   {
+    "actor": "Juan Echanove",
+    "personaje": "Miguel Alcántara"
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "5dJe4UBpo9qNBKjpwVjNkz",
+  "pista": "Que nadie me levante la voz",
+  "serie": "Aída",
+  "serie_es": "Aída",
+  "anio_estreno": 2005,
+  "wikidata": "Q2916884",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Carmen Machi",
+    "personaje": "Aída García"
+   },
+   {
+    "actor": "Paco León",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "6Dc2tCivms1s2X9myWe4ni",
+  "pista": "Tuyo (Narcos Theme) - A Netflix Original Series Soundtrack",
+  "serie": "Narcos",
+  "serie_es": "Narcos",
+  "anio_estreno": 2015,
+  "wikidata": "Q20642206",
+  "fuente": "override",
+  "reparto": [
+   {
+    "actor": "Edward James Olmos",
+    "personaje": null
+   },
+   {
+    "actor": "Luis Gómez",
+    "personaje": null
+   }
+  ],
+  "spotify_tipo": "track"
+ },
+ {
+  "spotify_id": "12YBqdgsqFBTuEVso9p6FV",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Prison Break",
+  "serie_es": "Prison Break",
+  "anio_estreno": 2005,
+  "wikidata": "Q80044",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Wentworth Miller",
+    "personaje": "Michael Scofield"
+   },
+   {
+    "actor": "Sarah Wayne Callies",
+    "personaje": "Sara Tancredi"
+   }
+  ]
+ },
+ {
+  "spotify_id": "2poAUFGkHetMzM4xzLBVhY",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Westworld",
+  "serie_es": "Westworld",
+  "anio_estreno": 2016,
+  "wikidata": "Q17572811",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Anthony Hopkins",
+    "personaje": "Robert Ford"
+   },
+   {
+    "actor": "Ed Harris",
+    "personaje": "Man in Black"
+   }
+  ]
+ },
+ {
+  "spotify_id": "7Gdn94u4xTxoIpfq2rZci9",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "The Queen's Gambit",
+  "serie_es": "Gambito de Reina",
+  "anio_estreno": 2020,
+  "wikidata": "Q85808226",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Anya Taylor-Joy",
+    "personaje": "Beth Harmon"
+   },
+   {
+    "actor": "Thomas Brodie-Sangster",
+    "personaje": null
+   }
+  ]
+ },
+ {
+  "spotify_id": "0MFKihkh4HerMGKGeuzaOq",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Beverly Hills, 90210",
+  "serie_es": "Beverly Hills",
+  "anio_estreno": 1990,
+  "wikidata": "Q117590",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Hilary Swank",
+    "personaje": "Carly Reynolds"
+   },
+   {
+    "actor": "Shannen Doherty",
+    "personaje": "Brenda Walsh"
+   }
+  ]
+ },
+ {
+  "spotify_id": "1nINHwH5P6718MK0unzYcN",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Heated Rivalry",
+  "serie_es": "Heated Rivalry",
+  "anio_estreno": 2025,
+  "wikidata": "Q136813219",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Connor Storrie",
+    "personaje": "Ilya Rozanov"
+   },
+   {
+    "actor": "François Arnaud",
+    "personaje": "Scott Hunter"
+   }
+  ]
+ },
+ {
+  "spotify_id": "3z9OjeKSTG1OtElUq3OGv8",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Moon Knight",
+  "serie_es": "Moon Knight",
+  "anio_estreno": 2022,
+  "wikidata": "Q84712802",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Oscar Isaac",
+    "personaje": "Moon Knight"
+   },
+   {
+    "actor": "Ethan Hawke",
+    "personaje": null
+   }
+  ]
+ },
+ {
+  "spotify_id": "5mDAGNDwmn9REYkLpZld2o",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Angel",
+  "serie_es": "Ángel",
+  "anio_estreno": 1999,
+  "wikidata": "Q212156",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Alyson Hannigan",
+    "personaje": "Willow Rosenberg"
+   },
+   {
+    "actor": "Sarah Michelle Gellar",
+    "personaje": "Buffy Summers"
+   }
+  ]
+ },
+ {
+  "spotify_id": "5waqqOC8evWe8Omug9DcqC",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "The End of the F***ing World",
+  "serie_es": "The End of the F***ing World",
+  "anio_estreno": 2017,
+  "wikidata": "Q30636463",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Jessica Barden",
+    "personaje": null
+   },
+   {
+    "actor": "Alex Lawther",
+    "personaje": null
+   }
+  ]
+ },
+ {
+  "spotify_id": "4d65jQefqOs6KWxqCT6VVF",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Austin & Ally",
+  "serie_es": "Austin & Ally",
+  "anio_estreno": 2011,
+  "wikidata": "Q780941",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Ross Lynch",
+    "personaje": "Austin Moon"
+   },
+   {
+    "actor": "Laura Marano",
+    "personaje": "Ally Dawson"
+   }
+  ]
+ },
+ {
+  "spotify_id": "1vsBrxKGhhrtWyq6xy7Nrs",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Violetta",
+  "serie_es": "Violetta",
+  "anio_estreno": 2012,
+  "wikidata": "Q1976180",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Tini Stoessel",
+    "personaje": null
+   },
+   {
+    "actor": "Jorge Blanco",
+    "personaje": null
+   }
+  ]
+ },
+ {
+  "spotify_id": "5caURUJkjPFZt4KqHaBbaE",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "According to Jim",
+  "serie_es": "According to Jim",
+  "anio_estreno": 2001,
+  "wikidata": "Q757318",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Jim Belushi",
+    "personaje": "James \"Jim\" Orenthal"
+   },
+   {
+    "actor": "Courtney Thorne-Smith",
+    "personaje": "Cheryl"
+   }
+  ]
+ },
+ {
+  "spotify_id": "2YfpMP5spbYfj85yyziZ5w",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "In Treatment",
+  "serie_es": "In Treatment",
+  "anio_estreno": 2008,
+  "wikidata": "Q1465636",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Gabriel Byrne",
+    "personaje": "Paul Weston"
+   },
+   {
+    "actor": "Irrfan Khan",
+    "personaje": null
+   }
+  ]
+ },
+ {
+  "spotify_id": "6cSjuvltWcdBKlHIuMF99C",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Bia",
+  "serie_es": "Bia",
+  "anio_estreno": 2019,
+  "wikidata": "Q56192526",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Julio Peña",
+    "personaje": null
+   },
+   {
+    "actor": "Isabela Souza",
+    "personaje": null
+   }
+  ]
+ },
+ {
+  "spotify_id": "6AxUPOBKiXtESkwzv0vTct",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Patito Feo",
+  "serie_es": "Patito Feo",
+  "anio_estreno": 2007,
+  "wikidata": "Q1975263",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Brenda Asnicar",
+    "personaje": null
+   },
+   {
+    "actor": "Griselda Siciliani",
+    "personaje": null
+   }
+  ]
+ },
+ {
+  "spotify_id": "0XtrUcoB2gC2XMO7Qrz9WS",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Good Boy",
+  "serie_es": "Un chico ejemplar",
+  "anio_estreno": 2025,
+  "wikidata": "Q130200788",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Park Bo-gum",
+    "personaje": null
+   },
+   {
+    "actor": "Kim So-hyun",
+    "personaje": null
+   }
+  ]
+ },
+ {
+  "spotify_id": "0RbxberB1bvAXAam2Ul2Ny",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Two Weeks",
+  "serie_es": "Two Weeks",
+  "anio_estreno": 2013,
+  "wikidata": "Q13432195",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Lee Jun-ki",
+    "personaje": "Jang Tae-san"
+   },
+   {
+    "actor": "Park Ha-sun",
+    "personaje": "Kim Seo-hyun"
+   }
+  ]
+ },
+ {
+  "spotify_id": "2RTH0488SqLfL49MoQT2OL",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "31 Minutos",
+  "serie_es": "31 minutos",
+  "anio_estreno": 2003,
+  "wikidata": "Q2737050",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Pedro Peirano",
+    "personaje": "Tulio Triviño"
+   },
+   {
+    "actor": "Álvaro Díaz",
+    "personaje": "Juan Carlos Bodoque"
+   }
+  ]
+ },
+ {
+  "spotify_id": "3rxj1eHjamXQyJHLVPOpHm",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Julie and the Phantoms",
+  "serie_es": "Julie and the Phantoms",
+  "anio_estreno": 2020,
+  "wikidata": "Q98828259",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Madison Reyes",
+    "personaje": "Julie Molina"
+   },
+   {
+    "actor": "Charlie Gillespie",
+    "personaje": "Luke Patterson"
+   }
+  ]
+ },
+ {
+  "spotify_id": "3m9LwtjbdOgU4XYPkhos50",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Sex&Drugs&Rock&Roll",
+  "serie_es": "Sex&Drugs&Rock&Roll",
+  "anio_estreno": 2015,
+  "wikidata": "Q18357298",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Elizabeth Gillies",
+    "personaje": null
+   },
+   {
+    "actor": "John Corbett",
+    "personaje": null
+   }
+  ]
+ },
+ {
+  "spotify_id": "4SxYzcAziHlRd06QMAbva7",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Do You Like Brahms?",
+  "serie_es": "Do You Like Brahms?",
+  "anio_estreno": 2020,
+  "wikidata": "Q97233126",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Park Eun-bin",
+    "personaje": "Chae Song-ah"
+   },
+   {
+    "actor": "Kim Min-jae",
+    "personaje": "Park Joon-young"
+   }
+  ]
+ },
+ {
+  "spotify_id": "4zKd7rKQ7dXKXEEGcRoFNN",
+  "spotify_tipo": "album",
+  "pista": null,
+  "serie": "Selena: The Series",
+  "serie_es": "Selena: la serie",
+  "anio_estreno": 2020,
+  "wikidata": "Q68249892",
+  "fuente": "juego.json",
+  "reparto": [
+   {
+    "actor": "Christian Serratos",
+    "personaje": null
+   },
+   {
+    "actor": "Ricardo Chavira",
+    "personaje": null
+   }
+  ]
+ }
+]
