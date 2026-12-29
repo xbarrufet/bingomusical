@@ -7,6 +7,7 @@ const { handle: handleGames } = require('./routes/games');
 const { handle: handleTv } = require('./routes/tv');
 const { handle: handlePlaylists } = require('./routes/playlists');
 const { handle: handleSpotify } = require('./routes/spotify');
+const { handle: handleHitsterSoundtracks } = require('./routes/hitster-soundtracks');
 // Només existeixen en mode supabase (credencials per organitzador i configuració d'auth).
 const { handle: handleSpotifyCredentials } = isSupabase ? require('./routes/spotify-credentials') : {};
 const { handle: handleAuth } = isSupabase ? require('./routes/auth') : {};
@@ -26,6 +27,8 @@ async function api(req, res, url) {
   if (parts[1] === 'tv') await handleTv(req, res, url);
   if (res.headersSent) return true;
   if (parts[1] === 'playlists') await handlePlaylists(req, res, url);
+  if (res.headersSent) return true;
+  if (parts[1] === 'hitster' && parts[2] === 'soundtracks') await handleHitsterSoundtracks(req, res, url);
   if (res.headersSent) return true;
   if (parts[1] === 'spotify' && handleSpotifyCredentials) await handleSpotifyCredentials(req, res, url);
   if (res.headersSent) return true;

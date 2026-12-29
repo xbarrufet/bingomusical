@@ -73,12 +73,33 @@ function discoveryValidate(config) {
   return LYRICS_MODES.includes(config.lyrics) ? [] : [{ field: 'lyrics', message: 'El mode de lletra ha de ser off, after-reveal o always' }];
 }
 
+const HITSTER_COLORS = ['green', 'pink', 'purple', 'yellow', 'blue'];
+const HITSTER_DIFFICULTIES = ['basic'];
+const HITSTER_DEFAULT_SONG_SECONDS = 25;
+
+function hitsterDefaults() {
+  return { difficulty: 'basic', songSeconds: HITSTER_DEFAULT_SONG_SECONDS };
+}
+function hitsterNormalize(input) {
+  const source = input && typeof input === 'object' ? input : {};
+  const difficulty = source.difficulty === undefined || source.difficulty === null || source.difficulty === '' ? 'basic' : String(source.difficulty);
+  const songSeconds = source.songSeconds === undefined || source.songSeconds === null || source.songSeconds === '' ? HITSTER_DEFAULT_SONG_SECONDS : toInteger(source.songSeconds);
+  return { difficulty, songSeconds };
+}
+function hitsterValidate(config) {
+  const errors = [];
+  if (!HITSTER_DIFFICULTIES.includes(config.difficulty)) errors.push({ field: 'difficulty', message: 'La dificultat Hitster disponible és Basic' });
+  if (!Number.isInteger(config.songSeconds) || config.songSeconds < 1 || config.songSeconds > 600) errors.push({ field: 'songSeconds', message: 'La durada ha de ser un enter entre 1 i 600 segons' });
+  return errors;
+}
+
 const games = {
   bingo: { id: 'bingo', name: 'Bingo', playlistLimits: () => ({ min: minimumPlaylistSongs(), max: maximumPlaylistSongs() }), description: 'Cartrons amb cançons: marca les que van sonant.', available: true, defaults: bingoDefaults, normalizeConfig: bingoNormalize, validate: bingoValidate, validateSetup: bingoValidateSetup },
   discovery: { id: 'discovery', name: 'Descobriment', playlistLimits: () => null, description: 'Sense sala ni cartrons: només anar descobrint les cançons (per a cartrons físics de bingo o Hitster).', available: true, usesPlayers: false, playlistDisplay: { show: true, onlyDiscovered: false }, defaults: () => ({ lyrics: DEFAULT_LYRICS_MODE }), normalizeConfig: discoveryNormalize, validate: discoveryValidate },
   // Activitat de sala sense cartrons ni playlist: no s'ofereix al wizard (s'hi entra des del botó «Karaoke» de la portada).
   karaoke: { id: 'karaoke', name: 'Karaoke', playlistLimits: () => null, description: 'Cua de cançons demanades pels jugadors, amb la lletra a la pantalla.', available: false, hidden: true, usesPlayers: true, defaults: () => ({ lyrics: 'always' }), normalizeConfig: () => ({ lyrics: 'always' }), validate: () => [] },
-  hitster: { id: 'hitster', name: 'Hitster', playlistLimits: () => null, description: 'Ordena les cançons per any de publicació.', available: false, defaults: () => ({}), normalizeConfig: () => ({}), validate: () => [{ field: 'gameType', message: 'El Hitster encara no està disponible' }] }
+  hitster: { id: 'hitster', name: 'Hitster', playlistLimits: () => null, description: 'Ordena les cançons per any de publicació.', available: false, defaults: () => ({}), normalizeConfig: () => ({}), validate: () => [{ field: 'gameType', message: 'El Hitster encara no està disponible' }] },
+  'hitster-bso': { id: 'hitster-bso', name: 'Hitster BSO', playlistLimits: () => null, description: 'Endevina pel·lícules i sèries a partir de la seva banda sonora.', available: true, usesPlayers: true, defaults: hitsterDefaults, normalizeConfig: hitsterNormalize, validate: hitsterValidate }
 };
 
 function getGame(id) { return games[String(id || 'bingo')] || null; }
@@ -96,4 +117,4 @@ function minimumSongsForConfig(config) { return Math.max(config.columns, config.
 
 const isKaraoke = game => game?.gameType === 'karaoke';
 
-module.exports = { playlistLimitsFor, isKaraoke, usesPlayers, normalizePlaylistDisplay, getGame, publicCatalog, configForGame, minimumSongsForConfig, bingoDefaults };
+module.exports = { playlistLimitsFor, isKaraoke, usesPlayers, normalizePlaylistDisplay, getGame, publicCatalog, configForGame, minimumSongsForConfig, bingoDefaults, hitsterDefaults, hitsterValidate, HITSTER_COLORS };

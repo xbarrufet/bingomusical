@@ -28,6 +28,7 @@ function hydrateGame(gameRow, participantRows, cardRows, drawRows) {
     paused: Boolean(gameRow.paused),
     revealed: Boolean(gameRow.revealed),
     playback: gameRow.playback || null,
+    hitster: gameRow.game_config?.hitster || null,
     createdAt: new Date(gameRow.created_at).getTime(),
     players: participantRows.map(row => ({
       id: row.id,
@@ -36,7 +37,7 @@ function hydrateGame(gameRow, participantRows, cardRows, drawRows) {
       connectedAt: row.connected_at ? new Date(row.connected_at).getTime() : null,
       lastSeenAt: row.last_seen_at ? new Date(row.last_seen_at).getTime() : null,
       joinTokenHash: row.join_token_hash || null,
-      card: cards.has(row.id) ? { playerId: row.id, rows: config.rows, columns: config.columns, cells: cards.get(row.id) } : null
+      card: cards.has(row.id) ? { playerId: row.id, rows: gameType === 'hitster-bso' ? 5 : config.rows, columns: gameType === 'hitster-bso' ? 5 : config.columns, cells: cards.get(row.id) } : null
     }))
   };
 }
@@ -75,7 +76,7 @@ async function saveGame(game) {
     playlist_snapshot: game.playlist,
     card_fields: game.cardFields,
     game_type: game.gameType || 'bingo',
-    game_config: { ...configForGame(game), ...(game.playlistDisplay ? { playlistDisplay: game.playlistDisplay } : {}), ...(game.deviceId ? { deviceId: game.deviceId } : {}) },
+    game_config: { ...configForGame(game), ...(game.playlistDisplay ? { playlistDisplay: game.playlistDisplay } : {}), ...(game.deviceId ? { deviceId: game.deviceId } : {}), ...(game.hitster ? { hitster: game.hitster } : {}) },
     status: game.status,
     paused: Boolean(game.paused),
     revealed: Boolean(game.revealed),

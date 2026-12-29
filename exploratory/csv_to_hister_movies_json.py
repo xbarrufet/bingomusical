@@ -24,6 +24,7 @@ UA = {"User-Agent": "soundtrack-game-tools/0.1", "Accept": "application/json"}
 MIN_INTERVAL = max(0.25, float(os.environ.get("TMDB_DELAY", "1")))
 LAST_REQUEST = 0.0
 STATS = {"requests": 0, "cache_hit": 0, "cache_miss": 0, "retries": 0, "errors": 0}
+CAST_LIMIT = 5
 
 
 def load_local_env():
@@ -201,12 +202,14 @@ def enrich(row, cache, forced_title=None, forced_media=None, forced_year=None):
         reparto.append({"actor": character if animated and character else actor,
                         "personaje": character,
                         **({"voz": actor} if animated and character else {})})
-        if len(reparto) >= 5:
+        if len(reparto) >= CAST_LIMIT:
             break
-    directors = [x["name"] for x in details_.get("credits", {}).get("crew", [])
-                 if x.get("job") == "Director"]
-    if media == "tv" and not directors:
+    if media == "tv":
+        # TMDB representa a los responsables de una serie en `created_by`.
         directors = [x.get("name") for x in details_.get("created_by", []) if x.get("name")]
+    else:
+        directors = [x["name"] for x in details_.get("credits", {}).get("crew", [])
+                     if x.get("job") == "Director"]
     title = item.get("title" if media == "movie" else "name")
     date = item.get("release_date" if media == "movie" else "first_air_date") or ""
     confidence = forced_title is not None or max(match[0], match[1] >= 0.8)

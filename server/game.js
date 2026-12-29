@@ -4,6 +4,7 @@ const { playlistSummary } = require('./playlists');
 const { configForGame } = require('./games-catalog');
 const { publicPlayback } = require('./playback');
 const { KARAOKE_MAX_QUEUE } = require('./config');
+const { HITSTER_COLORS } = require('./games-catalog');
 
 // Vista pública del Karaoke: cap token ni identificador de jugador. `mine` només es calcula si el jugador s'identifica.
 function karaokeView(game, audience, playerId) {
@@ -18,7 +19,55 @@ function karaokeView(game, audience, playerId) {
 function publicGame(game, audience = 'admin', { playerId = null } = {}) {
   const drawn = audience === 'player' ? game.drawn.map(song => ({ playlistNumber: song.playlistNumber })) : audience === 'screen' ? game.drawn.map(song => song.revealed ? song : {}) : game.drawn;
   const players = game.players.map(({ joinTokenHash, connectedAt, lastSeenAt, ...player }) => player);
-  return { id: game.id, gameType: game.gameType || 'bingo', config: configForGame(game), playlist: playlistSummary(game.playlist), cardFields: game.cardFields, maxSongs: game.maxSongs, players, drawn, paused: game.paused, revealed: game.revealed, status: game.status, playlistDisplay: game.playlistDisplay || { show: false, onlyDiscovered: false }, createdAt: game.createdAt, ...(game.gameType === 'karaoke' ? { karaoke: karaokeView(game, audience, playerId) } : {}), ...(audience === 'player' ? {} : { playback: publicPlayback(game) }), ...(audience === 'admin' ? { deviceId: game.deviceId || null, playbackWarning: game.playbackWarning || null } : {}) };
+  const result = { id: game.id, gameType: game.gameType || 'bingo', config: configForGame(game), playlist: playlistSummary(game.playlist), cardFields: game.cardFields, maxSongs: game.maxSongs, players, drawn, paused: game.paused, revealed: game.revealed, status: game.status, playlistDisplay: game.playlistDisplay || { show: false, onlyDiscovered: false }, createdAt: game.createdAt, ...(game.gameType === 'karaoke' ? { karaoke: karaokeView(game, audience, playerId) } : {}), ...(audience === 'player' ? {} : { playback: publicPlayback(game) }), ...(audience === 'admin' ? { deviceId: game.deviceId || null, playbackWarning: game.playbackWarning || null } : {}) };
+  if (game.gameType === 'hitster-bso') result.hitster = hitsterView(game, audience, playerId);
+  return result;
+}
+
+function hitsterView(game, audience, playerId = null) {
+  const hitster = game.hitster || { usedSoundtrackIds: [], currentRound: null, winners: [] };
+  const round = hitster.currentRound;
+  if (!round) return {
+    colors: HITSTER_COLORS,
+    round: null,
+    winners: hitster.winners || [],
+    ...(audience !== 'player' ? { correctColors: hitster.correctColors || {} } : {})
+  };
+  const answers = (round.answers || []).map(answer => ({
+    playerId: answer.playerId,
+    playerName: answer.playerName,
+    submittedAt: answer.submittedAt,
+    status: answer.status,
+    ...(audience === 'admin' || audience === 'screen' || (audience === 'player' && answer.playerId === playerId) ? { value: answer.value, correct: answer.correct, automaticCorrect: answer.automaticCorrect ?? answer.correct ?? null, validatedCorrect: answer.validatedCorrect ?? answer.correct ?? null, validationStatus: answer.validationStatus ?? answer.status } : {})
+  }));
+  const base = {
+    id: round.id,
+    color: round.color,
+    startedAt: round.startedAt,
+    deadlineAt: round.deadlineAt,
+    startOffsetMs: round.startOffsetMs || 0,
+    pauseRequestedAt: round.pauseRequestedAt || null,
+    playbackPausedAt: round.playbackPausedAt || null,
+    playbackPauseError: round.playbackPauseError || null,
+    status: round.status,
+    validationConfirmedAt: round.validationConfirmedAt || null,
+    answeredPlayerIds: answers.map(answer => answer.playerId),
+    myAnswer: answers.find(answer => answer.playerId === playerId) || null,
+    answers
+  };
+  if (audience !== 'player') base.question = round.question;
+  else base.question = round.question;
+  if (audience === 'admin') base.soundtrack = round.soundtrack;
+  if (round.status !== 'answering') {
+    base.solution = round.solution;
+    base.winners = hitster.winners || [];
+  }
+  return {
+    colors: HITSTER_COLORS,
+    round: base,
+    winners: hitster.winners || [],
+    ...(audience !== 'player' ? { correctColors: hitster.correctColors || {} } : {})
+  };
 }
 
 function randomize(items) { return [...items].sort(() => Math.random() - 0.5); }
@@ -82,6 +131,7 @@ function cardPattern(capacities, rowCount, numbersPerRow) {
 }
 
 function createCard(game, playerId) {
+  if (game.gameType === 'hitster-bso') return createHitsterCard(playerId);
   const { columns, rows: rowCount, numbersPerRow } = configForGame(game);
   const songs = (game.playlist.songs || []).map((song, index) => ({ ...song, number: index + 1 }));
   if (songs.length < columns) throw new Error(`La playlist necessita almenys ${columns} cançons per omplir les columnes`);
@@ -111,6 +161,17 @@ function createCard(game, playerId) {
   return { playerId, rows: rowCount, columns, cells };
 }
 
+function createHitsterCard(playerId) {
+  const colors = randomize(HITSTER_COLORS.flatMap(color => Array.from({ length: 5 }, () => color)));
+  return { playerId, rows: 5, columns: 5, cells: colors.map((color, index) => ({ id: `${playerId}-${index}`, row: Math.floor(index / 5), column: index % 5, color, marked: false })) };
+}
+
+function hitsterHasLine(cells) {
+  const rows = Array.from({ length: 5 }, (_, row) => cells.slice(row * 5, row * 5 + 5).map(cell => Boolean(cell.marked)));
+  const lines = [...rows, ...Array.from({ length: 5 }, (_, column) => rows.map(row => row[column])), [0, 1, 2, 3, 4].map(index => rows[index][index]), [0, 1, 2, 3, 4].map(index => rows[index][4 - index])];
+  return lines.some(line => line.every(Boolean));
+}
+
 function syncDrawnMarks(game, card) {
   const drawnNumbers = new Set((game.drawn || []).map(song => String(song.playlistNumber ?? song.number ?? '')));
   for (const cell of card.cells || []) if (!cell.empty && drawnNumbers.has(String(cell.number))) cell.marked = true;
@@ -124,4 +185,4 @@ function localIp() {
 }
 
 function newGameId() { return crypto.randomBytes(3).toString('hex').toUpperCase(); }
-module.exports = { cardPattern, publicGame, createCard, syncDrawnMarks, localIp, newGameId };
+module.exports = { cardPattern, publicGame, createCard, syncDrawnMarks, localIp, newGameId, createHitsterCard, hitsterHasLine };

@@ -39,7 +39,8 @@ def load_local_env():
 load_local_env()
 UA = {"User-Agent": "soundtrack-game-tools/0.1", "Accept": "application/json"}
 DELAY = float(os.environ.get("REQ_DELAY", "1"))
-DEFAULT_N = 5
+CAST_LIMIT = 5
+DEFAULT_N = CAST_LIMIT
 TMDB_MIN_INTERVAL = max(0.25, float(os.environ.get("TMDB_DELAY", "1")))
 TMDB_LAST_REQUEST = 0.0
 TMDB_STATS = collections.Counter()
@@ -122,9 +123,11 @@ def tmdb_cache_get(cache, key, path, params=None):
 
 def tmdb_match(work, cache):
     """Encuentra la película/serie TMDB usando IMDb o título y año."""
-    is_tv = "anio_estreno" in work or "serie" in work
+    is_tv = work.get("tmdb_tipo") == "tv" or "anio_estreno" in work or "serie" in work
     year = work.get("anio_estreno", work.get("anio"))
-    title = work.get("serie") or work.get("titulo_en") or work.get("titulo_es")
+    title = work.get("serie") or work.get("titulo") or work.get("titulo_en") or work.get("titulo_es")
+    if work.get("tmdb_id"):
+        return {"id": work["tmdb_id"]}
     candidates = []
     imdb = work.get("imdb") or ""
     imdb_id = re.search(r"tt\d+", imdb)
@@ -152,17 +155,17 @@ def tmdb_match(work, cache):
 
 
 def tmdb_reparto(work, n, cache):
-    """Obtiene reparto de TMDB con el formato común del juego."""
+    """Obtiene reparto y responsables de TMDB con el formato común del juego."""
     match = tmdb_match(work, cache)
     if not match or not match.get("id"):
-        return []
-    is_tv = "anio_estreno" in work or "serie" in work
+        return [], []
+    is_tv = work.get("tmdb_tipo") == "tv" or "anio_estreno" in work or "serie" in work
     endpoint = f"/tv/{match['id']}" if is_tv else f"/movie/{match['id']}"
     append = "aggregate_credits" if is_tv else "credits"
     key = f"details:{'tv' if is_tv else 'movie'}:{match['id']}"
     details = tmdb_cache_get(cache, key, endpoint, {"language": "en-US", "append_to_response": append})
     if not details:
-        return []
+        return [], []
     credits = details.get(append, {})
     cast = credits.get("cast", [])
     animated = any(g.get("name") == "Animation" or g.get("id") == 16 for g in details.get("genres", []))
@@ -198,7 +201,10 @@ def tmdb_reparto(work, n, cache):
             result.append({"actor": name, "personaje": character or None})
         if n is not None and len(result) >= n:
             break
-    return result
+    directors = []
+    if is_tv:
+        directors = [item.get("name") for item in details.get("created_by", []) if item.get("name")]
+    return result, directors
 
 
 def cast(qids):
@@ -240,7 +246,7 @@ def years(qids):
 
 def source_qid(work, allc, work_years):
     """Elige la entidad con reparto que mejor encaja con el año de la obra."""
-    qids = [work["wikidata"], *work.get("wikidata_alt", [])]
+    qids = [q for q in [work.get("wikidata"), *work.get("wikidata_alt", [])] if q]
     expected = work.get("anio", work.get("anio_estreno"))
     try:
         expected = int(expected) if expected is not None else None
@@ -309,7 +315,7 @@ def main():
     use_tmdb = bool(os.environ.get("TMDB_READ_ACCESS_TOKEN") or os.environ.get("TMDB_API_KEY"))
     print(f"TMDB: {'activo' if use_tmdb else 'sin credenciales; solo Wikidata'} | "
           f"intervalo minimo: {TMDB_MIN_INTERVAL:g}s | cache: {len(tmdb_cache)} entradas", flush=True)
-    ids = sorted({q for o in data for q in [o["wikidata"], *o.get("wikidata_alt", [])]})
+    ids = sorted({q for o in data for q in [o.get("wikidata"), *o.get("wikidata_alt", [])] if q})
     all_years = {}
     allc = {}
     for i in range(0, len(ids), 60):
@@ -323,24 +329,27 @@ def main():
     pers = {k: v for k, v in json.load(open(pp, encoding="utf-8")).items() if not k.startswith("_")} if os.path.exists(pp) else {}
     con = 0
     for index, o in enumerate(data, 1):
-        q = source_qid(o, allc, all_years)
-        tmdb = tmdb_reparto(o, n, tmdb_cache) if use_tmdb else []
+        q = source_qid(o, allc, all_years) if o.get("wikidata") else None
+        tmdb, tmdb_directors = tmdb_reparto(o, n, tmdb_cache) if use_tmdb else ([], [])
         wikidata = top(allc[q], n) if q else []
         automatic = merge_reparto(tmdb, wikidata, n)
         if use_tmdb:
             json.dump(tmdb_cache, open(TMDB_CACHE_F, "w", encoding="utf-8"), ensure_ascii=False)
-        if o["wikidata"] in pers:       # protagonistas fijados a mano (solo animacion); la voz sale de Wikidata si se encuentra
+        if o.get("wikidata") in pers:       # protagonistas fijados a mano (solo animacion); la voz sale de Wikidata si se encuentra
             manual = []
             for nombre in pers[o["wikidata"]]:
-                voz = next((e["actor"] for q in [o["wikidata"], *o.get("wikidata_alt", [])] for e in allc.get(q, {}).values()
+                voz = next((e["actor"] for q in [o.get("wikidata"), *o.get("wikidata_alt", [])] if q for e in allc.get(q, {}).values()
                             if any(nombre.lower() == x.lower() for x in e["roles"])), None)
                 manual.append({"actor": nombre, "personaje": nombre, "voz": voz})
         else:
-            manual = ov.get(o["wikidata"]) or []
+            manual = ov.get(o.get("wikidata")) or []
         r = merge_reparto(manual, automatic, n)
         o["reparto"] = r
+        if use_tmdb:
+            o["director"] = tmdb_directors or None
         con += bool(r)
-        title = o.get("titulo_en") or o.get("serie") or o.get("titulo_es") or o.get("wikidata")
+        title = (o.get("titulo_en") or o.get("serie") or o.get("titulo_es") or
+                 o.get("titulo") or o.get("pista") or o.get("wikidata") or "sin título")
         sources = []
         if tmdb: sources.append(f"TMDB:{len(tmdb)}")
         if wikidata: sources.append(f"Wikidata:{len(wikidata)}")

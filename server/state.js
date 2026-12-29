@@ -21,5 +21,6 @@ const games = new Map();
 const groups = new Map();
 const importedPlaylists = new Map();
 const tvSessions = new Map();
+const hitsterSoundtracks = new Map();
 
-module.exports = { publicDir, playlistsDir, port, games, groups, importedPlaylists, tvSessions };
+module.exports = { publicDir, playlistsDir, port, games, groups, importedPlaylists, tvSessions, hitsterSoundtracks };
