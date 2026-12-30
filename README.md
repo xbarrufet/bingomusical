@@ -52,25 +52,100 @@ Si `BINGO_MODE` no està definit: mode Supabase quan hi ha `SUPABASE_URL`, mode 
 
 ## Mode local (self-hosting)
 
-### 1. Arrenca
+### Preparació pas a pas
+
+Segueix aquests passos per ordre la primera vegada. Al final tindràs l'aplicació funcionant, un usuari creat, Spotify connectat i el catàleg de Hitster BSO carregat.
+
+#### Pas 1. Instal·la les dependències
+
+Cal **Node.js 22.13 o superior** (`node -v`) i un compte de **Spotify Premium**.
 
 ```bash
-cp .env.example .env     # opcional: ajusta el port, BINGO_ALLOW_SIGNUP, etc.
 npm ci --omit=optional   # el mode local no necessita Supabase
+```
+
+#### Pas 2. Configura l'entorn (`.env` o `config.env`)
+
+L'aplicació llegeix `.env` o, si no existeix, `config.env` a l'arrel del projecte (tots dos estan ignorats per git; no els pugis mai al repositori). No sobreescriu variables que ja estiguin definides a l'entorn.
+
+```bash
+cp .env.example .env
+```
+
+Per al mode local, el fitxer mínim és:
+
+```bash
+BINGO_MODE=local          # força el mode local (si no hi ha SUPABASE_URL, ja és el valor per defecte)
+PORT=3000                 # opcional; per defecte 3000
+BINGO_ALLOW_SIGNUP=1      # alta d'usuaris oberta; posa 0 per tancar-la un cop creats els usuaris
+```
+
+| Variable | Per a què serveix |
+|---|---|
+| `BINGO_MODE` | `local` o `supabase`. Si està buida i no hi ha `SUPABASE_URL`, es fa servir el mode local. |
+| `PORT` | Port del servidor (per defecte `3000`). Si no és `3000`, defineix també `SPOTIFY_REDIRECT_URI`. |
+| `BINGO_ALLOW_SIGNUP` | `1` (per defecte) permet crear usuaris des de la pantalla de login; `0` ho tanca. |
+| `BINGO_SQLITE_PATH` | Ruta de la base SQLite (per defecte `data/bingo.sqlite`). |
+| `SPOTIFY_REDIRECT_URI` | Només si el servidor no és `http://127.0.0.1:<PORT>`. Ha de coincidir amb la de l'app de Spotify. |
+| `SPOTIFY_TOKEN_ENCRYPTION_KEY`, `SPOTIFY_STATE_SECRET` | Opcionals en mode local: si falten, es generen i es desen a `data/secrets.json`. Per definir-les tu: `openssl rand -base64 32`. |
+| `BINGO_MIN_PLAYLIST_SONGS`, `BINGO_MAX_PLAYLIST_SONGS`, `BINGO_NUM_COLUMS`, `BINGO_NUM_ROWS` | Regles del bingo (valors per defecte a `.env.example`). |
+
+Les credencials de Spotify (**Client ID** i **Client Secret**) **no van al fitxer d'entorn**: s'introdueixen per usuari a la interfície (pas 5). Les variables `SUPABASE_*` no s'han de definir en mode local: si hi són, l'aplicació arrenca en mode Supabase tret que fixis `BINGO_MODE=local`.
+
+#### Pas 3. Arrenca l'aplicació
+
+```bash
 npm start
 ```
 
-### 2. Crea el teu usuari i l'aplicació de Spotify
+Obre `http://127.0.0.1:3000/admin` (fes servir `127.0.0.1`, no `localhost`, perquè coincideixi amb la Redirect URI de Spotify). A la primera arrencada es crea `data/bingo.sqlite` (i `data/secrets.json` si no has definit les claus).
 
-1. Obre `http://127.0.0.1:3000/admin`, prem **Login** i després **Sign up** per crear el teu usuari (contrasenya d'almenys 8 caràcters).
-2. A [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) prem **Create app**. A **Redirect URI** posa `http://127.0.0.1:3000/api/spotify/callback` (ha de coincidir **exactament**; Spotify només accepta `http://` per a `127.0.0.1`, per a qualsevol altre domini cal `https://`; si no és el port 3000, defineix `SPOTIFY_REDIRECT_URI`).
-3. Enganxa el **Client ID** i el **Client Secret** al pas «Spotify» de la pantalla principal (la guia t'ho explica) i prem **Connecta Spotify**. Si l'app és en mode desenvolupament, afegeix el teu usuari a **User Management**.
+#### Pas 4. Crea els usuaris
+
+1. A `/admin` prem **Login** i després **Sign up**. Indica el nom d'usuari i una contrasenya d'almenys 8 caràcters.
+2. Repeteix-ho per a cada organitzador. Cada usuari té les seves pròpies credencials de Spotify i les seves partides.
+3. Quan tinguis tots els usuaris, tanca l'alta: posa `BINGO_ALLOW_SIGNUP=0` a l'entorn i reinicia el servidor. Els usuaris existents continuen entrant amb normalitat.
+
+Les contrasenyes es desen amb `scrypt`, les sessions duren 30 dies i no hi ha recuperació de contrasenya (si cal, afegeix un usuari nou o esborra'l de la base SQLite).
+
+#### Pas 5. Crea l'aplicació de Spotify i connecta-la
+
+1. Entra a [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) i prem **Create app**. Posa-hi un nom qualsevol.
+2. A **Redirect URI** posa `http://127.0.0.1:3000/api/spotify/callback`. Ha de coincidir **exactament** amb la que mostra l'aplicació al pas «Spotify»: Spotify només accepta `http://` per a `127.0.0.1`, per a qualsevol altre domini cal `https://`. Si el port no és el 3000, defineix `SPOTIFY_REDIRECT_URI`.
+3. Marca l'API **Web API** i desa. A **Settings** de l'app copia el **Client ID** i el **Client Secret** (*View client secret*).
+4. Si l'app és en mode desenvolupament, a **User Management** afegeix el correu del teu compte de Spotify (si no, Spotify respon 403 en reproduir).
+5. A Bingo Musical, amb la sessió iniciada, enganxa el Client ID i el Client Secret al pas «Spotify» de la pantalla principal i prem **Desa les credencials**. Es validen amb Spotify abans de desar-se.
+6. Prem **Connecta Spotify** i accepta els permisos.
 
 Les credencials i el refresh token es desen **xifrats** (AES-256-GCM) a SQLite i associats al teu usuari: només cal connectar una vegada, també després d'un reinici.
 
 > **Connecta Spotify des de la mateixa màquina** on has registrat la Redirect URI (el navegador és qui fa la redirecció). Un cop connectat, pots fer servir l'aplicació des de qualsevol dispositiu.
 
-### 3. Amb Docker
+#### Pas 6. Carrega el catàleg de Hitster BSO (JSON)
+
+El joc **Hitster BSO** no fa servir una playlist: utilitza totes les entrades actives del catàleg de bandes sonores, que cal carregar abans de crear la primera partida d'aquest tipus.
+
+1. Inicia sessió a `/admin` des del PC i prem la roda ⚙ de la barra superior, o obre directament `http://127.0.0.1:3000/settings`.
+2. Enganxa el JSON a l'àrea de text i prem **Importar JSON**. Accepta un objecte o un array no buit, ja sigui amb el format dels JSON de pel·lícules/sèries (`spotify_id`, `pista`, `titulo`, `anio`, `director`, `reparto`, `tmdb_tipo`...) o amb el format normalitzat:
+
+   ```json
+   [{ "media_type": "movie", "spotify_id": "<id de la pista a Spotify>", "track_title": "<títol de la pista>", "title": "<pel·lícula o sèrie>" }]
+   ```
+
+   Camps obligatoris: `media_type` (`movie` o `series`), `spotify_id`, `track_title` i `title`. Els JSON de pel·lícules (`titulo_es`/`titulo_en`) i de sèries (`serie`) ja generats es poden enganxar tal qual; a `tools/catalog-prep/hister/game_series.json` hi ha un exemple de sèries.
+3. La importació és **atòmica**: si una entrada és invàlida o el `spotify_id` ja existeix, no s'importa res i es mostra l'error. Corregeix el JSON i torna-ho a provar.
+4. A la llista de la dreta pots cercar, filtrar per tipus i activar o desactivar entrades (no s'esborren).
+5. Per al joc **Hitster musical** hi ha un catàleg equivalent a `/settings/music` (JSON amb `Hitster_bloque` i `canciones`).
+
+> **Important (mode local):** els catàlegs de Hitster es guarden **en memòria**, no a SQLite. Es perden en reiniciar el servidor i cal tornar a importar els JSON cada vegada que arrenquis. Guarda els JSON a mà per enganxar-los de nou.
+
+#### Pas 7. Comprova-ho i juga
+
+1. **Obre Spotify en un dispositiu** (mòbil, PC o altaveu) i deixa'l actiu: la música sona allà, no a l'aplicació.
+2. A `/admin` prem **Nova Partida**, tria el joc (Bingo, Descobriment, Hitster BSO...), el cartró i, si cal, la playlist.
+3. Els jugadors entren des de `http://<ip-del-pc>:3000/player` amb el codi de sala (vegeu «Executar-la des del mòbil»).
+
+### Amb Docker
 
 ```bash
 docker build -t bingo-musical .
