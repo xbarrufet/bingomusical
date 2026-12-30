@@ -28,4 +28,12 @@ const bingoLimits = { rows: { min: 1, max: 6 }, columns: { min: 3, max: 15 } };
 // Peticions pendents màximes a la cua de Karaoke (comptant les de l'organitzador).
 const KARAOKE_MAX_QUEUE = 5;
 
-module.exports = { KARAOKE_MAX_QUEUE, minimumPlaylistSongs, maximumPlaylistSongs, bingoNumColumns, bingoNumRows, bingoNumbersPerRow, bingoLimits };
+module.exports = {
+  KARAOKE_MAX_QUEUE,
+  minimumPlaylistSongs,
+  maximumPlaylistSongs,
+  bingoNumColumns,
+  bingoNumRows,
+  bingoNumbersPerRow,
+  bingoLimits
+};

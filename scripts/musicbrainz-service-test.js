@@ -5,9 +5,29 @@ const musicbrainz = require('../server/services/musicbrainz-service');
 async function main() {
   const originalFetch = global.fetch;
   const calls = [];
-  global.fetch = async (url) => {
+  global.fetch = async url => {
     calls.push(String(url));
-    return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ recordings: [{ id: 'mbid-1', title: 'Song', 'artist-credit': [{ name: 'Artist', artist: { type: 'Group' } }], 'first-release-date': '1984-01-01' }, { id: 'mbid-2', title: 'Song', 'artist-credit': [{ name: 'Artist', artist: { type: 'Group' } }], 'first-release-date': '1999-01-01' }] }) };
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => null },
+      json: async () => ({
+        recordings: [
+          {
+            id: 'mbid-1',
+            title: 'Song',
+            'artist-credit': [{ name: 'Artist', artist: { type: 'Group' } }],
+            'first-release-date': '1984-01-01'
+          },
+          {
+            id: 'mbid-2',
+            title: 'Song',
+            'artist-credit': [{ name: 'Artist', artist: { type: 'Group' } }],
+            'first-release-date': '1999-01-01'
+          }
+        ]
+      })
+    };
   };
   try {
     musicbrainz.clearCache();
@@ -26,8 +46,17 @@ async function main() {
     let quotaAttempt = 0;
     global.fetch = async () => {
       quotaAttempt++;
-      if (quotaAttempt === 1) return { ok: false, status: 503, headers: { get: key => key === 'retry-after' ? '0.001' : null } };
-      return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ recordings: [{ id: 'mbid-3', title: 'Song', 'artist-credit': [{ name: 'Artist', artist: { type: 'Group' } }], 'first-release-date': '1984' }] }) };
+      if (quotaAttempt === 1) return { ok: false, status: 503, headers: { get: key => (key === 'retry-after' ? '0.001' : null) } };
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        json: async () => ({
+          recordings: [
+            { id: 'mbid-3', title: 'Song', 'artist-credit': [{ name: 'Artist', artist: { type: 'Group' } }], 'first-release-date': '1984' }
+          ]
+        })
+      };
     };
     const retried = await musicbrainz.resolve({ ...song, spotifyId: 'spotify-3' }, { contact: 'admin@example.com' });
     assert.strictEqual(retried.status, 'matched');
@@ -39,4 +68,7 @@ async function main() {
     throw error;
   }
 }
-main().catch(error => { console.error(`MusicBrainz service test ERROR: ${error.stack}`); process.exitCode = 1; });
+main().catch(error => {
+  console.error(`MusicBrainz service test ERROR: ${error.stack}`);
+  process.exitCode = 1;
+});

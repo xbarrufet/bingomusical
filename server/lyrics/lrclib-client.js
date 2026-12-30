@@ -12,7 +12,9 @@ const JITTER = 0.3;
 class RateLimitedError extends Error {
   constructor(retryAfterMs) {
     super(`LRCLIB limita les peticions; es pot reintentar d'aquí ${Math.ceil(retryAfterMs / 1000)} s`);
-    this.name = 'RateLimitedError'; this.rateLimited = true; this.retryAfterMs = retryAfterMs;
+    this.name = 'RateLimitedError';
+    this.rateLimited = true;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
@@ -78,7 +80,9 @@ function createLrclibClient(options = {}) {
 
   async function perform(job) {
     const url = `${baseUrl()}${job.path}?${new URLSearchParams(job.params)}`;
-    const t = now(); lastStart = t; starts.push(t);
+    const t = now();
+    lastStart = t;
+    starts.push(t);
     const response = await fetchImpl(url, { headers: { 'User-Agent': userAgent(env) }, signal: AbortSignal.timeout(timeoutMs) });
     if (response.status === 429) return { rateLimited: true, retryAfter: response.headers?.get?.('retry-after') };
     if (response.status === 404) return { value: null };
@@ -93,23 +97,44 @@ function createLrclibClient(options = {}) {
       while (queues.interactive.length || queues.background.length) {
         const job = queues.interactive.shift() || queues.background.shift();
         // La precàrrega no espera una pausa: es reporta perquè el client la reprengui.
-        if (job.priority === 'background' && pausedForMs() > 0) { job.reject(new RateLimitedError(pausedForMs())); continue; }
+        if (job.priority === 'background' && pausedForMs() > 0) {
+          job.reject(new RateLimitedError(pausedForMs()));
+          continue;
+        }
         try {
           await waitForTurn();
           const result = await perform(job);
-          if (!result.rateLimited) { job.resolve(result.value); continue; }
+          if (!result.rateLimited) {
+            job.resolve(result.value);
+            continue;
+          }
           const retryAfterMs = startPause(result.retryAfter);
-          if (job.priority === 'background' || job.retriesLeft <= 0) { job.reject(new RateLimitedError(retryAfterMs)); continue; }
-          job.retriesLeft--; queues.interactive.unshift(job);
-        } catch (error) { job.reject(error); }
+          if (job.priority === 'background' || job.retriesLeft <= 0) {
+            job.reject(new RateLimitedError(retryAfterMs));
+            continue;
+          }
+          job.retriesLeft--;
+          queues.interactive.unshift(job);
+        } catch (error) {
+          job.reject(error);
+        }
       }
-    } finally { running = false; }
+    } finally {
+      running = false;
+    }
   }
 
   // Retorna el JSON de LRCLIB, `null` si no existeix (404) o llança (`RateLimitedError` si es limita).
   function request(path, params, { priority = 'interactive' } = {}) {
     return new Promise((resolve, reject) => {
-      queues[priority === 'background' ? 'background' : 'interactive'].push({ path, params, priority: priority === 'background' ? 'background' : 'interactive', retriesLeft: MAX_RETRIES, resolve, reject });
+      queues[priority === 'background' ? 'background' : 'interactive'].push({
+        path,
+        params,
+        priority: priority === 'background' ? 'background' : 'interactive',
+        retriesLeft: MAX_RETRIES,
+        resolve,
+        reject
+      });
       pump();
     });
   }

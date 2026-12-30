@@ -13,7 +13,9 @@ async function authenticateOrganizer(req) {
   const result = await supabase.auth.getUser(token);
   if (result.error || !result.data?.user) return null;
   const user = result.data.user;
-  const profile = await supabase.from('organizers').upsert({ id: user.id, display_name: user.user_metadata?.display_name || user.email || 'Organitzador' }, { onConflict: 'id' });
+  const profile = await supabase
+    .from('organizers')
+    .upsert({ id: user.id, display_name: user.user_metadata?.display_name || user.email || 'Organitzador' }, { onConflict: 'id' });
   if (profile.error) throw profile.error;
   return user;
 }
@@ -21,13 +23,23 @@ async function authenticateOrganizer(req) {
 // Retorna l'organitzador o respon 401/403 i retorna null. Si es passa `game`, ha de ser-ne el propietari.
 async function requireOrganizer(req, res, game) {
   const user = await authenticateOrganizer(req);
-  if (!user) { send(res, 401, { error: 'Cal iniciar sessió com a organitzador', code: 'organizer_auth_required' }); return null; }
-  if (!user.testBypass && game && game.hostId !== user.id) { send(res, 403, { error: 'No tens permisos sobre aquesta partida' }); return null; }
+  if (!user) {
+    send(res, 401, { error: 'Cal iniciar sessió com a organitzador', code: 'organizer_auth_required' });
+    return null;
+  }
+  if (!user.testBypass && game && game.hostId !== user.id) {
+    send(res, 403, { error: 'No tens permisos sobre aquesta partida' });
+    return null;
+  }
   return user;
 }
 
 function authConfig() {
-  return { configured: Boolean(process.env.SUPABASE_URL && supabasePublishableKey), url: process.env.SUPABASE_URL || null, publishableKey: supabasePublishableKey || null };
+  return {
+    configured: Boolean(process.env.SUPABASE_URL && supabasePublishableKey),
+    url: process.env.SUPABASE_URL || null,
+    publishableKey: supabasePublishableKey || null
+  };
 }
 
 module.exports = { bearerToken, authenticateOrganizer, requireOrganizer, authConfig };

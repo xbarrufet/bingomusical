@@ -64,7 +64,12 @@ async function main() {
     response = await call(base, '/api/hitster/soundtracks?mediaType=movie');
     assert.strictEqual(response.data.length, 1);
     console.log('Hitster soundtracks test OK · normalització, importació, conflictes, filtres i activació');
-  } finally { server.close(); }
+  } finally {
+    server.close();
+  }
 }
 
-main().catch(error => { console.error(`Hitster soundtracks test ERROR: ${error.stack}`); process.exitCode = 1; });
+main().catch(error => {
+  console.error(`Hitster soundtracks test ERROR: ${error.stack}`);
+  process.exitCode = 1;
+});

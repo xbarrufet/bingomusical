@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: ["test:simple", "test:supabase-mode"]
+        script: ['test:simple', 'test:supabase-mode']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

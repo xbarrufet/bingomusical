@@ -16,11 +16,24 @@ const organizerActions = {
 };
 
 // Una TV vinculada només pot executar aquestes accions, i només sobre la seva partida.
-const TV_ACTIONS = new Set(['start', 'pause', 'resume', 'reveal', 'draw', 'lyrics/offset', 'karaoke/play', 'hitster/resolve', 'hitster/validate', 'hitster/confirm', 'hitster/round']);
+const TV_ACTIONS = new Set([
+  'start',
+  'pause',
+  'resume',
+  'reveal',
+  'draw',
+  'lyrics/offset',
+  'karaoke/play',
+  'hitster/resolve',
+  'hitster/validate',
+  'hitster/confirm',
+  'hitster/round'
+]);
 
 async function handle(req, res, url) {
-  try { return await route(req, res, url); }
-  catch (error) {
+  try {
+    return await route(req, res, url);
+  } catch (error) {
     if (error instanceof service.GameError) return send(res, error.status, { error: error.message, ...error.extra });
     throw error;
   }
@@ -56,8 +69,10 @@ async function route(req, res, url) {
   if (!game) return send(res, 404, { error: 'Partida no trobada' });
   if (req.method === 'GET' && parts.length === 3) {
     const audience = url.searchParams.get('view') || 'admin';
-    if (audience === 'admin' && !await requireOrganizer(req, res, game)) return true;
-    return send(res, 200, await service.getGameView(game, audience, { playerId: url.searchParams.get('playerId') || null }), { 'Cache-Control': 'no-store' });
+    if (audience === 'admin' && !(await requireOrganizer(req, res, game))) return true;
+    return send(res, 200, await service.getGameView(game, audience, { playerId: url.searchParams.get('playerId') || null }), {
+      'Cache-Control': 'no-store'
+    });
   }
   if (req.method === 'GET' && parts.length === 5 && parts[3] === 'karaoke' && parts[4] === 'search') {
     if (game.status === 'finished') return send(res, 409, { error: 'Partida finalitzada', code: 'game_finished' });
@@ -68,11 +83,17 @@ async function route(req, res, url) {
   if (req.method === 'GET' && parts.length === 4 && parts[3] === 'songs') return send(res, 200, service.getSongs(game));
   if (req.method === 'GET' && parts.length === 4 && parts[3] === 'lyrics') return send(res, 200, await service.getLyrics(game));
   if (parts.length < 3 || req.method !== 'POST') return false;
-  const action = parts[3] === 'lyrics' || parts[3] === 'tv' || parts[3] === 'karaoke' || parts[3] === 'hitster' ? `${parts[3]}/${parts[4]}` : parts[3];
+  const action =
+    parts[3] === 'lyrics' || parts[3] === 'tv' || parts[3] === 'karaoke' || parts[3] === 'hitster' ? `${parts[3]}/${parts[4]}` : parts[3];
   // Credencial de TV: es resol abans de qualsevol altra autorització perquè mai pugui actuar com a organitzador.
   let tvOrganizer = null;
   if (req.headers['x-tv-secret']) {
-    if (!TV_ACTIONS.has(action) || (action === 'karaoke/play' && game.gameType !== 'karaoke') || (action.startsWith('hitster/') && !['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game.gameType))) return send(res, 403, { error: 'Aquesta acció no està permesa des de la TV' });
+    if (
+      !TV_ACTIONS.has(action) ||
+      (action === 'karaoke/play' && game.gameType !== 'karaoke') ||
+      (action.startsWith('hitster/') && !['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game.gameType))
+    )
+      return send(res, 403, { error: 'Aquesta acció no està permesa des de la TV' });
     const session = await getTvSession(req.headers['x-tv-session'], req.headers['x-tv-secret']);
     if (!session || session.gameId !== game.id) return send(res, 403, { error: 'La TV no està vinculada a aquesta partida' });
     tvOrganizer = { id: game.hostId, viaTv: true };
@@ -89,7 +110,8 @@ async function route(req, res, url) {
   if (action === 'mark') return send(res, 200, await service.markCell(game, await body(req)));
   if (action === 'hitster/answer') {
     const data = await body(req);
-    if (!await service.touchParticipant(game.id, data.playerId, data.joinToken)) return send(res, 401, { error: 'Token de jugador invàlid', code: 'participant_auth_required' });
+    if (!(await service.touchParticipant(game.id, data.playerId, data.joinToken)))
+      return send(res, 401, { error: 'Token de jugador invàlid', code: 'participant_auth_required' });
     return send(res, 200, await service.answerHitster(game, data));
   }
   // Peticions de Karaoke: les poden fer l'organitzador (qualsevol) i els jugadors (les seves). Mai la TV.
@@ -99,7 +121,7 @@ async function route(req, res, url) {
     if (!actor) return true;
     return send(res, 200, await (action === 'karaoke/request' ? karaoke.request : karaoke.cancel)(game, data, actor));
   }
-  const organizer = tvOrganizer || await requireOrganizer(req, res, game);
+  const organizer = tvOrganizer || (await requireOrganizer(req, res, game));
   if (!organizer) return true;
   if (action === 'tv/pair') {
     const paired = await pairTvSession((await body(req)).code, game.id);
@@ -108,7 +130,8 @@ async function route(req, res, url) {
   }
   if (action === 'lyrics/prefetch') return send(res, 200, await service.prefetchLyricsFor(game, await body(req), organizer));
   if (action === 'hitster/round') return send(res, 200, await service.startHitsterRound(game, organizer));
-  if (action === 'hitster/resolve' || action === 'hitster/validate') return send(res, 200, await service.resolveHitsterAnswer(game, await body(req)));
+  if (action === 'hitster/resolve' || action === 'hitster/validate')
+    return send(res, 200, await service.resolveHitsterAnswer(game, await body(req)));
   if (action === 'hitster/confirm') return send(res, 200, await service.confirmHitsterRound(game));
   if (action === 'hitster/ledger') return send(res, 200, await service.setHitsterCorrectColor(game, await body(req)));
   if (action === 'lyrics/offset') return send(res, 200, await service.setLyricsOffset(game, await body(req)));

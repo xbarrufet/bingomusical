@@ -12,7 +12,10 @@ function pausePlayback(playback, now = Date.now()) {
 }
 
 function resumePlayback(playback, now = Date.now()) {
-  if (playback?.pausedAt) { playback.pausedMs = (playback.pausedMs || 0) + (now - playback.pausedAt); playback.pausedAt = null; }
+  if (playback?.pausedAt) {
+    playback.pausedMs = (playback.pausedMs || 0) + (now - playback.pausedAt);
+    playback.pausedAt = null;
+  }
   return playback;
 }
 
@@ -38,7 +41,11 @@ function applyProgress(playback, progressMs, now = Date.now()) {
 
 function publicPlayback(game, now = Date.now()) {
   if (!game.playback || game.status !== 'playing' || !game.drawn.length) return null;
-  return { elapsedMs: elapsedMs(game.playback, now), running: !game.playback.pausedAt && !game.paused, offsetMs: game.playback.offsetMs || 0 };
+  return {
+    elapsedMs: elapsedMs(game.playback, now),
+    running: !game.playback.pausedAt && !game.paused,
+    offsetMs: game.playback.offsetMs || 0
+  };
 }
 
 module.exports = { MAX_OFFSET_MS, startPlayback, pausePlayback, resumePlayback, elapsedMs, setOffset, applyProgress, publicPlayback };

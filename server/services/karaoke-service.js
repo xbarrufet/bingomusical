@@ -16,17 +16,33 @@ const SEARCH_LIMIT_PER_MINUTE = 30;
 const ORGANIZER_NAME = 'Organitzador';
 const searchHits = new Map();
 
-const fail = (status, message, extra) => { throw new GameError(status, message, extra); };
-const assertKaraoke = game => { if (game.gameType !== 'karaoke') fail(400, 'Aquesta partida no és una sessió de Karaoke'); };
-const viewFor = (game, actor) => actor.player ? publicGame(game, 'player', { playerId: actor.player.id }) : publicGame(game, 'admin');
+const fail = (status, message, extra) => {
+  throw new GameError(status, message, extra);
+};
+const assertKaraoke = game => {
+  if (game.gameType !== 'karaoke') fail(400, 'Aquesta partida no és una sessió de Karaoke');
+};
+const viewFor = (game, actor) => (actor.player ? publicGame(game, 'player', { playerId: actor.player.id }) : publicGame(game, 'admin'));
 
 async function createKaraokeGame(organizer) {
   const id = core.newGameId();
   const game = {
-    id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, gameType: 'karaoke', config: { lyrics: 'always' },
-    playlist: { id: 'karaoke', name: 'Karaoke', songs: [], songCount: 0 }, cardFields: ['number', 'title', 'artist'], maxSongs: 0,
-    playlistDisplay: { show: false, onlyDiscovered: false }, status: 'playing', drawn: [], paused: false, revealed: false,
-    createdAt: Date.now(), players: [], karaokeQueue: []
+    id,
+    groupId: id,
+    hostId: organizer.testBypass ? null : organizer.id,
+    gameType: 'karaoke',
+    config: { lyrics: 'always' },
+    playlist: { id: 'karaoke', name: 'Karaoke', songs: [], songCount: 0 },
+    cardFields: ['number', 'title', 'artist'],
+    maxSongs: 0,
+    playlistDisplay: { show: false, onlyDiscovered: false },
+    status: 'playing',
+    drawn: [],
+    paused: false,
+    revealed: false,
+    createdAt: Date.now(),
+    players: [],
+    karaokeQueue: []
   };
   await saveGame(game);
   return publicGame(game);
@@ -35,7 +51,8 @@ async function createKaraokeGame(organizer) {
 // Un jugador s'identifica amb el seu token (el mateix que el heartbeat); retorna { id, name }.
 async function authenticatePlayer(game, playerId, joinToken) {
   const player = game.players.find(item => item.id === playerId);
-  if (!player || !await touchParticipant(game.id, playerId, joinToken)) fail(401, 'Token de jugador invàlid', { code: 'participant_auth_required' });
+  if (!player || !(await touchParticipant(game.id, playerId, joinToken)))
+    fail(401, 'Token de jugador invàlid', { code: 'participant_auth_required' });
   return { id: player.id, name: player.name };
 }
 
@@ -43,8 +60,12 @@ async function authenticatePlayer(game, playerId, joinToken) {
 function checkSearchRate(game, playerId, now = Date.now()) {
   const key = `${game.id}:${playerId}`;
   const hits = (searchHits.get(key) || []).filter(time => now - time < 60000);
-  if (hits.length >= SEARCH_LIMIT_PER_MINUTE) { searchHits.set(key, hits); fail(429, 'Massa cerques seguides. Espera un moment.', { code: 'search_rate_limited' }); }
-  hits.push(now); searchHits.set(key, hits);
+  if (hits.length >= SEARCH_LIMIT_PER_MINUTE) {
+    searchHits.set(key, hits);
+    fail(429, 'Massa cerques seguides. Espera un moment.', { code: 'search_rate_limited' });
+  }
+  hits.push(now);
+  searchHits.set(key, hits);
 }
 
 async function search(game, query, actor) {
@@ -68,7 +89,15 @@ async function request(game, data, actor) {
   const lyrics = await ensureLyrics(track);
   if (lyrics.status === 'error') fail(503, 'No s’ha pogut comprovar la lletra. Torna-ho a provar.', { code: 'lyrics_check_failed' });
   if (lyrics.status !== 'found') fail(422, 'Aquesta cançó no té lletra i no es pot afegir.', { code: 'no_lyrics' });
-  const song = { id: track.id, uri: track.uri, title: track.title, artist: track.artist, durationMs: track.durationMs, image: track.image, year: track.year };
+  const song = {
+    id: track.id,
+    uri: track.uri,
+    title: track.title,
+    artist: track.artist,
+    durationMs: track.durationMs,
+    image: track.image,
+    year: track.year
+  };
   const result = await enqueueRequest(game, { participantId: actor.player?.id || null, name: actor.player?.name || ORGANIZER_NAME, song });
   if (result.status === 'duplicate') duplicate();
   if (result.status === 'full') full();
@@ -90,13 +119,31 @@ async function play(game, organizer) {
   const item = await takeNextRequest(game);
   if (!item) fail(409, 'No hi ha cap petició a la cua', { code: 'queue_empty' });
   let playback;
-  try { playback = await playSpotifySong(game, item.song, organizer.id); }
-  catch (error) { await restoreRequest(game, item); throw error; }
+  try {
+    playback = await playSpotifySong(game, item.song, organizer.id);
+  } catch (error) {
+    await restoreRequest(game, item);
+    throw error;
+  }
   game.playbackWarning = playback.deviceFallback ? 'El dispositiu triat no està disponible: sona al dispositiu actiu de Spotify.' : null;
   const number = game.drawn.length + 1;
-  game.paused = false; game.revealed = true;
+  game.paused = false;
+  game.revealed = true;
   game.playback = startPlayback(null, Date.now()); // cada cançó comença amb la sincronització a zero
-  game.drawn.push({ number, playlistNumber: number, title: item.song.title, artist: item.song.artist, year: playback.year || item.song.year || null, image: playback.image || item.song.image || null, spotifyUri: playback.uri, durationMs: playback.durationMs || item.song.durationMs || null, at: Date.now(), revealed: true, requestedBy: item.name, requestId: item.id });
+  game.drawn.push({
+    number,
+    playlistNumber: number,
+    title: item.song.title,
+    artist: item.song.artist,
+    year: playback.year || item.song.year || null,
+    image: playback.image || item.song.image || null,
+    spotifyUri: playback.uri,
+    durationMs: playback.durationMs || item.song.durationMs || null,
+    at: Date.now(),
+    revealed: true,
+    requestedBy: item.name,
+    requestId: item.id
+  });
   await saveGame(game);
   return publicGame(game);
 }

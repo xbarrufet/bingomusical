@@ -22,7 +22,19 @@ function validationError(field, message) {
 
 function normalizeInput(input, { source = 'normalized', partial = false } = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw validationError('entry', 'Ha de ser un objeto JSON');
-  const mediaType = firstDefined(input.media_type, input.mediaType, input.tmdb_tipo === 'tv' ? 'series' : input.tmdb_tipo === 'movie' ? 'movie' : input.serie ? 'series' : input.titulo ? 'movie' : undefined);
+  const mediaType = firstDefined(
+    input.media_type,
+    input.mediaType,
+    input.tmdb_tipo === 'tv'
+      ? 'series'
+      : input.tmdb_tipo === 'movie'
+        ? 'movie'
+        : input.serie
+          ? 'series'
+          : input.titulo
+            ? 'movie'
+            : undefined
+  );
   const spotifyId = firstDefined(input.spotify_id, input.spotifyId);
   const trackTitle = firstDefined(input.track_title, input.trackTitle, input.pista);
   const title = firstDefined(input.title, input.titulo, input.serie);
@@ -45,7 +57,32 @@ function normalizeInput(input, { source = 'normalized', partial = false } = {}) 
   };
   if (partial) {
     for (const key of Object.keys(normalized)) {
-      const sourceKey = Object.prototype.hasOwnProperty.call(input, key) || Object.prototype.hasOwnProperty.call(input, key.replace(/_([a-z])/g, (_, c) => c)) || Object.prototype.hasOwnProperty.call(input, key === 'track_title' ? 'pista' : key === 'title' ? 'titulo' : key === 'release_year' ? 'anio' : key === 'directors' ? 'director' : key === 'cast' ? 'reparto' : key === 'localized_title' ? 'serie_es' : key === 'album_title' ? 'album' : key === 'popularity' ? 'popularidad' : key);
+      const sourceKey =
+        Object.prototype.hasOwnProperty.call(input, key) ||
+        Object.prototype.hasOwnProperty.call(
+          input,
+          key.replace(/_([a-z])/g, (_, c) => c)
+        ) ||
+        Object.prototype.hasOwnProperty.call(
+          input,
+          key === 'track_title'
+            ? 'pista'
+            : key === 'title'
+              ? 'titulo'
+              : key === 'release_year'
+                ? 'anio'
+                : key === 'directors'
+                  ? 'director'
+                  : key === 'cast'
+                    ? 'reparto'
+                    : key === 'localized_title'
+                      ? 'serie_es'
+                      : key === 'album_title'
+                        ? 'album'
+                        : key === 'popularity'
+                          ? 'popularidad'
+                          : key
+        );
       if (!sourceKey) delete normalized[key];
     }
     return validateEntry(normalized, { partial: true });
@@ -54,15 +91,31 @@ function normalizeInput(input, { source = 'normalized', partial = false } = {}) 
 }
 
 function validateEntry(entry, { partial = false } = {}) {
-  for (const field of partial ? ['media_type', 'spotify_id', 'track_title', 'title'].filter(field => entry[field] !== undefined) : REQUIRED) {
-    if (entry[field] === undefined || entry[field] === null || String(entry[field]).trim() === '') throw validationError(field, 'Es obligatori');
+  for (const field of partial
+    ? ['media_type', 'spotify_id', 'track_title', 'title'].filter(field => entry[field] !== undefined)
+    : REQUIRED) {
+    if (entry[field] === undefined || entry[field] === null || String(entry[field]).trim() === '')
+      throw validationError(field, 'Es obligatori');
   }
   if (entry.media_type !== undefined && !MEDIA_TYPES.has(entry.media_type)) throw validationError('media_type', 'Ha de ser movie o series');
-  if (entry.spotify_id !== undefined && !/^[A-Za-z0-9]{10,}$/.test(String(entry.spotify_id))) throw validationError('spotify_id', 'No té un format vàlid');
-  if (entry.spotify_type !== undefined && (typeof entry.spotify_type !== 'string' || !entry.spotify_type.trim())) throw validationError('spotify_type', 'Ha de ser un text no buit');
-  if (entry.popularity !== undefined && entry.popularity !== null && (!Number.isInteger(Number(entry.popularity)) || Number(entry.popularity) < 0 || Number(entry.popularity) > 100)) throw validationError('popularity', 'Ha de ser un enter entre 0 i 100');
-  if (entry.release_year !== undefined && entry.release_year !== null && (!Number.isInteger(Number(entry.release_year)) || Number(entry.release_year) < 1800 || Number(entry.release_year) > 2200)) throw validationError('release_year', 'Ha de ser un any vàlid');
-  for (const field of ['directors', 'cast']) if (entry[field] !== undefined && !Array.isArray(entry[field])) throw validationError(field, 'Ha de ser un array');
+  if (entry.spotify_id !== undefined && !/^[A-Za-z0-9]{10,}$/.test(String(entry.spotify_id)))
+    throw validationError('spotify_id', 'No té un format vàlid');
+  if (entry.spotify_type !== undefined && (typeof entry.spotify_type !== 'string' || !entry.spotify_type.trim()))
+    throw validationError('spotify_type', 'Ha de ser un text no buit');
+  if (
+    entry.popularity !== undefined &&
+    entry.popularity !== null &&
+    (!Number.isInteger(Number(entry.popularity)) || Number(entry.popularity) < 0 || Number(entry.popularity) > 100)
+  )
+    throw validationError('popularity', 'Ha de ser un enter entre 0 i 100');
+  if (
+    entry.release_year !== undefined &&
+    entry.release_year !== null &&
+    (!Number.isInteger(Number(entry.release_year)) || Number(entry.release_year) < 1800 || Number(entry.release_year) > 2200)
+  )
+    throw validationError('release_year', 'Ha de ser un any vàlid');
+  for (const field of ['directors', 'cast'])
+    if (entry[field] !== undefined && !Array.isArray(entry[field])) throw validationError(field, 'Ha de ser un array');
   return entry;
 }
 
@@ -98,6 +151,8 @@ function toPublic(row) {
   };
 }
 
-function createId() { return crypto.randomUUID(); }
+function createId() {
+  return crypto.randomUUID();
+}
 
 module.exports = { normalizeInput, validateEntry, toRow, toPublic, createId, validationError };

@@ -11,6 +11,7 @@ assert.match(source, /\/player\?room=\$\{encodeURIComponent\(id\)\}/);
 assert.match(source, /data\.status === 'lobby' && joinUrl/);
 assert.match(source, /id="hitster-tv-join"/);
 assert.match(source, /canValidate && visibleRound\?\.status !== 'answering' \? `<span class="screen-validation-controls"/);
-for (const gameType of ['hitster-bso', 'hitster-music', 'hitster-custom']) assert.ok(source.includes(`'${gameType}'`), `${gameType} ha de continuar usant la pantalla Hitster`);
+for (const gameType of ['hitster-bso', 'hitster-music', 'hitster-custom'])
+  assert.ok(source.includes(`'${gameType}'`), `${gameType} ha de continuar usant la pantalla Hitster`);
 
 console.log('Hitster screen test OK · QR al lobby i ocultació en començar');

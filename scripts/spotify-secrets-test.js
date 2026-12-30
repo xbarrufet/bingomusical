@@ -3,8 +3,13 @@ process.env.BINGO_MODE = 'supabase'; // aquest test cobreix el mode supabase
 const assert = require('assert');
 const secrets = '../server/spotify/secrets';
 
-function load() { delete require.cache[require.resolve(secrets)]; return require(secrets); }
-function throwsMissing(fn, name) { assert.throws(fn, error => error.message.includes(name), `ha de fallar demanant ${name}`); }
+function load() {
+  delete require.cache[require.resolve(secrets)];
+  return require(secrets);
+}
+function throwsMissing(fn, name) {
+  assert.throws(fn, error => error.message.includes(name), `ha de fallar demanant ${name}`);
+}
 
 process.env.SPOTIFY_TOKEN_ENCRYPTION_KEY = 'clau-de-xifratge-de-prova';
 process.env.SPOTIFY_STATE_SECRET = 'clau-del-state-de-prova';
@@ -38,7 +43,9 @@ process.env.SPOTIFY_STATE_SECRET = 'clau-del-state-de-prova';
 process.env.SPOTIFY_TOKEN_ENCRYPTION_KEY = 'clau-de-xifratge-de-prova';
 assert.strictEqual(verifyState(state).organizerId, 'org-1');
 const encoded = state.split('.')[0];
-const expired = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(encoded, 'base64url')), exp: Date.now() - 1 })).toString('base64url');
+const expired = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(encoded, 'base64url')), exp: Date.now() - 1 })).toString(
+  'base64url'
+);
 assert.throws(() => verifyState(`${expired}.${state.split('.')[1]}`));
 
 // Sense claus: cap fallback

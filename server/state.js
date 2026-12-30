@@ -25,4 +25,15 @@ const hitsterSoundtracks = new Map();
 const hitsterMusicBlocks = new Map();
 const hitsterMusicTracks = new Map();
 
-module.exports = { publicDir, playlistsDir, port, games, groups, importedPlaylists, tvSessions, hitsterSoundtracks, hitsterMusicBlocks, hitsterMusicTracks };
+module.exports = {
+  publicDir,
+  playlistsDir,
+  port,
+  games,
+  groups,
+  importedPlaylists,
+  tvSessions,
+  hitsterSoundtracks,
+  hitsterMusicBlocks,
+  hitsterMusicTracks
+};

@@ -9,24 +9,43 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 6;
 const PENDING_TTL_MS = 10 * 60 * 1000;
 
-const hashSecret = secret => crypto.createHash('sha256').update(String(secret || '')).digest('hex');
-const normalizeCode = code => String(code || '').trim().toUpperCase();
+const hashSecret = secret =>
+  crypto
+    .createHash('sha256')
+    .update(String(secret || ''))
+    .digest('hex');
+const normalizeCode = code =>
+  String(code || '')
+    .trim()
+    .toUpperCase();
 function generateCode() {
   let code = '';
   for (let index = 0; index < CODE_LENGTH; index++) code += CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)];
   return code;
 }
 function sameHash(a, b) {
-  const left = Buffer.from(String(a)); const right = Buffer.from(String(b));
+  const left = Buffer.from(String(a));
+  const right = Buffer.from(String(b));
   return left.length === right.length && crypto.timingSafeEqual(left, right);
 }
 const isExpired = (session, now = Date.now()) => Boolean(session.expiresAt && new Date(session.expiresAt).getTime() <= now);
-const fromRow = row => row && ({ id: row.id, pairCode: row.pair_code, secretHash: row.secret_hash, gameId: row.game_id, createdAt: row.created_at, expiresAt: row.expires_at });
+const fromRow = row =>
+  row && {
+    id: row.id,
+    pairCode: row.pair_code,
+    secretHash: row.secret_hash,
+    gameId: row.game_id,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at
+  };
 const publicSession = session => ({ id: session.id, code: session.pairCode, gameId: session.gameId, expiresAt: session.expiresAt });
 
 async function purgeExpired() {
   const now = Date.now();
-  if (!supabaseConfigured) { for (const [id, session] of tvSessions) if (isExpired(session, now)) tvSessions.delete(id); return; }
+  if (!supabaseConfigured) {
+    for (const [id, session] of tvSessions) if (isExpired(session, now)) tvSessions.delete(id);
+    return;
+  }
   const { error } = await supabase.from('tv_sessions').delete().is('game_id', null).lt('expires_at', new Date(now).toISOString());
   if (error) throw error;
 }
@@ -36,13 +55,26 @@ async function createTvSession() {
   await purgeExpired();
   const secret = crypto.randomBytes(32).toString('hex');
   for (let attempt = 0; attempt < 8; attempt++) {
-    const session = { id: crypto.randomUUID(), pairCode: generateCode(), secretHash: hashSecret(secret), gameId: null, createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + PENDING_TTL_MS).toISOString() };
+    const session = {
+      id: crypto.randomUUID(),
+      pairCode: generateCode(),
+      secretHash: hashSecret(secret),
+      gameId: null,
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + PENDING_TTL_MS).toISOString()
+    };
     if (!supabaseConfigured) {
       if ([...tvSessions.values()].some(item => item.pairCode === session.pairCode)) continue;
       tvSessions.set(session.id, session);
       return { ...publicSession(session), secret };
     }
-    const { error } = await supabase.from('tv_sessions').insert({ id: session.id, pair_code: session.pairCode, secret_hash: session.secretHash, created_at: session.createdAt, expires_at: session.expiresAt });
+    const { error } = await supabase.from('tv_sessions').insert({
+      id: session.id,
+      pair_code: session.pairCode,
+      secret_hash: session.secretHash,
+      created_at: session.createdAt,
+      expires_at: session.expiresAt
+    });
     if (!error) return { ...publicSession(session), secret };
     if (error.code !== '23505') throw error;
   }
@@ -50,7 +82,10 @@ async function createTvSession() {
 }
 
 async function deleteTvSession(id) {
-  if (!supabaseConfigured) { tvSessions.delete(id); return; }
+  if (!supabaseConfigured) {
+    tvSessions.delete(id);
+    return;
+  }
   const { error } = await supabase.from('tv_sessions').delete().eq('id', id);
   if (error) throw error;
 }
@@ -62,11 +97,17 @@ async function getTvSession(id, secret) {
   if (!supabaseConfigured) session = tvSessions.get(String(id));
   else {
     const { data, error } = await supabase.from('tv_sessions').select('*').eq('id', String(id)).maybeSingle();
-    if (error) { if (error.code === '22P02') return null; throw error; }
+    if (error) {
+      if (error.code === '22P02') return null;
+      throw error;
+    }
     session = fromRow(data);
   }
   if (!session || !sameHash(session.secretHash, hashSecret(secret))) return null;
-  if (isExpired(session)) { await deleteTvSession(session.id); return null; }
+  if (isExpired(session)) {
+    await deleteTvSession(session.id);
+    return null;
+  }
   return publicSession(session);
 }
 
@@ -78,14 +119,23 @@ async function pairTvSession(code, gameId) {
   if (!supabaseConfigured) {
     const session = [...tvSessions.values()].find(item => item.pairCode === normalized && !item.gameId);
     if (!session) return null;
-    if (isExpired(session, now.getTime())) { tvSessions.delete(session.id); return null; }
-    session.gameId = gameId; session.pairCode = null; session.expiresAt = null;
+    if (isExpired(session, now.getTime())) {
+      tvSessions.delete(session.id);
+      return null;
+    }
+    session.gameId = gameId;
+    session.pairCode = null;
+    session.expiresAt = null;
     return publicSession(session);
   }
-  const { data, error } = await supabase.from('tv_sessions')
+  const { data, error } = await supabase
+    .from('tv_sessions')
     .update({ game_id: gameId, pair_code: null, expires_at: null })
-    .eq('pair_code', normalized).is('game_id', null).gt('expires_at', now.toISOString())
-    .select().maybeSingle();
+    .eq('pair_code', normalized)
+    .is('game_id', null)
+    .gt('expires_at', now.toISOString())
+    .select()
+    .maybeSingle();
   if (error) throw error;
   return data ? publicSession(fromRow(data)) : null;
 }

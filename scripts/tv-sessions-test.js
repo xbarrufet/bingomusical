@@ -1,6 +1,7 @@
 // Prova unitària de les sessions de Smart TV: codi, secret, vinculació i caducitat (sense Supabase).
 process.env.NODE_ENV = 'test';
-for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY']) process.env[key] = '';
+for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY'])
+  process.env[key] = '';
 
 const assert = require('assert');
 const crypto = require('crypto');
@@ -14,7 +15,10 @@ async function main() {
   for (let index = 0; index < 200; index++) {
     const session = await createTvSession();
     assert.strictEqual(session.code.length, CODE_LENGTH);
-    assert.ok([...session.code].every(char => CODE_ALPHABET.includes(char)), `codi fora de l’alfabet: ${session.code}`);
+    assert.ok(
+      [...session.code].every(char => CODE_ALPHABET.includes(char)),
+      `codi fora de l’alfabet: ${session.code}`
+    );
     assert.ok(!codes.has(session.code), 'els codis vigents són únics');
     codes.add(session.code);
   }
@@ -54,4 +58,7 @@ async function main() {
   assert.strictEqual(await getTvSession(created.id, created.secret), null);
   console.log('Tests de sessions de TV correctes');
 }
-main().catch(error => { console.error(error); process.exit(1); });
+main().catch(error => {
+  console.error(error);
+  process.exit(1);
+});
