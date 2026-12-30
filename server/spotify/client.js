@@ -105,7 +105,7 @@ async function spotifyRequest(url, options = {}, organizerId, retry = true) {
       response.status
     );
   }
-  if (response.status === 204 || (options.method === 'PUT' && /\/me\/player\/(pause|play)$/.test(new URL(url).pathname))) return null;
+  if (response.status === 204 || (options.method === 'PUT' && /\/me\/player\/(pause|play|seek)$/.test(new URL(url).pathname))) return null;
   const raw = await response.text();
   if (!raw.trim()) return null;
   try {

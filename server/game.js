@@ -97,9 +97,10 @@ function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
   base.prepare = hitster.prepare || null;
   base.question = round.question;
   if (audience === 'admin') base.soundtrack = round.soundtrack;
-  if (game.gameType === 'hitster-custom' && (audience === 'admin' || isLinkedTv)) base.review = hitster.review || null;
   if (round.status !== 'answering') {
+    if (game.gameType === 'hitster-custom' && (audience === 'admin' || isLinkedTv)) base.review = hitster.review || null;
     base.solution = round.solution;
+    base.cover = round.image || round.playback?.image || null;
   }
   return {
     colors: HITSTER_COLORS,

@@ -86,6 +86,7 @@ function toPublicBlock(row) {
   };
 }
 function toPublicTrack(row) {
+  if (!row) return null;
   return {
     id: row.id,
     blockId: row.block_id,

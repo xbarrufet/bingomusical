@@ -490,3 +490,31 @@ body:has(.card-page) #app { max-width:none; width:100%; margin:0; padding:0; }
 .hitster-screen-page .screen-reveal:not(.revealed) b { font-size:clamp(1.5rem,2.4vw,3rem); }.hitster-screen-page .screen-reveal.revealed .screen-song-text b { font-size:clamp(2.2rem,5vw,6rem); }
 .hitster-screen-page .screen-reveal:not(.revealed) { justify-content:flex-start; padding-top:clamp(24px,5vh,70px); }
 .hitster-review { margin-top:14px; padding:12px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.05); }.hitster-review.is-confirmed { border-color:#36d66a; background:rgba(50,205,100,.12); }.hitster-review.has-source-error { border-color:#ef5350; background:rgba(239,83,80,.12); }.hitster-review-alert { display:flex; align-items:center; gap:7px; color:#ff7773; font-weight:700; margin-bottom:8px; }.hitster-review-dot { width:9px; height:9px; flex:0 0 9px; border-radius:50%; background:#ef5350; box-shadow:0 0 0 3px rgba(239,83,80,.2); }.hitster-review-status,.hitster-review-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }.hitster-review-actions { margin-top:14px; }.hitster-review-form { display:grid; gap:10px; margin-top:12px; }.hitster-review-form label { display:grid; gap:5px; }.hitster-review-form input[type="text"],.hitster-review-form input[inputmode="numeric"] { box-sizing:border-box; width:100%; padding:10px; }.hitster-review-artist { display:grid; gap:5px; }.hitster-review-choice { display:flex; align-items:center; gap:14px; margin-top:0; }.hitster-review-choice label { display:flex; align-items:center; gap:6px; }.hitster-review-choice input { margin:0; }
+/* TV Hitster: solució en dues columnes (portada 40% | text 60%) */
+.hitster-screen-page #hitster-tv-solution { display:block; width:100%; }
+.hitster-screen-page .hitster-tv-solution { display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:24px; width:100%; text-align:center; }
+.hitster-screen-page .hitster-tv-solution.has-cover { grid-template-columns:40% minmax(0,1fr); }
+.hitster-screen-page .screen-reveal .hitster-tv-solution img.hitster-tv-cover { display:block; width:100%; height:auto; aspect-ratio:1; max-height:50vh; object-fit:cover; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.45); justify-self:center; }
+.hitster-screen-page .hitster-tv-text { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; min-width:0; text-align:center; }
+.hitster-screen-page .screen-reveal .hitster-tv-solution .hitster-tv-song { display:block; color:var(--lime); font-size:clamp(1.5rem,3vw,3.5rem); font-weight:900; line-height:1.05; text-transform:uppercase; }
+.hitster-screen-page .screen-reveal .hitster-tv-solution .hitster-tv-artist { display:block; color:var(--ink); font-size:clamp(1.2rem,2.5vw,2.8rem); font-weight:800; line-height:1.1; }
+.hitster-screen-page .screen-reveal .hitster-tv-solution .hitster-tv-year { display:block; color:var(--lime); font-size:clamp(2rem,4.5vw,5rem); font-weight:950; line-height:1; }
+.hitster-screen-page #hitster-tv-review { margin:16px 0 20px; }
+.hitster-screen-page .hitster-review { margin-top:0; padding:18px 20px; }
+.hitster-screen-page .hitster-review-actions { margin-top:16px; gap:12px; }
+.hitster-screen-page .hitster-tv-text { overflow-wrap:anywhere; }
+.hitster-screen-page .screen-reveal .hitster-tv-solution .hitster-tv-song, .hitster-screen-page .screen-reveal .hitster-tv-solution .hitster-tv-artist, .hitster-screen-page .screen-reveal .hitster-tv-solution .hitster-tv-year { max-width:100%; }
+/* Tipografia unificada de la solució a totes les Smart TV (igual que Hitster) */
+.screen-reveal .screen-song-text { align-items:center; text-align:center; gap:14px; }
+.screen-page .screen-reveal .screen-song-text b { font-family:inherit; color:var(--lime); font-size:clamp(1.5rem,3vw,3.5rem); font-weight:900; line-height:1.05; letter-spacing:.15em; text-transform:uppercase; }
+.screen-page .screen-reveal .screen-song-text strong { color:var(--ink); font-size:clamp(1.2rem,2.5vw,2.8rem); font-weight:800; line-height:1.1; letter-spacing:.15em; text-transform:uppercase; }
+.screen-page .screen-reveal .screen-song-text small.screen-song-year { display:block; color:var(--lime); font-size:clamp(2rem,4.5vw,5rem); font-weight:950; line-height:1; letter-spacing:.15em; text-transform:uppercase; }
+/* Bingo/Descobriment: capçalera de cançó d'alçada fixa (no depèn de la lletra) i lletra un 20% més petita */
+.screen-page:not(.hitster-screen-page) .screen-status .screen-reveal { flex:0 0 26%; height:26%; min-height:0; }
+.screen-page:not(.hitster-screen-page) .screen-status .screen-lyrics-zone { flex:1 1 0; min-height:0; }
+.screen-page:not(:has(.is-karaoke)) .screen-lyrics p { font-size:clamp(1.12rem,2.24vw,2.4rem); }
+.screen-page:not(:has(.is-karaoke)) .screen-lyrics p.is-current { font-size:clamp(1.6rem,3.68vw,4.16rem); }
+.screen-page:not(:has(.is-karaoke)) .screen-lyrics.is-plain p { font-size:clamp(.96rem,1.76vw,1.92rem); }
+/* Número de cançó: cercle més gran i separat de la vora */
+.screen-page .screen-reveal .screen-song-number { box-sizing:border-box; width:clamp(80px,10vh,130px); height:clamp(80px,10vh,130px); min-width:0; min-height:0; aspect-ratio:1; padding:0; margin-right:clamp(16px,2.2vw,36px); border-width:3px; font-size:clamp(2rem,4vh,3.6rem); line-height:1; letter-spacing:0; }
+.screen-page .screen-reveal .screen-song-number { background:#f4f1ea; color:#15131c; border-color:#f4f1ea; font-weight:950; }

@@ -3,6 +3,7 @@ import { api, json } from '/js/core/api.js';
 import { adminUrl, app, isAdminPc } from '/js/core/env.js';
 import { esc, hitsterSolutionHtml } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
+import { deviceSelectorHtml, mountDeviceSelector } from '/js/device-selector.js';
 import { launchLinkedTv, pairTvDialog } from '/js/screen/pairing.js';
 
 export async function hitsterAdminView(id, first) {
@@ -11,8 +12,9 @@ export async function hitsterAdminView(id, first) {
   document.title = `${custom ? 'Hitster Custom' : music ? 'Hitster musical' : 'Hitster BSO'} · Administració`;
   state.game = first;
   let reviewEditing = false;
-  app.innerHTML = `<main class="admin-page hitster-admin"><div class="game-head admin-head"><div><div class="eyebrow">Hitster BSO · Sala <span class="room-code">${esc(id)}</span></div><h1>La partida està en joc.</h1><p class="game-playlist">Catàleg Hitster · Basic · ${esc(first.config?.songSeconds || 25)} segons</p></div><div class="host-actions">${isAdminPc ? '<button class="button secondary" id="launch-tv" type="button">Llençar SmartTV</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button><button class="button danger" id="finish-game" type="button">Finalitzar partida</button></div></div><div class="admin-dashboard"><section class="panel admin-main"><div class="current-song"><div class="label">Pregunta actual</div><div id="hitster-color" class="hitster-color-badge">Preparats?</div><h2 id="hitster-question" aria-live="polite">Prem «Nova pregunta» per començar.</h2><p id="hitster-solution" class="current-song-meta"></p><div id="hitster-custom-review"></div><div id="hitster-countdown" class="hitster-countdown" aria-live="off"></div></div><div class="admin-controls"><button class="button primary" id="hitster-round" type="button">Nova pregunta</button></div><div id="hitster-answers" class="hitster-answers"><span class="empty">Encara no hi ha cap ronda.</span></div></section><aside class="panel admin-participants"><div class="eyebrow">Sala en directe</div><h2>Participants</h2><div id="admin-players" class="participant-list"></div></aside></div></main>`;
+  app.innerHTML = `<main class="admin-page hitster-admin"><div class="game-head admin-head"><div><div class="eyebrow">Hitster BSO · Sala <span class="room-code">${esc(id)}</span></div><h1>La partida està en joc.</h1><p class="game-playlist">Catàleg Hitster · Basic · ${esc(first.config?.songSeconds || 25)} segons</p></div><div class="host-actions">${isAdminPc ? '<button class="button secondary" id="launch-tv" type="button">Llençar SmartTV</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button><button class="button danger" id="finish-game" type="button">Finalitzar partida</button></div></div>${deviceSelectorHtml()}<div class="admin-dashboard"><section class="panel admin-main"><div class="current-song"><div class="label">Pregunta actual</div><div id="hitster-color" class="hitster-color-badge">Preparats?</div><h2 id="hitster-question" aria-live="polite">Prem «Nova pregunta» per començar.</h2><p id="hitster-solution" class="current-song-meta"></p><div id="hitster-custom-review"></div><div id="hitster-countdown" class="hitster-countdown" aria-live="off"></div></div><div class="admin-controls"><button class="button primary" id="hitster-round" type="button">Nova pregunta</button></div><div id="hitster-answers" class="hitster-answers"><span class="empty">Encara no hi ha cap ronda.</span></div></section><aside class="panel admin-participants"><div class="eyebrow">Sala en directe</div><h2>Participants</h2><div id="admin-players" class="participant-list"></div></aside></div></main>`;
   const render = data => {
+    window.deviceSelectorUpdate?.(data);
     state.game = data;
     const round = data.hitster?.round;
     const prepare = data.hitster?.round?.prepare || data.hitster?.prepare;
@@ -36,6 +38,7 @@ export async function hitsterAdminView(id, first) {
     document.querySelector('#admin-players').innerHTML = data.players.map(player => { const answered = Boolean(visibleRound?.answeredPlayerIds?.includes(player.id)); return `<div class="admin-player ${player.connected ? 'is-connected' : ''}"><span class="player-dot ${player.connected ? 'connected' : ''}"></span><strong>${esc(player.name)}</strong><small>${answered ? 'Ha contestat' : 'Pendent'}</small></div>`; }).join('');
   };
   render(first);
+  mountDeviceSelector(id, first);
   let adminMutationInFlight = false;
   let adminPollInFlight = false;
   let adminViewRevision = 0;

@@ -217,6 +217,7 @@ async function prepareHitsterRound(game, organizer) {
     startedAt,
     deadlineAt: startedAt + game.config.songSeconds * 1000,
     status: 'answering',
+    image: playableSong.image || song.image || null,
     answers: [],
     requiredPlayerIds: game.players.map(player => player.id),
     startOffsetMs
@@ -242,6 +243,7 @@ async function prepareHitsterRound(game, organizer) {
     game.playback = startPlayback(game.playback, startedAt);
     game.paused = false;
     round.playback = { uri: playback.uri, image: playback.image, durationMs: playback.durationMs };
+    round.image ||= playback.image || null;
   } catch (error) {
     round.playbackError = error.message;
   }
