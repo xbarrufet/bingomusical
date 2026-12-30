@@ -4,7 +4,7 @@
 
 ## 2. Repositoris: façana i dues implementacions
 
-- [ ] 2.1 Dividir `server/db/repositories.js` en `repositories-supabase.js` (només Supabase) i `repositories-local.js` (`Map`s + persistència SQLite si `isSimple`), i deixar `repositories.js` com a façana amb exactament les mateixes exportacions; afegir un test que en fixi la superfície. Verificar `npm test` en els dos modes.
+- [x] 2.1 Dividir `server/db/repositories.js` en `repositories-supabase.js` (només Supabase) i `repositories-local.js` (`Map`s + persistència SQLite si `isSimple`), i deixar `repositories.js` com a façana amb exactament les mateixes exportacions; afegir un test que en fixi la superfície. Verificar `npm test` en els dos modes.
 - [ ] 2.2 Persistir a `saveGame`, `writeLyricsCache` i (llegat) res més; a l'arrencada, purgar i carregar les partides al `Map`; revisar que cada mutació de partida (inclosa `karaokeQueue`) és seguida d'un `saveGame`. Verificar amb un test de reinici (Bingo, Hitster i Karaoke) amb un fitxer temporal.
 
 ## 3. Sessions de TV i cua de Karaoke
