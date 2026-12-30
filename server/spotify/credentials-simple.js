@@ -8,11 +8,19 @@ const { spotifyRedirectUri } = require('./config');
 const STATE_TTL_MS = 10 * 60 * 1000;
 const pendingStates = new Map();
 
-function tokenFile() { return process.env.SPOTIFY_TOKEN_FILE || path.join(__dirname, '..', 'data', 'spotify-token.json'); }
-function readStoredToken() {
-  try { return String(JSON.parse(fs.readFileSync(tokenFile(), 'utf8')).refreshToken || '') || null; } catch { return null; }
+function tokenFile() {
+  return process.env.SPOTIFY_TOKEN_FILE || path.join(__dirname, '..', 'data', 'spotify-token.json');
 }
-function currentRefreshToken() { return readStoredToken() || String(process.env.SPOTIFY_REFRESH_TOKEN || '').trim() || null; }
+function readStoredToken() {
+  try {
+    return String(JSON.parse(fs.readFileSync(tokenFile(), 'utf8')).refreshToken || '') || null;
+  } catch {
+    return null;
+  }
+}
+function currentRefreshToken() {
+  return readStoredToken() || String(process.env.SPOTIFY_REFRESH_TOKEN || '').trim() || null;
+}
 // Escriptura atòmica (fitxer temporal + rename) amb permisos 0600.
 function writeStoredToken(refreshToken) {
   const file = tokenFile();
@@ -27,23 +35,43 @@ function envCredentials() {
   const clientSecret = String(process.env.SPOTIFY_CLIENT_SECRET || '').trim();
   return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
-function unsupported() { const error = new Error('Les credencials de Spotify es configuren a l’entorn en mode simple'); error.status = 404; throw error; }
+function unsupported() {
+  const error = new Error('Les credencials de Spotify es configuren a l’entorn en mode simple');
+  error.status = 404;
+  throw error;
+}
 
 // Funcions de la interfície comuna; `ownerId` s'ignora (organitzador únic).
-async function getCredentials() { return envCredentials(); }
+async function getCredentials() {
+  return envCredentials();
+}
 async function getRefreshToken() {
   const token = currentRefreshToken();
   if (!token) throw new Error('Connecta primer el compte de Spotify');
   return token;
 }
-async function saveConnection(ownerId, refreshToken) { writeStoredToken(refreshToken); }
-async function rotateRefreshToken(ownerId, refreshToken) { writeStoredToken(refreshToken); }
-async function dropConnection() { try { fs.unlinkSync(tokenFile()); } catch {} }
+async function saveConnection(ownerId, refreshToken) {
+  writeStoredToken(refreshToken);
+}
+async function rotateRefreshToken(ownerId, refreshToken) {
+  writeStoredToken(refreshToken);
+}
+async function dropConnection() {
+  try {
+    fs.unlinkSync(tokenFile());
+  } catch {}
+}
 async function status() {
   const credentials = envCredentials();
   // `missing` només porta noms de variables, mai valors.
   const missing = ['SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET'].filter(name => !String(process.env[name] || '').trim());
-  return { configured: Boolean(credentials), authenticated: Boolean(currentRefreshToken()), redirectUri: spotifyRedirectUri(), clientId: credentials?.clientId || null, missing };
+  return {
+    configured: Boolean(credentials),
+    authenticated: Boolean(currentRefreshToken()),
+    redirectUri: spotifyRedirectUri(),
+    clientId: credentials?.clientId || null,
+    missing
+  };
 }
 function onConnectionDropped() {}
 
@@ -63,4 +91,16 @@ function consumeOAuthState(value) {
   return { ownerId: entry.ownerId, returnTo: entry.returnTo };
 }
 
-module.exports = { onConnectionDropped, getCredentials, getRefreshToken, saveConnection, rotateRefreshToken, dropConnection, status, saveCredentials: unsupported, deleteCredentials: unsupported, createOAuthState, consumeOAuthState };
+module.exports = {
+  onConnectionDropped,
+  getCredentials,
+  getRefreshToken,
+  saveConnection,
+  rotateRefreshToken,
+  dropConnection,
+  status,
+  saveCredentials: unsupported,
+  deleteCredentials: unsupported,
+  createOAuthState,
+  consumeOAuthState
+};

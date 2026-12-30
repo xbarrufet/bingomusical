@@ -6,9 +6,13 @@ function send(res, status, data, headers = {}) {
 function body(req) {
   return new Promise((resolve, reject) => {
     let raw = '';
-    req.on('data', chunk => raw += chunk);
+    req.on('data', chunk => (raw += chunk));
     req.on('end', () => {
-      try { resolve(raw ? JSON.parse(raw) : {}); } catch { reject(new Error('JSON invàlid')); }
+      try {
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error('JSON invàlid'));
+      }
     });
   });
 }

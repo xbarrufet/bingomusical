@@ -16,7 +16,19 @@ const { handle: handleAuth } = isSupabase ? require('./routes/auth') : {};
 async function api(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean);
   if (parts[0] !== 'api') return false;
-  if (req.method === 'GET' && parts[1] === 'health') return send(res, 200, { ok: true, service: 'bingo-musical', environment: process.env.VERCEL_ENV || 'local', commit: process.env.VERCEL_GIT_COMMIT_SHA || null, timestamp: new Date().toISOString() }, { 'Cache-Control': 'no-store' });
+  if (req.method === 'GET' && parts[1] === 'health')
+    return send(
+      res,
+      200,
+      {
+        ok: true,
+        service: 'bingo-musical',
+        environment: process.env.VERCEL_ENV || 'local',
+        commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
+        timestamp: new Date().toISOString()
+      },
+      { 'Cache-Control': 'no-store' }
+    );
   if (req.method === 'GET' && parts[1] === 'mode') return send(res, 200, { mode }, { 'Cache-Control': 'no-store' });
   if (req.method === 'GET' && parts[1] === 'network') return send(res, 200, { ip: localIp(), origin: `http://${localIp()}:${port}` });
   if (parts[1] === 'auth' && handleAuth) await handleAuth(req, res, url);

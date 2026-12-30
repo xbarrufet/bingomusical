@@ -1,7 +1,8 @@
 // Prova en procés del tancament de partida: close, 409 en accions i vista finished.
 process.env.NODE_ENV = 'test';
 process.env.BINGO_TEST_AUTH_BYPASS = '1';
-for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY']) process.env[key] = '';
+for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY'])
+  process.env[key] = '';
 
 const http = require('http');
 const assert = require('assert');
@@ -10,7 +11,11 @@ const { handleHttpRequest } = require('../server/http');
 const server = http.createServer(handleHttpRequest);
 
 async function call(base, path, body, method = 'POST') {
-  const response = await fetch(`${base}${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const response = await fetch(`${base}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
   const raw = await response.text();
   return { status: response.status, data: raw ? JSON.parse(raw) : {} };
 }
@@ -32,13 +37,35 @@ async function main() {
     assert.strictEqual(closed.status, 200);
     assert.strictEqual(closed.data.status, 'finished');
     assert.strictEqual((await call(base, `/api/games/${id}?view=player`, null, 'GET')).data.status, 'finished');
-    for (const action of ['start', 'draw', 'pause', 'resume', 'reveal', 'playlist', 'join', 'mark']) assert.strictEqual((await call(base, `/api/games/${id}/${action}`, { name: 'Ana' })).status, 409, action);
+    for (const action of ['start', 'draw', 'pause', 'resume', 'reveal', 'playlist', 'join', 'mark'])
+      assert.strictEqual((await call(base, `/api/games/${id}/${action}`, { name: 'Ana' })).status, 409, action);
     const { listOpenGames, saveGame, findGame } = require('../server/db/repositories');
     const hostId = 'host-test';
-    const base0 = { groupId: null, hostId, playlist: { name: 'P', songs: [] }, cardFields: [], drawn: [], createdAt: Date.now(), players: [] };
-    for (const [gid, status] of [['LOB001', 'lobby'], ['PLY001', 'playing'], ['FIN001', 'finished']]) await saveGame({ ...base0, id: gid, groupId: gid, status });
-    assert.deepStrictEqual((await listOpenGames(hostId)).map(item => item.id), ['PLY001']);
+    const base0 = {
+      groupId: null,
+      hostId,
+      playlist: { name: 'P', songs: [] },
+      cardFields: [],
+      drawn: [],
+      createdAt: Date.now(),
+      players: []
+    };
+    for (const [gid, status] of [
+      ['LOB001', 'lobby'],
+      ['PLY001', 'playing'],
+      ['FIN001', 'finished']
+    ])
+      await saveGame({ ...base0, id: gid, groupId: gid, status });
+    assert.deepStrictEqual(
+      (await listOpenGames(hostId)).map(item => item.id),
+      ['PLY001']
+    );
     console.log(`Finished game test OK · partida ${id}`);
-  } finally { server.close(); }
+  } finally {
+    server.close();
+  }
 }
-main().catch(error => { console.error(error); process.exit(1); });
+main().catch(error => {
+  console.error(error);
+  process.exit(1);
+});

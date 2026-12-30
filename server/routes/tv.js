@@ -8,7 +8,12 @@ async function handle(req, res, url) {
   if (parts[2] !== 'sessions') return false;
   if (req.method === 'POST' && parts.length === 3) {
     const session = await createTvSession();
-    return send(res, 201, { sessionId: session.id, secret: session.secret, code: session.code, expiresAt: session.expiresAt }, { 'Cache-Control': 'no-store' });
+    return send(
+      res,
+      201,
+      { sessionId: session.id, secret: session.secret, code: session.code, expiresAt: session.expiresAt },
+      { 'Cache-Control': 'no-store' }
+    );
   }
   if (req.method === 'GET' && parts.length === 4) {
     const noStore = { 'Cache-Control': 'no-store' };
@@ -17,7 +22,10 @@ async function handle(req, res, url) {
     if (!session.gameId) return send(res, 200, { status: 'pending', code: session.code, expiresAt: session.expiresAt }, noStore);
     const game = await findGame(session.gameId);
     // Quan la partida desapareix o es tanca, la vinculació es revoca i la TV en demana una de nova.
-    if (!game || game.status === 'finished') { await deleteTvSession(session.id); return send(res, 200, { status: 'expired' }, noStore); }
+    if (!game || game.status === 'finished') {
+      await deleteTvSession(session.id);
+      return send(res, 200, { status: 'expired' }, noStore);
+    }
     return send(res, 200, { status: 'paired', gameId: game.id }, noStore);
   }
   return false;

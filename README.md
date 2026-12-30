@@ -279,9 +279,13 @@ Com que el service worker va amb xarxa primer, els canvis es veuen en tornar a o
 ## 5. Proves
 
 ```bash
-npm run test:simple              # tots els tests del mode simple
-npm run test:supabase-mode       # tests del mode Supabase
-npm run test:all                 # els dos modes
+npm test                         # tots els tests, en els dos modes (simple i Supabase simulat)
+npm run test:simple              # només el mode simple
+npm run test:supabase-mode       # només el mode Supabase (sense base de dades real)
+npm run test:persistence         # integració: necessita un Supabase REAL (config.env); escriu a la base de dades
+
+# Els tests es descobreixen sols: qualsevol scripts/<nom>-test.js entra a `npm test`.
+# Si només té sentit en un mode, la seva primera línia és `require('./helpers/only-mode')('simple' | 'supabase')`.
 
 # Tests individuals (p. ex. npm run test:discovery per al joc Descobriment):
 npm run test:mode                # selecció de BINGO_MODE
@@ -323,6 +327,15 @@ npm run test:supabase            # esquema de Supabase (necessita config.env)
 
 - [docs/funcional.md](docs/funcional.md): què fa l'aplicació, rols, pantalles, regles del joc i límits.
 - [docs/tecnic.md](docs/tecnic.md): arquitectura, model de dades, seguretat, fluxos i API.
+
+## Qualitat de codi
+
+```bash
+npm run lint           # ESLint (només falla amb errors; la línia base de warnings és a docs/tecnic.md)
+npm run format:check   # Prettier (server/, api/, scripts/); `npm run format` per aplicar-lo
+npm run typecheck      # checkJs, manual (vegeu docs/tecnic.md)
+git config blame.ignoreRevsFile .git-blame-ignore-revs   # opcional: que git blame ignori el commit de format
+```
 
 ## Carpetes de suport
 

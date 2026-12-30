@@ -2,14 +2,25 @@ const { readLyricsCache: readCache, writeLyricsCache: writeCache, lyricsMemoryCa
 const { configForGame } = require('../games-catalog');
 const { createLrclibClient, defaultClient } = require('./lrclib-client');
 
-
-function normalizeText(value) { return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+function normalizeText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
 
 // Treu sufixos habituals de Spotify ("- Remastered 2011", "(Live)") per millorar la coincidència.
 function cleanTitle(title) {
-  return String(title || '').replace(/\s+-\s+(remaster(ed)?|\d{4}\s+remaster|live|mono|stereo|single version|radio edit).*$/i, '').replace(/\s*\((remaster(ed)?|\d{4} remaster|live|mono|stereo)[^)]*\)\s*$/i, '').trim();
+  return String(title || '')
+    .replace(/\s+-\s+(remaster(ed)?|\d{4}\s+remaster|live|mono|stereo|single version|radio edit).*$/i, '')
+    .replace(/\s*\((remaster(ed)?|\d{4} remaster|live|mono|stereo)[^)]*\)\s*$/i, '')
+    .trim();
 }
-function lyricsKey(song) { return `${normalizeText(song.artist)}|${normalizeText(cleanTitle(song.title))}`; }
+function lyricsKey(song) {
+  return `${normalizeText(song.artist)}|${normalizeText(cleanTitle(song.title))}`;
+}
 
 function lyricsMode(game) {
   if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game?.gameType)) return 'off';
@@ -34,10 +45,15 @@ function parseLrc(text) {
 
 // Índex de la línia activa: l'última amb timeMs <= elapsedMs, o -1 si encara no ha començat.
 function activeLineIndex(lines, elapsedMs) {
-  let low = 0; let high = lines.length - 1; let result = -1;
+  let low = 0;
+  let high = lines.length - 1;
+  let result = -1;
   while (low <= high) {
     const middle = (low + high) >> 1;
-    if (lines[middle].timeMs <= elapsedMs) { result = middle; low = middle + 1; } else high = middle - 1;
+    if (lines[middle].timeMs <= elapsedMs) {
+      result = middle;
+      low = middle + 1;
+    } else high = middle - 1;
   }
   return result;
 }
@@ -48,11 +64,14 @@ async function lrclibRequest(path, params, { client: given, fetchImpl, priority 
   return client.request(path, params, { priority });
 }
 
-function usable(item) { return item && !item.instrumental && (item.syncedLyrics || item.plainLyrics); }
+function usable(item) {
+  return item && !item.instrumental && (item.syncedLyrics || item.plainLyrics);
+}
 
 // Retorna { status: 'found'|'not_found', syncedLrc, plain, durationSeconds }. Llança si LRCLIB falla.
 async function fetchLrclib(song, options = {}) {
-  const title = cleanTitle(song.title); const artist = String(song.artist || '').trim();
+  const title = cleanTitle(song.title);
+  const artist = String(song.artist || '').trim();
   const durationSeconds = song.durationMs ? Math.round(song.durationMs / 1000) : null;
   let match = null;
   if (durationSeconds) {
@@ -60,12 +79,17 @@ async function fetchLrclib(song, options = {}) {
     if (usable(exact)) match = exact;
   }
   if (!match) {
-    const results = await lrclibRequest('/api/search', { track_name: title, artist_name: artist }, options) || [];
+    const results = (await lrclibRequest('/api/search', { track_name: title, artist_name: artist }, options)) || [];
     const candidates = results.filter(usable).filter(item => !durationSeconds || Math.abs(Number(item.duration) - durationSeconds) <= 8);
     match = candidates.find(item => item.syncedLyrics) || candidates[0] || null;
   }
   if (!match) return { status: 'not_found', syncedLrc: null, plain: null, durationSeconds };
-  return { status: 'found', syncedLrc: match.syncedLyrics || null, plain: match.plainLyrics || null, durationSeconds: Number(match.duration) || durationSeconds };
+  return {
+    status: 'found',
+    syncedLrc: match.syncedLyrics || null,
+    plain: match.plainLyrics || null,
+    durationSeconds: Number(match.duration) || durationSeconds
+  };
 }
 
 // Obté la lletra d'una cançó: de la cache o de LRCLIB. No llança: si LRCLIB falla retorna { status: 'error' } sense guardar res.
@@ -78,7 +102,8 @@ async function ensureLyrics(song, options = {}) {
     return { ...(await writeCache(key, found)), fromCache: false };
   } catch (error) {
     // Un 429 no és «sense lletra»: no es desa a la cache i es marca perquè la precàrrega es pugui reprendre.
-    if (error.rateLimited) return { key, status: 'error', rateLimited: true, retryAfterMs: error.retryAfterMs, error: error.message, fromCache: false };
+    if (error.rateLimited)
+      return { key, status: 'error', rateLimited: true, retryAfterMs: error.retryAfterMs, error: error.message, fromCache: false };
     return { key, status: 'error', error: error.message, fromCache: false };
   }
 }
@@ -90,29 +115,50 @@ const PREFETCH_BATCH_SIZE = 3;
 const PREFETCH_BUDGET_MS = 8000;
 async function prefetchBatch(game, { offset = 0, size = PREFETCH_BATCH_SIZE, budgetMs = PREFETCH_BUDGET_MS } = {}, options = {}) {
   if (lyricsMode(game) === 'off') return { mode: 'off', done: 0, total: 0, found: 0, missing: 0, pending: 0, fetched: 0, tookMs: 0 };
-  const songs = game.playlist?.songs || []; const total = songs.length;
+  const songs = game.playlist?.songs || [];
+  const total = songs.length;
   const start = Math.min(Math.max(Number.parseInt(offset, 10) || 0, 0), total);
   const batch = songs.slice(start, start + size);
   const startedAt = Date.now();
   const client = options.client || defaultClient;
-  let processed = 0; let fetched = 0; let limited = null;
+  let processed = 0;
+  let fetched = 0;
+  let limited = null;
   for (const song of batch) {
     if (processed > 0 && Date.now() - startedAt >= budgetMs) break;
-    if (client.pausedForMs() > 0 && !(await readCache([lyricsKey(song)])).size) { limited = client.pausedForMs(); break; }
+    if (client.pausedForMs() > 0 && !(await readCache([lyricsKey(song)])).size) {
+      limited = client.pausedForMs();
+      break;
+    }
     const result = await ensureLyrics(song, { ...options, priority: 'background' });
-    if (result.rateLimited) { limited = result.retryAfterMs; break; }
-    processed++; if (!result.fromCache) fetched++;
+    if (result.rateLimited) {
+      limited = result.retryAfterMs;
+      break;
+    }
+    processed++;
+    if (!result.fromCache) fetched++;
   }
   const done = start + processed;
   const cache = await readCache(songs.map(lyricsKey)).catch(() => new Map());
   const found = songs.slice(0, done).filter(song => cache.get(lyricsKey(song))?.status === 'found').length;
   const pending = songs.slice(done).filter(song => !cache.has(lyricsKey(song))).length;
-  return { mode: lyricsMode(game), done, total, found, missing: done - found, pending, fetched, tookMs: Date.now() - startedAt, ...(limited !== null ? { rateLimited: true, retryAfterMs: limited } : {}) };
+  return {
+    mode: lyricsMode(game),
+    done,
+    total,
+    found,
+    missing: done - found,
+    pending,
+    fetched,
+    tookMs: Date.now() - startedAt,
+    ...(limited !== null ? { rateLimited: true, retryAfterMs: limited } : {})
+  };
 }
 
 // Lletra que es pot mostrar ara a la TV; la política de visibilitat es decideix aquí, al servidor.
 async function lyricsPayload(game, options = {}) {
-  const mode = lyricsMode(game); const last = game.drawn.at(-1);
+  const mode = lyricsMode(game);
+  const last = game.drawn.at(-1);
   const base = { mode, available: false, number: game.drawn.length, offsetMs: game.playback?.offsetMs || 0 };
   if (mode === 'off' || game.status !== 'playing' || !last) return base;
   if (mode === 'after-reveal' && !last.revealed) return base;
@@ -124,4 +170,16 @@ async function lyricsPayload(game, options = {}) {
   return record.plain ? { ...base, available: true, synced: false, lines: [], plain: record.plain } : base;
 }
 
-module.exports = { lyricsKey, lyricsMode, parseLrc, activeLineIndex, cleanTitle, fetchLrclib, ensureLyrics, prefetchBatch, lyricsPayload, readCache, memoryCache };
+module.exports = {
+  lyricsKey,
+  lyricsMode,
+  parseLrc,
+  activeLineIndex,
+  cleanTitle,
+  fetchLrclib,
+  ensureLyrics,
+  prefetchBatch,
+  lyricsPayload,
+  readCache,
+  memoryCache
+};

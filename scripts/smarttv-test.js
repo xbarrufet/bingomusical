@@ -1,7 +1,8 @@
 // Prova en procés del control per Smart TV: sessió, vinculació, permisos del token i revocació en tancar la partida.
 process.env.NODE_ENV = 'test';
 process.env.BINGO_TEST_AUTH_BYPASS = '1';
-for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY']) process.env[key] = '';
+for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY'])
+  process.env[key] = '';
 
 const http = require('http');
 const assert = require('assert');
@@ -10,9 +11,18 @@ const { games, tvSessions } = require('../server/state');
 
 const server = http.createServer(handleHttpRequest);
 async function call(base, path, body, method = 'POST', headers = {}) {
-  const response = await fetch(`${base}${path}`, { method, headers: { 'Content-Type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined });
+  const response = await fetch(`${base}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: body ? JSON.stringify(body) : undefined
+  });
   const raw = await response.text();
-  let data = {}; try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw }; }
+  let data = {};
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    data = { raw };
+  }
   return { status: response.status, data, raw };
 }
 const tvHeaders = tv => ({ 'X-TV-Session': tv.sessionId, 'X-TV-Secret': tv.secret });
@@ -35,7 +45,10 @@ async function main() {
     assert.ok(tv.sessionId && tv.secret && /^[A-HJ-KM-NP-Z2-9]{6}$/.test(tv.code));
     const pending = await call(base, `/api/tv/sessions/${tv.sessionId}`, null, 'GET', { 'X-TV-Secret': tv.secret });
     assert.deepStrictEqual({ status: pending.data.status, code: pending.data.code }, { status: 'pending', code: tv.code });
-    assert.strictEqual((await call(base, `/api/tv/sessions/${tv.sessionId}`, null, 'GET', { 'X-TV-Secret': 'incorrecte' })).data.status, 'expired');
+    assert.strictEqual(
+      (await call(base, `/api/tv/sessions/${tv.sessionId}`, null, 'GET', { 'X-TV-Secret': 'incorrecte' })).data.status,
+      'expired'
+    );
     assert.strictEqual((await call(base, `/api/tv/sessions/${tv.sessionId}`, null, 'GET')).data.status, 'expired');
 
     // Sense vincular, el secret no dona cap permís.
@@ -48,7 +61,11 @@ async function main() {
       assert.strictEqual(response.data.code, 'tv_code_invalid');
     }
     assert.strictEqual((await call(base, `/api/games/${game.id}/tv/pair`, { code: tv.code.toLowerCase() })).status, 200);
-    assert.strictEqual((await call(base, `/api/games/${game.id}/tv/pair`, { code: tv.code })).status, 400, 'un codi ja vinculat no es reutilitza');
+    assert.strictEqual(
+      (await call(base, `/api/games/${game.id}/tv/pair`, { code: tv.code })).status,
+      400,
+      'un codi ja vinculat no es reutilitza'
+    );
     const paired = await call(base, `/api/tv/sessions/${tv.sessionId}`, null, 'GET', { 'X-TV-Secret': tv.secret });
     assert.deepStrictEqual({ status: paired.data.status, gameId: paired.data.gameId }, { status: 'paired', gameId: game.id });
 
@@ -56,13 +73,21 @@ async function main() {
     const reveal = await call(base, `/api/games/${game.id}/reveal`, {}, 'POST', tvHeaders(tv));
     assert.strictEqual(reveal.status, 200);
     assert.strictEqual(games.get(game.id).drawn.at(-1).revealed, true);
-    assert.deepStrictEqual(reveal.data, (await call(base, `/api/games/${game.id}?view=screen`, null, 'GET')).data, 'la TV rep la vista de pantalla');
-    for (const action of ['pause', 'resume', 'draw']) notAuthorizationError((await call(base, `/api/games/${game.id}/${action}`, {}, 'POST', tvHeaders(tv))).status);
+    assert.deepStrictEqual(
+      reveal.data,
+      (await call(base, `/api/games/${game.id}?view=screen`, null, 'GET')).data,
+      'la TV rep la vista de pantalla'
+    );
+    for (const action of ['pause', 'resume', 'draw'])
+      notAuthorizationError((await call(base, `/api/games/${game.id}/${action}`, {}, 'POST', tvHeaders(tv))).status);
 
     // Sincronització de la lletra: permesa i acotada a ±10 s.
     const nudged = await call(base, `/api/games/${game.id}/lyrics/offset`, { deltaMs: 500 }, 'POST', tvHeaders(tv));
     assert.deepStrictEqual([nudged.status, nudged.data.offsetMs], [200, 500]);
-    assert.strictEqual((await call(base, `/api/games/${game.id}/lyrics/offset`, { deltaMs: 999999 }, 'POST', tvHeaders(tv))).data.offsetMs, 10000);
+    assert.strictEqual(
+      (await call(base, `/api/games/${game.id}/lyrics/offset`, { deltaMs: 999999 }, 'POST', tvHeaders(tv))).data.offsetMs,
+      10000
+    );
     assert.strictEqual((await call(base, `/api/games/${game.id}/lyrics/offset`, { offsetMs: 0 }, 'POST', tvHeaders(tv))).data.offsetMs, 0);
     assert.strictEqual((await call(base, `/api/games/${other.id}/lyrics/offset`, { deltaMs: 500 }, 'POST', tvHeaders(tv))).status, 403);
 
@@ -71,22 +96,37 @@ async function main() {
 
     // Accions no permeses i altres partides.
     for (const action of ['close', 'playlist', 'join', 'lyrics/prefetch', 'tv/pair']) {
-      assert.strictEqual((await call(base, `/api/games/${game.id}/${action}`, { code: 'ZZZZZZ' }, 'POST', tvHeaders(tv))).status, 403, action);
+      assert.strictEqual(
+        (await call(base, `/api/games/${game.id}/${action}`, { code: 'ZZZZZZ' }, 'POST', tvHeaders(tv))).status,
+        403,
+        action
+      );
     }
     assert.strictEqual(games.get(game.id).status, 'playing', 'la TV no ha pogut tancar la partida');
     assert.strictEqual((await call(base, `/api/games/${other.id}/reveal`, {}, 'POST', tvHeaders(tv))).status, 403);
-    assert.strictEqual((await call(base, `/api/games/${game.id}/reveal`, {}, 'POST', { ...tvHeaders(tv), 'X-TV-Secret': 'incorrecte' })).status, 403);
+    assert.strictEqual(
+      (await call(base, `/api/games/${game.id}/reveal`, {}, 'POST', { ...tvHeaders(tv), 'X-TV-Secret': 'incorrecte' })).status,
+      403
+    );
 
     // Control concurrent: dues ordres alhora acaben en un estat coherent.
-    const both = await Promise.all([call(base, `/api/games/${game.id}/reveal`, {}, 'POST', tvHeaders(tv)), call(base, `/api/games/${game.id}/reveal`, {})]);
-    assert.deepStrictEqual(both.map(item => item.status), [200, 200]);
+    const both = await Promise.all([
+      call(base, `/api/games/${game.id}/reveal`, {}, 'POST', tvHeaders(tv)),
+      call(base, `/api/games/${game.id}/reveal`, {})
+    ]);
+    assert.deepStrictEqual(
+      both.map(item => item.status),
+      [200, 200]
+    );
     assert.strictEqual(games.get(game.id).drawn.at(-1).revealed, true);
 
     // La vista pública i l'entrada /smarttv continuen servint-se.
     const shell = await call(base, '/smarttv', null, 'GET');
-    assert.strictEqual(shell.status, 200); assert.ok(shell.raw.includes('<html'));
+    assert.strictEqual(shell.status, 200);
+    assert.ok(shell.raw.includes('<html'));
     const screen = await call(base, `/?screen=${game.id}`, null, 'GET');
-    assert.strictEqual(screen.status, 200); assert.ok(screen.raw.includes('<html'));
+    assert.strictEqual(screen.status, 200);
+    assert.ok(screen.raw.includes('<html'));
     assert.strictEqual((await call(base, `/api/games/${game.id}?view=screen`, null, 'GET')).status, 200);
 
     // Tancament: la partida acaba, el token deixa d'actuar i la TV torna a haver de demanar un codi.
@@ -99,6 +139,11 @@ async function main() {
     const next = (await call(base, '/api/tv/sessions')).data;
     assert.ok(next.sessionId !== tv.sessionId && /^[A-HJ-KM-NP-Z2-9]{6}$/.test(next.code));
     console.log(`SmartTV test OK · partida ${game.id}`);
-  } finally { server.close(); }
+  } finally {
+    server.close();
+  }
 }
-main().catch(error => { console.error(error); process.exit(1); });
+main().catch(error => {
+  console.error(error);
+  process.exit(1);
+});

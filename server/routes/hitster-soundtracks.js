@@ -4,9 +4,20 @@ const store = require('../db/hitster-soundtracks');
 const { normalizeInput, toRow, validationError } = require('../services/hitster-soundtrack-service');
 
 function errorResponse(res, error, index = null) {
-  if (error?.code === 'validation_error') return send(res, 400, { error: error.message, code: error.code, field: error.field, ...(index === null ? {} : { index }) });
-  if (store.isDuplicate(error)) return send(res, 409, { error: 'Ja existeix una entrada amb aquest spotify_id', code: 'spotify_id_conflict', ...(index === null ? {} : { index }) });
-  if (error?.code === '23505') return send(res, 409, { error: 'Ja existeix una entrada amb aquest spotify_id', code: 'spotify_id_conflict', ...(index === null ? {} : { index }) });
+  if (error?.code === 'validation_error')
+    return send(res, 400, { error: error.message, code: error.code, field: error.field, ...(index === null ? {} : { index }) });
+  if (store.isDuplicate(error))
+    return send(res, 409, {
+      error: 'Ja existeix una entrada amb aquest spotify_id',
+      code: 'spotify_id_conflict',
+      ...(index === null ? {} : { index })
+    });
+  if (error?.code === '23505')
+    return send(res, 409, {
+      error: 'Ja existeix una entrada amb aquest spotify_id',
+      code: 'spotify_id_conflict',
+      ...(index === null ? {} : { index })
+    });
   return send(res, 500, { error: error?.message || 'No s’ha pogut actualitzar el catàleg Hitster', code: 'hitster_catalog_error' });
 }
 
@@ -22,7 +33,15 @@ async function handle(req, res, url) {
   if (!organizer) return true;
   try {
     if (req.method === 'GET' && !id) {
-      return send(res, 200, await store.list({ mediaType: url.searchParams.get('mediaType') || '', active: activeFilter(url), search: url.searchParams.get('search') || '' }));
+      return send(
+        res,
+        200,
+        await store.list({
+          mediaType: url.searchParams.get('mediaType') || '',
+          active: activeFilter(url),
+          search: url.searchParams.get('search') || ''
+        })
+      );
     }
     if (req.method === 'GET' && id) {
       const item = await store.getById(id);
@@ -34,7 +53,11 @@ async function handle(req, res, url) {
       if (!entries.length) throw validationError('entry', 'L’array no pot estar buit');
       const rows = [];
       for (let index = 0; index < entries.length; index++) {
-        try { rows.push(toRow(normalizeInput(entries[index], { source: 'import' }))); } catch (error) { return errorResponse(res, error, index); }
+        try {
+          rows.push(toRow(normalizeInput(entries[index], { source: 'import' })));
+        } catch (error) {
+          return errorResponse(res, error, index);
+        }
       }
       const imported = await store.importRows(rows);
       return send(res, 201, { imported: imported.length, entries: imported });
@@ -56,7 +79,9 @@ async function handle(req, res, url) {
       return updated ? send(res, 200, updated) : send(res, 404, { error: 'Entrada Hitster no trobada', code: 'not_found' });
     }
     return false;
-  } catch (error) { return errorResponse(res, error); }
+  } catch (error) {
+    return errorResponse(res, error);
+  }
 }
 
 module.exports = { handle };

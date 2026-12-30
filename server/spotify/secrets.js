@@ -6,8 +6,12 @@ function requiredKey(name) {
   if (!value) throw new Error(`Falta ${name} a la configuració del servidor`);
   return value;
 }
-function encryptionKey() { return crypto.createHash('sha256').update(requiredKey('SPOTIFY_TOKEN_ENCRYPTION_KEY')).digest(); }
-function stateKey() { return requiredKey('SPOTIFY_STATE_SECRET'); }
+function encryptionKey() {
+  return crypto.createHash('sha256').update(requiredKey('SPOTIFY_TOKEN_ENCRYPTION_KEY')).digest();
+}
+function stateKey() {
+  return requiredKey('SPOTIFY_STATE_SECRET');
+}
 
 function encrypt(value) {
   const iv = crypto.randomBytes(12);

@@ -1,7 +1,8 @@
 // Prova en procés del joc Descobriment: sense sala ni cartrons, opcions de playlist i llista pública.
 process.env.NODE_ENV = 'test';
 process.env.BINGO_TEST_AUTH_BYPASS = '1';
-for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY']) process.env[key] = '';
+for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY'])
+  process.env[key] = '';
 
 const http = require('http');
 const assert = require('assert');
@@ -10,7 +11,11 @@ const { normalizePlaylistDisplay } = require('../server/games-catalog');
 
 const server = http.createServer(handleHttpRequest);
 async function call(base, path, body, method = 'POST') {
-  const response = await fetch(`${base}${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const response = await fetch(`${base}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
   const raw = await response.text();
   return { status: response.status, data: raw ? JSON.parse(raw) : {} };
 }
@@ -18,7 +23,10 @@ async function call(base, path, body, method = 'POST') {
 async function main() {
   assert.deepStrictEqual(normalizePlaylistDisplay(undefined, 'discovery').value, { show: true, onlyDiscovered: false });
   assert.deepStrictEqual(normalizePlaylistDisplay(undefined, 'bingo').value, { show: false, onlyDiscovered: false });
-  assert.deepStrictEqual(normalizePlaylistDisplay({ show: false, onlyDiscovered: true }, 'discovery').value, { show: false, onlyDiscovered: false });
+  assert.deepStrictEqual(normalizePlaylistDisplay({ show: false, onlyDiscovered: true }, 'discovery').value, {
+    show: false,
+    onlyDiscovered: false
+  });
   assert.strictEqual(normalizePlaylistDisplay({ show: 'si' }, 'discovery').error.field, 'playlistDisplay.show');
 
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -29,7 +37,13 @@ async function main() {
     assert.ok(entry && entry.available && entry.usesPlayers === false && entry.playlistDisplay.show === true);
     const playlist = (await call(base, '/api/playlists', null, 'GET')).data.find(item => item.songCount >= 25);
 
-    const created = await call(base, '/api/games', { gameType: 'discovery', playlistId: playlist.id, players: ['Ana'], cardFields: ['title'], config: { rows: 9 } });
+    const created = await call(base, '/api/games', {
+      gameType: 'discovery',
+      playlistId: playlist.id,
+      players: ['Ana'],
+      cardFields: ['title'],
+      config: { rows: 9 }
+    });
     assert.strictEqual(created.status, 201);
     assert.strictEqual(created.data.status, 'playing');
     assert.deepStrictEqual(created.data.players, []);
@@ -37,7 +51,10 @@ async function main() {
     const id = created.data.id;
     const { games } = require('../server/state');
 
-    assert.strictEqual((await call(base, '/api/games', { gameType: 'discovery', playlistId: playlist.id, playlistDisplay: { show: 'x' } })).status, 400);
+    assert.strictEqual(
+      (await call(base, '/api/games', { gameType: 'discovery', playlistId: playlist.id, playlistDisplay: { show: 'x' } })).status,
+      400
+    );
     for (const action of ['join', 'heartbeat', 'mark']) {
       const response = await call(base, `/api/games/${id}/${action}`, { name: 'Ana' });
       assert.strictEqual(response.status, 400, action);
@@ -51,14 +68,30 @@ async function main() {
     assert.ok(full.songs.every((song, index, all) => !index || all[index - 1].number < song.number));
 
     // Només descobertes: cal simular les extraccions, ja que draw necessita Spotify.
-    const only = (await call(base, '/api/games', { gameType: 'discovery', playlistId: playlist.id, playlistDisplay: { show: true, onlyDiscovered: true } })).data;
+    const only = (
+      await call(base, '/api/games', {
+        gameType: 'discovery',
+        playlistId: playlist.id,
+        playlistDisplay: { show: true, onlyDiscovered: true }
+      })
+    ).data;
     assert.strictEqual((await call(base, `/api/games/${only.id}/songs`, null, 'GET')).data.songs.length, 0);
     const stored = games.get(only.id);
-    stored.drawn.push({ number: 1, playlistNumber: 7, title: 'a', artist: 'b', revealed: true }, { number: 2, playlistNumber: 3, title: 'c', artist: 'd', revealed: true }, { number: 3, playlistNumber: 9, title: 'e', artist: 'f', revealed: false });
+    stored.drawn.push(
+      { number: 1, playlistNumber: 7, title: 'a', artist: 'b', revealed: true },
+      { number: 2, playlistNumber: 3, title: 'c', artist: 'd', revealed: true },
+      { number: 3, playlistNumber: 9, title: 'e', artist: 'f', revealed: false }
+    );
     const partial = (await call(base, `/api/games/${only.id}/songs`, null, 'GET')).data.songs.map(song => song.number);
     assert.deepStrictEqual(partial, [3, 7]);
 
-    const hidden = (await call(base, '/api/games', { gameType: 'discovery', playlistId: playlist.id, playlistDisplay: { show: false, onlyDiscovered: true } })).data;
+    const hidden = (
+      await call(base, '/api/games', {
+        gameType: 'discovery',
+        playlistId: playlist.id,
+        playlistDisplay: { show: false, onlyDiscovered: true }
+      })
+    ).data;
     assert.deepStrictEqual(hidden.playlistDisplay, { show: false, onlyDiscovered: false });
     assert.strictEqual((await call(base, `/api/games/${hidden.id}/songs`, null, 'GET')).status, 404);
     const bingo = (await call(base, '/api/games', { playlistId: playlist.id })).data;
@@ -66,7 +99,8 @@ async function main() {
     assert.strictEqual(bingo.status, 'lobby');
 
     // Bingo amb la llista activada per l'organitzador: l'endpoint serveix la llista (swipe del cartró).
-    const bingoList = (await call(base, '/api/games', { playlistId: playlist.id, playlistDisplay: { show: true, onlyDiscovered: true } })).data;
+    const bingoList = (await call(base, '/api/games', { playlistId: playlist.id, playlistDisplay: { show: true, onlyDiscovered: true } }))
+      .data;
     assert.deepStrictEqual(bingoList.playlistDisplay, { show: true, onlyDiscovered: true });
     assert.strictEqual((await call(base, `/api/games/${bingoList.id}/songs`, null, 'GET')).data.songs.length, 0);
     const bingoAll = (await call(base, '/api/games', { playlistId: playlist.id, playlistDisplay: { show: true } })).data;
@@ -74,13 +108,24 @@ async function main() {
     assert.strictEqual(bingoSongs.songs.length, playlist.songCount);
     assert.deepStrictEqual(Object.keys(bingoSongs.songs[0]).sort(), ['artist', 'number', 'title']);
     const storedBingo = games.get(bingoList.id);
-    storedBingo.drawn.push({ number: 1, playlistNumber: 5, title: 'a', artist: 'b', revealed: true }, { number: 2, playlistNumber: 2, title: 'c', artist: 'd', revealed: false });
-    assert.deepStrictEqual((await call(base, `/api/games/${bingoList.id}/songs`, null, 'GET')).data.songs.map(song => song.number), [5]);
+    storedBingo.drawn.push(
+      { number: 1, playlistNumber: 5, title: 'a', artist: 'b', revealed: true },
+      { number: 2, playlistNumber: 2, title: 'c', artist: 'd', revealed: false }
+    );
+    assert.deepStrictEqual(
+      (await call(base, `/api/games/${bingoList.id}/songs`, null, 'GET')).data.songs.map(song => song.number),
+      [5]
+    );
 
     const closed = await call(base, `/api/games/${id}/close`);
     assert.strictEqual(closed.data.status, 'finished');
     assert.strictEqual((await call(base, `/api/games/${id}/songs`, null, 'GET')).data.status, 'finished');
     console.log(`Discovery test OK · partida ${id}`);
-  } finally { server.close(); }
+  } finally {
+    server.close();
+  }
 }
-main().catch(error => { console.error(error); process.exit(1); });
+main().catch(error => {
+  console.error(error);
+  process.exit(1);
+});

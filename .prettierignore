@@ -1,0 +1,11 @@
+node_modules/
+public/
+tools/
+openspec/
+supabase/
+data/
+ux-captures/
+.agents/
+package-lock.json
+scripts/fixtures/
+*.md

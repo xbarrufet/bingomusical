@@ -3,9 +3,13 @@ const ARTIST_TYPES = new Set(['artista', 'grupo', 'desconocido']);
 
 function validationError(field, message) {
   const error = new Error(`${field}: ${message}`);
-  error.code = 'validation_error'; error.field = field; return error;
+  error.code = 'validation_error';
+  error.field = field;
+  return error;
 }
-function text(value) { return value === undefined || value === null ? '' : String(value).trim(); }
+function text(value) {
+  return value === undefined || value === null ? '' : String(value).trim();
+}
 function normalizeTrack(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw validationError('track', 'Ha de ser un objecte JSON');
   const track = {
@@ -20,25 +24,63 @@ function normalizeTrack(input) {
     confidence: input.confidence ?? input.confianza ?? null,
     source: input.source || input.fuente || null
   };
-  for (const field of REQUIRED) if (track[field] === undefined || track[field] === null || text(track[field]) === '') throw validationError(field, 'És obligatori');
+  for (const field of REQUIRED)
+    if (track[field] === undefined || track[field] === null || text(track[field]) === '') throw validationError(field, 'És obligatori');
   if (!/^[A-Za-z0-9]{10,}$/.test(track.spotify_id)) throw validationError('spotify_id', 'No té un format vàlid');
   if (!ARTIST_TYPES.has(track.artist_type)) throw validationError('artist_type', 'Ha de ser artista, grupo o desconocido');
-  if (!Number.isInteger(Number(track.release_year)) || Number(track.release_year) < 1800 || Number(track.release_year) > 2200) throw validationError('release_year', 'Ha de ser un any vàlid');
+  if (!Number.isInteger(Number(track.release_year)) || Number(track.release_year) < 1800 || Number(track.release_year) > 2200)
+    throw validationError('release_year', 'Ha de ser un any vàlid');
   track.release_year = Number(track.release_year);
   if (track.manual_review !== null && typeof track.manual_review !== 'boolean') throw validationError('manual_review', 'Ha de ser booleà');
-  if (track.confidence !== null && (!Number.isFinite(Number(track.confidence)) || Number(track.confidence) < 0 || Number(track.confidence) > 1)) throw validationError('confidence', 'Ha de ser entre 0 i 1');
+  if (
+    track.confidence !== null &&
+    (!Number.isFinite(Number(track.confidence)) || Number(track.confidence) < 0 || Number(track.confidence) > 1)
+  )
+    throw validationError('confidence', 'Ha de ser entre 0 i 1');
   return track;
 }
 function normalizeDocument(input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw validationError('document', 'Ha de ser un objecte amb Hitster_bloque i canciones');
+  if (!input || typeof input !== 'object' || Array.isArray(input))
+    throw validationError('document', 'Ha de ser un objecte amb Hitster_bloque i canciones');
   const name = text(input.Hitster_bloque || input.hitster_bloque || input.block || input.blockName);
   if (!name) throw validationError('Hitster_bloque', 'És obligatori');
   if (!Array.isArray(input.canciones) || !input.canciones.length) throw validationError('canciones', 'Ha de ser un array no buit');
   const tracks = input.canciones.map(normalizeTrack);
   const ids = new Set();
-  tracks.forEach((track, index) => { if (ids.has(track.spotify_id)) throw validationError(`canciones[${index}].spotify_id`, 'Duplicat dins del bloc'); ids.add(track.spotify_id); });
+  tracks.forEach((track, index) => {
+    if (ids.has(track.spotify_id)) throw validationError(`canciones[${index}].spotify_id`, 'Duplicat dins del bloc');
+    ids.add(track.spotify_id);
+  });
   return { name, tracks };
 }
-function toPublicBlock(row) { if (!row) return null; return { id: row.id, name: row.name, isActive: row.is_active !== false, trackCount: row.track_count ?? row.trackCount ?? 0, createdAt: row.created_at, updatedAt: row.updated_at }; }
-function toPublicTrack(row) { return { id: row.id, blockId: row.block_id, spotifyId: row.spotify_id, trackTitle: row.track_title, artistName: row.artist_name, artistType: row.artist_type, releaseYear: row.release_year, musicbrainzId: row.musicbrainz_id, sourceStatus: row.source_status, manualReview: row.manual_review, confidence: row.confidence, source: row.source, isActive: row.is_active !== false, createdAt: row.created_at, updatedAt: row.updated_at }; }
+function toPublicBlock(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    isActive: row.is_active !== false,
+    trackCount: row.track_count ?? row.trackCount ?? 0,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+}
+function toPublicTrack(row) {
+  return {
+    id: row.id,
+    blockId: row.block_id,
+    spotifyId: row.spotify_id,
+    trackTitle: row.track_title,
+    artistName: row.artist_name,
+    artistType: row.artist_type,
+    releaseYear: row.release_year,
+    musicbrainzId: row.musicbrainz_id,
+    sourceStatus: row.source_status,
+    manualReview: row.manual_review,
+    confidence: row.confidence,
+    source: row.source,
+    isActive: row.is_active !== false,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+}
 module.exports = { normalizeTrack, normalizeDocument, toPublicBlock, toPublicTrack, validationError };

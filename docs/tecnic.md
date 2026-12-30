@@ -47,7 +47,13 @@ server/
   http.js                       HTTP, fitxers estàtics, callback d'OAuth
   api.js                        enrutament /api/*
   routes/ auth|groups|games|tv|playlists|spotify|spotify-credentials|hitster-soundtracks|hitster-music
-  services/game-service.js      regles de joc (crear, entrar, extreure, marcar...), errors GameError
+  services/game-service.js      façana: cicle de vida compartit (entrar, extreure, pausar...) i despatx per joc
+  services/errors.js            GameError i fail()
+  services/game-support.js      helpers compartits (límits de playlist, sincronització de playback, isHitster...)
+  services/bingo-service.js     Bingo: cartró, inici i marcatge
+  services/discovery-service.js Descobriment (sense jugadors)
+  services/hitster/             game.js (crear, iniciar, marcar), rounds.js (rondes i terminis),
+                                questions.js (preguntes i correcció, pur)
   services/                     altres capes (group, playlist, spotify, karaoke, musicbrainz,
                                 hitster-soundtrack, hitster-music)
   mode.js                       resol BINGO_MODE (simple | supabase)
@@ -70,7 +76,7 @@ server/
 public/                         app.js, karaoke.js, lyrics-prefetch.js, device-selector.js, modes/ (supabase.js, simple.js),
                                 styles.css, manifests i service workers, playlists/, vendor/
 supabase/migrations/            esquema SQL, append-only
-scripts/                        tests (run-tests.js) i comprovacions (fixtures/: JSON de MusicBrainz usats pels tests)
+scripts/                        tests (`*-test.js`, descoberts per `node --test`; `helpers/`) i comprovacions (fixtures/: JSON de MusicBrainz usats pels tests)
 tools/catalog-prep/             scripts Python i CSV font per generar el catàleg Hitster (no es desplega)
 ```
 
@@ -95,7 +101,7 @@ El codi compartit (jocs, cartrons, lletres, playback, rutes de joc, `spotify/cli
 ### Afegir un joc nou
 
 1. Definir el joc a `server/games-catalog.js`: `id`, `name`, `available`, `defaults`, `normalizeConfig`, `validate` i, si cal, `validateSetup(config, { songCount })` per a comprovacions que depenen de la playlist.
-2. Posar les regles pròpies (cartró, extracció, guanyar) en un mòdul nou, no a `routes/games.js`; les rutes només delegen a `services/game-service.js`. *Estat actual:* les regles de Hitster (BSO, musical i Custom) encara viuen dins de `game-service.js`; separar-les és una millora pendent.
+2. Posar les regles pròpies (cartró, extracció, guanyar) en un mòdul nou, no a `routes/games.js`; les rutes només delegen a `services/game-service.js`, que és una façana fina. Crea `services/<joc>-service.js` (o `services/<joc>/` si en són diversos, com `hitster/`) amb la creació, l'inici i el marcatge, i afegeix-hi només el despatx a `game-service.js`. Les dependències van en una sola direcció (`errors` ← `game-support` ← mòduls de joc ← façana) per evitar cicles de `require`.
 3. No tocar cap fitxer substituïble: així el joc arriba a l'altra versió amb un `git merge` sense conflictes.
 
 ## 2. Model de dades
@@ -281,7 +287,7 @@ play     POST /karaoke/play        organitzador o TV vinculada -> pren la primer
 
 ### 5.6 ter Hitster (BSO, musical i Custom)
 
-Tres tipus de joc (`hitster-bso`, `hitster-music`, `hitster-custom`) que comparteixen la mecànica (rondes, taulell 5×5, marcatge i playback) a `services/game-service.js`. Els gestionen la mateixa vista d'administració, pantalla i jugador al frontend (`hitsterAdminView`, `hitsterScreenView`, `renderHitsterPlayer`). Configuració: `difficulty` (`basic`|`expert`) i `songSeconds` (1–600, 25 per defecte); `hitster-music` també `blockId`. Cap dels tres té límit de cançons de playlist.
+Tres tipus de joc (`hitster-bso`, `hitster-music`, `hitster-custom`) que comparteixen la mecànica (rondes, taulell 5×5, marcatge i playback) a `services/hitster/`. Els gestionen la mateixa vista d'administració, pantalla i jugador al frontend (`hitsterAdminView`, `hitsterScreenView`, `renderHitsterPlayer`). Configuració: `difficulty` (`basic`|`expert`) i `songSeconds` (1–600, 25 per defecte); `hitster-music` també `blockId`. Cap dels tres té límit de cançons de playlist.
 
 | Tipus | Font de cançons | Creació |
 |---|---|---|
@@ -396,7 +402,7 @@ Totes les peticions a LRCLIB passen per `server/lyrics/lrclib-client.js`: un sol
 | `test:lrclib-client` | Ritme, 429, reintents, prioritats i User-Agent amb rellotge fals |
 | `test:lyrics-limits` | Un 429 no es desa a la cache; precàrrega seqüencial, pressupost i pausa |
 | `test:lyrics-prefetch` | Bucle de precàrrega del wizard |
-| `test:persistence` | Reconstrucció de partides |
+| `test:persistence` | Reconstrucció de partides amb un **Supabase real**; `npm test` el salta |
 | `test:auth` | Rutes protegides sense sessió |
 | `test:spotify-secrets`, `test:spotify-credentials` | Xifratge, `state`, credencials per organitzador i aïllament (Supabase i Spotify simulats) |
 | `test:spotify-playback` | Reintents en trobar dispositiu, transferència en 404 i dispositiu triat amb fallback (Spotify simulat) |
@@ -405,12 +411,33 @@ Totes les peticions a LRCLIB passen per `server/lyrics/lrclib-client.js`: un sol
 | `test:playlist-limits` | Rang de cançons per joc |
 | `test:discovery` | Joc Descobriment |
 | `test:tv-sessions`, `test:smarttv` | Vinculació de Smart TV i permisos limitats del token |
-| `test:hitster-soundtracks`, `test:hitster-bso` | Catàleg i partida Hitster BSO (no inclosos a `test:all`) |
-| `test:hitster-music-catalog`, `test:hitster-music` | Catàleg per blocs i partida Hitster musical (fixtures a `scripts/fixtures/`; no inclosos a `test:all`) |
-| `hitster-bso-domain`, `hitster-screen`, `hitster-round-completion` (a `run-tests.js`, mode simple) i `hitster-custom`, `musicbrainz-service` (només `node scripts/<nom>-test.js`) | Regles del domini, QR del lobby, tancament de ronda, Hitster Custom i MusicBrainz |
-| `test:all`, `test:simple`, `test:supabase-mode` | Executa les suites per mode (`scripts/run-tests.js`) |
+| `test:hitster-soundtracks`, `test:hitster-bso` | Catàleg i partida Hitster BSO |
+| `test:hitster-music-catalog`, `test:hitster-music` | Catàleg per blocs i partida Hitster musical (fixtures a `scripts/fixtures/`) |
+| `hitster-bso-domain`, `hitster-screen`, `hitster-round-completion`, `hitster-custom`, `musicbrainz-service` (sense script `npm` propi; s'executen amb `npm test` o `node scripts/<nom>-test.js`) | Regles del domini, QR del lobby, tancament de ronda, Hitster Custom i MusicBrainz |
+| `test` (`test:all`), `test:simple`, `test:supabase-mode` | Executa tots els `scripts/**/*-test.js` amb `node --test` (en paral·lel, un procés per fitxer) per mode, amb les variables de Supabase buides. Els tests d'un sol mode es salten sols als altres (`scripts/helpers/only-mode.js`). Cada test fa servir un port propi: no repeteixis ports als tests nous |
 | `test:vercel-health` | Function de salut |
 | `test:supabase`, `deploy:check` | Esquema real de Supabase i variables de desplegament |
+
+### Qualitat de codi
+
+- `npm run lint` (ESLint, configuració plana a `eslint.config.js`): regles recomanades; `public/vendor/` i `tools/` s'ignoren. Fa fallar l'execució només amb **errors**; el que hi havia al codi existent és de nivell `warn`.
+- **Línia base de `warn`: 180** (140 `no-undef` al frontend, perquè els scripts de `public/` comparteixen globals entre fitxers; 30 `no-unused-vars`; 9 `no-useless-assignment`; 1 `no-regex-spaces`). Cal que no augmenti.
+
+### Integració contínua (GitHub Actions)
+
+`.github/workflows/ci.yml` s'executa a cada *push* a `main` i a cada *pull request* amb Node 22:
+
+| Job | Què fa |
+|---|---|
+| `lint` | `npm run lint` i `npm run format:check` |
+| `test` | `npm run test:simple` i `npm run test:supabase-mode` (matriu), i falla si passen menys de 33 fitxers de test (evita perdre'n per error) |
+| `deploy-check` | `npm run deploy:check` amb valors **fictius**: només valida que existeixen `vercel.json`, `api/index.js` i `public/index.html` i que la configuració té la forma esperada. **No comprova les variables reals de Vercel**; això es verifica a la Preview. |
+
+Els tests de CI no fan servir cap base de dades: el mode Supabase s'executa amb Supabase simulat i `persistence-test.js` (que necessita un Supabase real) es salta. `npm run test:supabase` i `test:persistence` són manuals.
+
+### Tipus (`checkJs`)
+
+`npm run typecheck` (`tsconfig.json`: `checkJs`, `noEmit`, `strict: false`, sobre `server/` i `api/`) **no és a CI**: dona **50 errors**, tots de tipus inferit a partir de JavaScript sense anotacions (p. ex. un paràmetre amb valor per defecte `true` comparat amb `'all'`, o un `require` condicional segons el mode), cap error real de lògica. Es manté com a script manual i el recompte és la línia base; s'activarà a CI quan es redueixi amb anotacions JSDoc.
 
 ## 11. Limitacions conegudes
 

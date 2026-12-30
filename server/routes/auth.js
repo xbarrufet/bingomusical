@@ -6,7 +6,13 @@ async function handle(req, res, url) {
   if (req.method === 'GET' && parts[2] === 'config') return send(res, 200, authConfig());
   if (req.method === 'GET' && parts[2] === 'me') {
     const user = await authenticateOrganizer(req);
-    return send(res, 200, user ? { authenticated: true, user: { id: user.id, email: user.email, displayName: user.user_metadata?.display_name || user.email } } : { authenticated: false });
+    return send(
+      res,
+      200,
+      user
+        ? { authenticated: true, user: { id: user.id, email: user.email, displayName: user.user_metadata?.display_name || user.email } }
+        : { authenticated: false }
+    );
   }
   return false;
 }

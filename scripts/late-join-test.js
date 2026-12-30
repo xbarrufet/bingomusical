@@ -1,7 +1,8 @@
 // Prova en procés (sense Supabase ni Spotify) de l'entrada a una partida ja començada.
 process.env.NODE_ENV = 'test';
 process.env.BINGO_TEST_AUTH_BYPASS = '1';
-for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY']) process.env[key] = '';
+for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY'])
+  process.env[key] = '';
 
 const http = require('http');
 const assert = require('assert');
@@ -11,7 +12,11 @@ const { games } = require('../server/state');
 const server = http.createServer(handleHttpRequest);
 
 async function call(base, path, body, method = 'POST') {
-  const response = await fetch(`${base}${path}`, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const response = await fetch(`${base}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
   const raw = await response.text();
   return { status: response.status, data: raw ? JSON.parse(raw) : {} };
 }
@@ -35,8 +40,20 @@ async function main() {
     const songCells = anaCells.cells.filter(cell => !cell.empty);
     const unmarkedOwn = songCells[0];
     const drawnCell = songCells[1];
-    game.drawn.push({ number: 1, playlistNumber: drawnCell.number, title: drawnCell.title, artist: drawnCell.artist, at: Date.now(), revealed: false });
-    const manual = (await call(base, `/api/games/${id}/mark`, { playerId: ana.player.id, joinToken: ana.joinToken, cellId: unmarkedOwn.id, marked: true }));
+    game.drawn.push({
+      number: 1,
+      playlistNumber: drawnCell.number,
+      title: drawnCell.title,
+      artist: drawnCell.artist,
+      at: Date.now(),
+      revealed: false
+    });
+    const manual = await call(base, `/api/games/${id}/mark`, {
+      playerId: ana.player.id,
+      joinToken: ana.joinToken,
+      cellId: unmarkedOwn.id,
+      marked: true
+    });
     assert.equal(manual.status, 200, 'marca manual');
 
     // Escenari 2: nom existent -> cartró original, extretes marcades, marca manual conservada.
@@ -48,17 +65,24 @@ async function main() {
     assert.ok(byId.get(drawnCell.id).marked, 'cançó extreta marcada');
     assert.ok(byId.get(unmarkedOwn.id).marked, 'marca manual conservada');
     assert.equal(back.data.card.cells.length, anaCells.cells.length, 'mateix cartró');
-    assert.equal((await call(base, `/api/games/${id}/heartbeat`, { playerId: ana.player.id, joinToken: ana.joinToken })).status, 401, 'token antic invalidat');
+    assert.equal(
+      (await call(base, `/api/games/${id}/heartbeat`, { playerId: ana.player.id, joinToken: ana.joinToken })).status,
+      401,
+      'token antic invalidat'
+    );
 
     // Escenari 1: nom nou -> cartró aleatori amb les extretes marcades.
     const nou = await call(base, `/api/games/${id}/join`, { name: 'Berta' });
     assert.equal(nou.status, 200, 'jugador nou en partida en curs');
     assert.ok(nou.data.joinToken && nou.data.card, 'token i cartró');
     const drawnNumber = String(drawnCell.number);
-    for (const cell of nou.data.card.cells) assert.equal(cell.marked, !cell.empty && String(cell.number) === drawnNumber, `marca de ${cell.id}`);
+    for (const cell of nou.data.card.cells)
+      assert.equal(cell.marked, !cell.empty && String(cell.number) === drawnNumber, `marca de ${cell.id}`);
 
     // Partida plena.
-    for (let index = 0; index < 40; index++) { await call(base, `/api/games/${id}/join`, { name: `Extra ${index}` }); }
+    for (let index = 0; index < 40; index++) {
+      await call(base, `/api/games/${id}/join`, { name: `Extra ${index}` });
+    }
     assert.equal((await call(base, `/api/games/${id}/join`, { name: 'Sobrant' })).status, 409, 'partida plena');
     console.log('Late join test OK');
   } finally {
@@ -66,4 +90,7 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(`Late join test ERROR: ${error.message}`); process.exitCode = 1; });
+main().catch(error => {
+  console.error(`Late join test ERROR: ${error.message}`);
+  process.exitCode = 1;
+});
