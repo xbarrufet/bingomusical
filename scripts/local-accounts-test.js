@@ -11,12 +11,12 @@ process.env.SPOTIFY_TOKEN_ENCRYPTION_KEY = '';
 process.env.SPOTIFY_STATE_SECRET = '';
 
 const assert = require('assert');
-// Contrasenyes de prova generades a cada execució (cap credencial literal al repositori).
+// Claus de prova generades a cada execució (cap valor literal al repositori).
 const randomText = () => require('crypto').randomBytes(9).toString('base64url');
-const PASSWORD = `p-${randomText()}`;
-const OTHER_PASSWORD = `q-${randomText()}`;
-const WRONG_PASSWORD = `w-${randomText()}`;
-const SHORT_PASSWORD = 'x1';
+const CLAU_ANNA = randomText();
+const CLAU_ALTRA = randomText();
+const CLAU_ERRONIA = randomText();
+const CLAU_CURTA = randomText().slice(0, 3);
 const http = require('http');
 const realFetch = global.fetch;
 const reply = (status, data) => ({ ok: status < 400, status, text: async () => JSON.stringify(data), json: async () => data });
@@ -54,37 +54,37 @@ const server = http.createServer(handleHttpRequest);
 
   // Registre
   assert.strictEqual(
-    (await call('POST', '/api/auth/register', { username: 'Anna', password: SHORT_PASSWORD })).status,
+    (await call('POST', '/api/auth/register', { username: 'Anna', password: CLAU_CURTA })).status,
     400,
     'contrasenya curta'
   );
-  assert.strictEqual((await call('POST', '/api/auth/register', { username: 'ab', password: PASSWORD })).status, 400, 'nom curt');
-  const anna = await call('POST', '/api/auth/register', { username: 'Anna', password: PASSWORD });
+  assert.strictEqual((await call('POST', '/api/auth/register', { username: 'ab', password: CLAU_ANNA })).status, 400, 'nom curt');
+  const anna = await call('POST', '/api/auth/register', { username: 'Anna', password: CLAU_ANNA });
   assert.strictEqual(anna.status, 200);
   assert.ok(!/password|hash|scrypt/i.test(anna.text), 'cap secret a la resposta');
   assert.strictEqual(
-    (await call('POST', '/api/auth/register', { username: 'ANNA', password: PASSWORD })).status,
+    (await call('POST', '/api/auth/register', { username: 'ANNA', password: CLAU_ANNA })).status,
     409,
     'nom únic sense majúscules'
   );
-  const berta = await call('POST', '/api/auth/register', { username: 'Berta', password: OTHER_PASSWORD });
+  const berta = await call('POST', '/api/auth/register', { username: 'Berta', password: CLAU_ALTRA });
   assert.strictEqual(berta.status, 200);
   const hash = sqlite.findUserByName('anna').passwordHash;
-  assert.ok(hash.startsWith('scrypt$') && !hash.includes(PASSWORD));
+  assert.ok(hash.startsWith('scrypt$') && !hash.includes(CLAU_ANNA));
 
   // Login, me, logout, caducitat
-  assert.strictEqual((await call('POST', '/api/auth/login', { username: 'Anna', password: WRONG_PASSWORD })).status, 401);
+  assert.strictEqual((await call('POST', '/api/auth/login', { username: 'Anna', password: CLAU_ERRONIA })).status, 401);
   assert.strictEqual(
-    (await call('POST', '/api/auth/login', { username: 'nadie', password: WRONG_PASSWORD })).data.error,
-    (await call('POST', '/api/auth/login', { username: 'Anna', password: WRONG_PASSWORD })).data.error,
+    (await call('POST', '/api/auth/login', { username: 'nadie', password: CLAU_ERRONIA })).data.error,
+    (await call('POST', '/api/auth/login', { username: 'Anna', password: CLAU_ERRONIA })).data.error,
     'mateix missatge'
   );
-  const login = await call('POST', '/api/auth/login', { username: 'anna', password: PASSWORD });
+  const login = await call('POST', '/api/auth/login', { username: 'anna', password: CLAU_ANNA });
   assert.strictEqual(login.status, 200);
   const token = login.data.token;
   assert.strictEqual((await call('GET', '/api/auth/me', null, token)).data.user.displayName, 'Anna');
   assert.strictEqual((await call('GET', '/api/auth/me', null, 'inventat')).data.authenticated, false);
-  const expiring = (await call('POST', '/api/auth/login', { username: 'anna', password: PASSWORD })).data.token;
+  const expiring = (await call('POST', '/api/auth/login', { username: 'anna', password: CLAU_ANNA })).data.token;
   const realNow = Date.now;
   Date.now = () => realNow() + 31 * 24 * 60 * 60 * 1000;
   try {
@@ -92,7 +92,7 @@ const server = http.createServer(handleHttpRequest);
   } finally {
     Date.now = realNow;
   }
-  const closing = (await call('POST', '/api/auth/login', { username: 'anna', password: PASSWORD })).data.token;
+  const closing = (await call('POST', '/api/auth/login', { username: 'anna', password: CLAU_ANNA })).data.token;
   assert.strictEqual((await call('POST', '/api/auth/logout', {}, closing)).status, 200);
   assert.strictEqual((await call('GET', '/api/auth/me', null, closing)).data.authenticated, false, 'logout invalida el token');
 
@@ -159,8 +159,8 @@ const server = http.createServer(handleHttpRequest);
 
   // Límit d'intents: 5 fallits i el sisè (encara que sigui correcte) rep 429
   for (let i = 0; i < 5; i += 1)
-    assert.strictEqual((await call('POST', '/api/auth/login', { username: 'Berta', password: WRONG_PASSWORD })).status, 401);
-  assert.strictEqual((await call('POST', '/api/auth/login', { username: 'Berta', password: OTHER_PASSWORD })).status, 429);
+    assert.strictEqual((await call('POST', '/api/auth/login', { username: 'Berta', password: CLAU_ERRONIA })).status, 401);
+  assert.strictEqual((await call('POST', '/api/auth/login', { username: 'Berta', password: CLAU_ALTRA })).status, 429);
 
   console.log('Local accounts test OK · registre, sessions, propietat de partides, credencials xifrades per usuari i límit d’intents');
   server.close();

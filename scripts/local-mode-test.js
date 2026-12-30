@@ -2,12 +2,12 @@ require('./helpers/only-mode')('local');
 // Mode local amb procés real: usuaris i sessions sobreviuen a un reinici, claus de xifratge generades amb permisos 0600,
 // alta tancada, rutes de Supabase absents i arrencada sense @supabase/supabase-js.
 const assert = require('assert');
-// Contrasenyes de prova generades a cada execució (cap credencial literal al repositori).
+// Claus de prova generades a cada execució (cap valor literal al repositori).
 const randomText = () => require('crypto').randomBytes(9).toString('base64url');
-const PASSWORD = `p-${randomText()}`;
-const OTHER_PASSWORD = `q-${randomText()}`;
-const WRONG_PASSWORD = `w-${randomText()}`;
-const SHORT_PASSWORD = 'x1';
+const CLAU_ANNA = randomText();
+const CLAU_ALTRA = randomText();
+const CLAU_ERRONIA = randomText();
+const CLAU_CURTA = randomText().slice(0, 3);
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -71,7 +71,7 @@ async function start(port, env = {}) {
     assert.strictEqual(denied.status, 401);
     assert.strictEqual((await denied.json()).code, 'organizer_auth_required');
 
-    const registered = await app.post('/api/auth/register', { username: 'Anna', password: PASSWORD });
+    const registered = await app.post('/api/auth/register', { username: 'Anna', password: CLAU_ANNA });
     assert.strictEqual(registered.status, 200);
     token = (await registered.json()).token;
     assert.ok(token);
@@ -90,7 +90,7 @@ async function start(port, env = {}) {
   app = await start(3121);
   try {
     assert.strictEqual((await (await app.get('/api/auth/me', token)).json()).authenticated, true, 'la sessió sobreviu al reinici');
-    assert.strictEqual((await app.post('/api/auth/login', { username: 'anna', password: PASSWORD })).status, 200);
+    assert.strictEqual((await app.post('/api/auth/login', { username: 'anna', password: CLAU_ANNA })).status, 200);
     // Desar credencials fa servir les claus: es generen i es protegeixen
     const spotify = await app.get('/api/spotify/status', token);
     assert.strictEqual((await spotify.json()).configured, false);
@@ -102,8 +102,8 @@ async function start(port, env = {}) {
   app = await start(3122, { BINGO_ALLOW_SIGNUP: '0' });
   try {
     assert.strictEqual((await (await app.get('/api/auth/config')).json()).signupOpen, false);
-    assert.strictEqual((await app.post('/api/auth/register', { username: 'Berta', password: PASSWORD })).status, 403);
-    assert.strictEqual((await app.post('/api/auth/login', { username: 'Anna', password: PASSWORD })).status, 200);
+    assert.strictEqual((await app.post('/api/auth/register', { username: 'Berta', password: CLAU_ANNA })).status, 403);
+    assert.strictEqual((await app.post('/api/auth/login', { username: 'Anna', password: CLAU_ANNA })).status, 200);
   } finally {
     await app.stop();
   }
