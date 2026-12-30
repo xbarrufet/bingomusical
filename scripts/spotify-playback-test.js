@@ -1,3 +1,4 @@
+require('./helpers/only-mode')('supabase');
 // Reintents en trobar dispositiu i en reproduir, amb Supabase i Spotify simulats.
 process.env.BINGO_MODE = 'supabase'; // aquest test cobreix el mode supabase
 const assert = require('assert');

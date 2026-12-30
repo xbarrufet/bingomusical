@@ -1,3 +1,4 @@
+require('./helpers/only-mode')('simple');
 // Mode simple: organitzador únic sense login, Spotify per entorn, token en fitxer, state d'un sol ús,
 // rutes del mode supabase absents i estat només en memòria.
 const assert = require('assert');

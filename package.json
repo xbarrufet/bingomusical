@@ -31,15 +31,28 @@
     "test:hitster-music": "node scripts/hitster-music-test.js",
     "test:hitster-bso": "node scripts/hitster-bso-test.js",
     "test:simple-mode": "node scripts/simple-mode-test.js",
-    "test:simple": "node scripts/run-tests.js simple",
-    "test:supabase-mode": "node scripts/run-tests.js supabase",
-    "test:all": "node scripts/run-tests.js all",
     "test:lrclib-client": "node scripts/lrclib-client-test.js",
     "test:lyrics-limits": "node scripts/lyrics-limits-test.js",
     "test:lyrics-prefetch": "node scripts/lyrics-prefetch-test.js",
-    "test:lrclib-integration": "node scripts/lrclib-integration-test.js"
+    "test:lrclib-integration": "node scripts/lrclib-integration-test.js",
+    "test": "npm run test:simple && npm run test:supabase-mode",
+    "test:all": "npm test",
+    "test:simple": "BINGO_MODE=simple SUPABASE_URL= SUPABASE_SECRET_KEY= SUPABASE_SERVICE_ROLE_KEY= SUPABASE_PUBLISHABLE_KEY= SUPABASE_ANON_KEY= node --test --test-reporter=spec \"scripts/**/*-test.js\"",
+    "test:supabase-mode": "BINGO_MODE=supabase SUPABASE_URL= SUPABASE_SECRET_KEY= SUPABASE_SERVICE_ROLE_KEY= SUPABASE_PUBLISHABLE_KEY= SUPABASE_ANON_KEY= node --test --test-reporter=spec \"scripts/**/*-test.js\"",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "optionalDependencies": {
     "@supabase/supabase-js": "^2.49.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
   }
 }

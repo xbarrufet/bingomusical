@@ -1,6 +1,6 @@
 const { spawn } = require('child_process');
 
-const port = 3103;
+const port = 3105;
 const server = spawn(process.execPath, ['-e', `const http=require('http');const handler=require('./api/health');http.createServer((req,res)=>{res.status=(code)=>{res.statusCode=code;return res};res.json=(body)=>{res.setHeader('content-type','application/json');res.end(JSON.stringify(body))};handler(req,res)}).listen(${port},'127.0.0.1')`], { cwd: process.cwd(), stdio: ['ignore', 'ignore', 'pipe'] });
 
 async function main() {

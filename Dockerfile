@@ -3,7 +3,7 @@ ENV NODE_ENV=production BINGO_MODE=simple PORT=3000 SPOTIFY_TOKEN_FILE=/data/spo
 WORKDIR /app
 # El mode simple no necessita @supabase/supabase-js (dependència opcional).
 COPY package.json package-lock.json ./
-RUN npm ci --omit=optional && npm cache clean --force
+RUN npm ci --omit=optional --omit=dev && npm cache clean --force
 COPY server.js ./
 COPY server ./server
 COPY public ./public

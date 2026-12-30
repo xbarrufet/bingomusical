@@ -1,3 +1,7 @@
+require('./helpers/only-mode')('supabase');
+// Prova d'integració: reinicia el servidor i espera recuperar la partida d'un Supabase REAL (credencials a config.env).
+// `npm test` buida les variables de Supabase i la salta; s'executa a mà amb `npm run test:persistence`.
+if (process.env.SUPABASE_URL === '') { console.log('SKIP persistence-test.js: necessita un Supabase real (npm run test:persistence)'); process.exit(0); }
 process.env.BINGO_MODE = 'supabase'; // aquest test cobreix el mode supabase
 const { spawn } = require('child_process');
 

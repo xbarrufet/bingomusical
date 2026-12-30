@@ -1,3 +1,4 @@
+require('./helpers/only-mode')('simple');
 // Rang de cançons per joc: catàleg, llistat de Spotify per `gameType`, creació, càrrega i importació.
 // Mode simple (organitzador únic) amb Spotify simulat sobre `fetch`.
 process.env.BINGO_MODE = 'simple'; process.env.NODE_ENV = 'test';
@@ -40,7 +41,9 @@ async function main() {
     const catalog = (await call(base, '/api/games/catalog', null, 'GET')).data;
     const limitsOf = id => catalog.games.find(item => item.id === id).playlistLimits;
     assert.deepStrictEqual(limitsOf('bingo'), { min: 25, max: 90 });
-    assert.strictEqual(limitsOf('discovery'), null); assert.strictEqual(limitsOf('hitster'), null);
+    assert.strictEqual(limitsOf('discovery'), null);
+    for (const id of ['hitster-bso', 'hitster-music', 'hitster-custom']) assert.strictEqual(limitsOf(id), null, `${id} no té límit de cançons`);
+    assert.ok(!catalog.games.some(item => item.id === 'hitster'), 'el placeholder hitster no es publica');
     assert.ok(!('playlistSongs' in catalog), 'ja no hi ha un rang global');
 
     // Llistat de Spotify segons el joc

@@ -1,3 +1,4 @@
+require('./helpers/only-mode')('supabase');
 process.env.BINGO_MODE = 'supabase'; // aquest test cobreix el mode supabase
 const { spawn } = require('child_process');
 

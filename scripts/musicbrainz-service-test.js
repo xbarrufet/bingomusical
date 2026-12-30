@@ -1,3 +1,4 @@
+require('./helpers/only-mode')('simple');
 const assert = require('assert');
 const musicbrainz = require('../server/services/musicbrainz-service');
 

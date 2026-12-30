@@ -49,7 +49,7 @@ function unit() {
   assert.strictEqual(custom.players[0].card.rows, 4); assert.strictEqual(custom.players[0].card.columns, 8);
 }
 
-const port = 3103;
+const port = 3106;
 const base = `http://127.0.0.1:${port}`;
 async function call(path, options = {}) {
   const response = await fetch(`${base}${path}`, { ...options, headers: { 'Content-Type': 'application/json' }, body: options.body && JSON.stringify(options.body) });

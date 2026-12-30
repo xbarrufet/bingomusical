@@ -1,3 +1,4 @@
+require('./helpers/only-mode')('supabase');
 process.env.BINGO_MODE = 'supabase'; // aquest test cobreix el mode supabase
 const assert = require('assert');
 const secrets = '../server/spotify/secrets';

@@ -1,3 +1,4 @@
+require('./helpers/only-mode')('simple');
 process.env.BINGO_MODE = 'simple';
 process.env.NODE_ENV = 'test';
 process.env.SPOTIFY_TEST_ACCESS_TOKEN = 'test-token';

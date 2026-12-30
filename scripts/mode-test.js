@@ -10,12 +10,12 @@ assert.strictEqual(resolveMode({}), 'simple');
 assert.throws(() => resolveMode({ BINGO_MODE: 'altre' }), /simple, supabase/);
 
 // L'arrencada falla amb un valor invàlid.
-const bad = spawnSync(process.execPath, ['server.js'], { env: { ...process.env, BINGO_MODE: 'altre', SUPABASE_URL: '', PORT: '3111' }, encoding: 'utf8', timeout: 8000 });
+const bad = spawnSync(process.execPath, ['server.js'], { env: { ...process.env, BINGO_MODE: 'altre', SUPABASE_URL: '', PORT: '3141' }, encoding: 'utf8', timeout: 8000 });
 assert.notStrictEqual(bad.status, 0);
 assert.match(bad.stderr, /simple, supabase/);
 
 async function modeOf(value) {
-  const port = value === 'simple' ? 3112 : 3113;
+  const port = value === 'simple' ? 3142 : 3143;
   const server = spawn(process.execPath, ['server.js'], { env: { ...process.env, BINGO_MODE: value, SUPABASE_URL: '', PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
   try {
     await new Promise((resolve, reject) => { const t = setTimeout(() => reject(new Error('no arrenca')), 8000); server.stdout.on('data', c => { if (String(c).includes('disponible')) { clearTimeout(t); resolve(); } }); server.on('exit', code => reject(new Error(`sortida ${code}`))); });
