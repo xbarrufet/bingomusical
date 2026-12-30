@@ -40,6 +40,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Hitster: make the round state readable from one glance. */
 .hitster-admin .current-song { display: grid; gap: 10px; }
 .hitster-admin #hitster-question { max-width: 780px; margin: 4px 0; font-size: clamp(1.7rem, 4vw, 3.2rem); line-height: .98; }
+.hitster-color-badge { display: flex; width: fit-content; align-self: flex-start; margin: 4px 0 12px; }
 .hitster-admin .hitster-color-badge { justify-self: start; }
 .hitster-countdown { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: rgba(216,255,62,.1); }
 .hitster-round-panel { border-color: rgba(216,255,62,.22); }

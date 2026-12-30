@@ -53,6 +53,27 @@ function normalizeDocument(input) {
   });
   return { name, tracks };
 }
+
+function normalizeReview(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw validationError('review', 'Ha de ser un objecte');
+  const spotifyId = text(input.spotify_id || input.spotifyId);
+  const trackTitle = text(input.track_title || input.trackTitle || input.title);
+  const artistName = text(input.artist_name || input.artistName || input.groupName || input.grup);
+  const isGroup =
+    typeof input.isGroup === 'boolean' ? input.isGroup : text(input.artist_type || input.artistType).toLowerCase() === 'grupo';
+  const releaseYear = text(input.release_year ?? input.releaseYear ?? input.year ?? input.any);
+  if (!spotifyId) throw validationError('spotify_id', 'És obligatori');
+  if (!trackTitle) throw validationError('track_title', 'És obligatori');
+  if (isGroup && !artistName) throw validationError('groupName', 'És obligatori per a un grup');
+  if (!/^\d{4}$/.test(releaseYear)) throw validationError('release_year', 'Ha de tenir exactament quatre dígits');
+  return {
+    spotify_id: spotifyId,
+    track_title: trackTitle,
+    artist_name: artistName,
+    artist_type: isGroup ? 'grupo' : 'artista',
+    release_year: Number(releaseYear)
+  };
+}
 function toPublicBlock(row) {
   if (!row) return null;
   return {
@@ -65,6 +86,7 @@ function toPublicBlock(row) {
   };
 }
 function toPublicTrack(row) {
+  if (!row) return null;
   return {
     id: row.id,
     blockId: row.block_id,
@@ -83,4 +105,4 @@ function toPublicTrack(row) {
     updatedAt: row.updated_at
   };
 }
-module.exports = { normalizeTrack, normalizeDocument, toPublicBlock, toPublicTrack, validationError };
+module.exports = { normalizeTrack, normalizeDocument, normalizeReview, toPublicBlock, toPublicTrack, validationError };

@@ -30,6 +30,7 @@ const { answerHitster, confirmHitsterRound, hitsterTick, resolveHitsterAnswer, s
 const { createDiscoveryGame } = require('./discovery-service');
 const { createBingoGame, markBingoCell, startBingoGame } = require('./bingo-service');
 const { createHitsterCustomGame, createHitsterGame, markHitsterCell, setHitsterCorrectColor, startHitsterGame } = require('./hitster/game');
+const { editHitsterCustomData, confirmHitsterCustomData } = require('./hitster/custom-review');
 const LYRICS_DRAW_WAIT_MS = 2500;
 
 async function getGameView(game, audience, options = {}) {
@@ -131,7 +132,7 @@ async function joinGame(game, data) {
     game.players.find(p => p.id === data.playerId) ||
     game.players[Number(String(data.playerId || '').replace(/^p/, '')) - 1] ||
     game.players.find(p => p.name.toLowerCase() === requestedName.toLowerCase());
-  if (!player && requestedName && game.players.length < 40) {
+  if (!player && requestedName && game.players.length < (isHitster(game) ? 10 : 40)) {
     if (game.players.some(p => p.name.toLowerCase() === requestedName.toLowerCase()))
       fail(409, 'Aquest nom ja està en ús. Tria’n un altre.');
     player = { id: crypto.randomUUID(), name: requestedName, connected: false, card: null };
@@ -306,6 +307,8 @@ module.exports = {
   resolveHitsterAnswer,
   confirmHitsterRound,
   setHitsterCorrectColor,
+  editHitsterCustomData,
+  confirmHitsterCustomData,
   touchParticipant,
   hitsterStartOffset,
   hitsterMusicQuestion,

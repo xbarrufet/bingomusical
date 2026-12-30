@@ -23,7 +23,7 @@ function karaokeView(game, audience, playerId) {
   };
 }
 
-function publicGame(game, audience = 'admin', { playerId = null } = {}) {
+function publicGame(game, audience = 'admin', { playerId = null, tv = false } = {}) {
   const drawn =
     audience === 'player'
       ? game.drawn.map(song => ({ playlistNumber: song.playlistNumber }))
@@ -49,11 +49,12 @@ function publicGame(game, audience = 'admin', { playerId = null } = {}) {
     ...(audience === 'player' ? {} : { playback: publicPlayback(game) }),
     ...(audience === 'admin' ? { deviceId: game.deviceId || null, playbackWarning: game.playbackWarning || null } : {})
   };
-  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game.gameType)) result.hitster = hitsterView(game, audience, playerId);
+  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game.gameType))
+    result.hitster = hitsterView(game, audience, playerId, tv);
   return result;
 }
 
-function hitsterView(game, audience, playerId = null) {
+function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
   const hitster = game.hitster || { usedSoundtrackIds: [], currentRound: null };
   const round = hitster.currentRound;
   if (!round)
@@ -97,7 +98,9 @@ function hitsterView(game, audience, playerId = null) {
   base.question = round.question;
   if (audience === 'admin') base.soundtrack = round.soundtrack;
   if (round.status !== 'answering') {
+    if (game.gameType === 'hitster-custom' && (audience === 'admin' || isLinkedTv)) base.review = hitster.review || null;
     base.solution = round.solution;
+    base.cover = round.image || round.playback?.image || null;
   }
   return {
     colors: HITSTER_COLORS,

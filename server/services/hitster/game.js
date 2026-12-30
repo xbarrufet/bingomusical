@@ -35,7 +35,7 @@ async function createHitsterGame({ data, config, gameType = 'hitster-bso' }, org
   const players = (Array.isArray(data.players) ? data.players : [])
     .map(name => String(name).trim())
     .filter(Boolean)
-    .slice(0, 40);
+    .slice(0, 10);
   const id = core.newGameId();
   const game = {
     id,
@@ -69,7 +69,7 @@ async function createHitsterCustomGame({ data, config }, organizer) {
   const players = (Array.isArray(data.players) ? data.players : [])
     .map(name => String(name).trim())
     .filter(Boolean)
-    .slice(0, 40);
+    .slice(0, 10);
   const id = core.newGameId();
   const game = {
     id,
