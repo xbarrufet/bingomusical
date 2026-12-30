@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { createHitsterCard, hitsterHasLine } = require('../server/game');
+const { createHitsterCard } = require('../server/game');
 const { hitsterStartOffset, hitsterMusicAnswerCorrect } = require('../server/services/game-service');
 
 assert.strictEqual(hitsterStartOffset(null, 25, () => 0.9), 0);
@@ -24,10 +24,4 @@ const secondCard = createHitsterCard('player-3');
 assert.deepStrictEqual([...new Set(secondCard.cells.map(cell => cell.color))].sort(), ['blue', 'green', 'pink', 'purple', 'yellow']);
 for (const color of ['blue', 'green', 'pink', 'purple', 'yellow']) assert.strictEqual(secondCard.cells.filter(cell => cell.color === color).length, 5);
 assert.ok(Array.from({ length: 20 }, () => createHitsterCard('sample')).some(sample => sample.cells.some((cell, index) => Math.floor(index / 5) === Math.floor((index + 1) / 5) && cell.color === sample.cells[index + 1]?.color)), 'La distribució ha de permetre colors repetits dins d’una fila');
-assert.strictEqual(hitsterHasLine(card.cells), false);
-card.cells.slice(0, 5).forEach(cell => { cell.marked = true; });
-assert.strictEqual(hitsterHasLine(card.cells), true);
-const diagonal = createHitsterCard('player-2');
-[0, 6, 12, 18, 24].forEach(index => { diagonal.cells[index].marked = true; });
-assert.strictEqual(hitsterHasLine(diagonal.cells), true);
 console.log('hitster domain ok');

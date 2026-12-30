@@ -35,11 +35,11 @@ La interfície SHALL mostrar els cinc colors amb saturació i contrast suficient
 - **THEN** verd, rosa, morat, groc i blau són visualment diferenciables sense dependre del text
 
 #### Scenario: Casella marcada
-- **WHEN** el jugador marca una casella correcta
+- **WHEN** el jugador marca una casella
 - **THEN** la casella conserva el seu color i mostra un indicador d’estat marcat clar
 
 ### Requirement: Compatibilitat amb preguntes
-El sistema SHALL continuar permetent preguntes i respostes dels cinc colors actuals, incloses les regles de marcatge per color.
+El sistema SHALL continuar permetent preguntes i respostes dels cinc colors actuals, sense cap regla de marcatge per color: el marcatge és lliure.
 
 #### Scenario: Pregunta de qualsevol color
 - **WHEN** una ronda selecciona qualsevol dels cinc colors

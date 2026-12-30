@@ -157,9 +157,7 @@ function hitsterAnswerCorrect(round, value) {
     if (round.color === 'blue') return /^\d+$/.test(String(value ?? '')) && Number(value) === expected;
     return null;
   }
-  if (round.color === 'yellow') return null;
-  if (round.color === 'year' || round.color === 'blue') return null;
-  if (round.color === 'blue') return Number.isInteger(Number(value)) && Math.abs(Number(value) - expected) <= 4;
+  if (round.color === 'yellow' || round.color === 'blue') return null;
   if (round.color === 'purple') return Number(value) === expected;
   return String(value).toLowerCase() === String(expected).toLowerCase();
 }
@@ -263,7 +261,7 @@ async function createHitsterGame({ data, config, gameType = 'hitster-bso' }, org
   }
   const players = (Array.isArray(data.players) ? data.players : []).map(name => String(name).trim()).filter(Boolean).slice(0, 40);
   const id = core.newGameId();
-  const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, gameType, config, playlist: source, cardFields: [], maxSongs: entries.length, playlistDisplay: { show: false, onlyDiscovered: false }, status: 'lobby', drawn: [], paused: false, revealed: false, createdAt: Date.now(), players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })), hitster: { usedSoundtrackIds: [], currentRound: null, winners: [] } };
+  const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, gameType, config, playlist: source, cardFields: [], maxSongs: entries.length, playlistDisplay: { show: false, onlyDiscovered: false }, status: 'lobby', drawn: [], paused: false, revealed: false, createdAt: Date.now(), players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })), hitster: { usedSoundtrackIds: [], currentRound: null } };
   await saveGame(game);
   return publicGame(game);
 }
@@ -277,7 +275,7 @@ async function createHitsterCustomGame({ data, config }, organizer) {
   assertPlaylistSize(playlist.songs.length, null);
   const players = (Array.isArray(data.players) ? data.players : []).map(name => String(name).trim()).filter(Boolean).slice(0, 40);
   const id = core.newGameId();
-  const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, gameType: 'hitster-custom', config, playlist, cardFields: [], maxSongs: playlist.songs.length, playlistDisplay: { show: false, onlyDiscovered: false }, status: 'lobby', drawn: [], paused: false, revealed: false, createdAt: Date.now(), musicbrainzContact: organizer.email || (organizer.testBypass ? 'test@example.com' : null), players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })), hitster: { usedSoundtrackIds: [], skippedTrackIds: [], currentRound: null, winners: [] } };
+  const game = { id, groupId: id, hostId: organizer.testBypass ? null : organizer.id, gameType: 'hitster-custom', config, playlist, cardFields: [], maxSongs: playlist.songs.length, playlistDisplay: { show: false, onlyDiscovered: false }, status: 'lobby', drawn: [], paused: false, revealed: false, createdAt: Date.now(), musicbrainzContact: organizer.email || (organizer.testBypass ? 'test@example.com' : null), players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })), hitster: { usedSoundtrackIds: [], skippedTrackIds: [], currentRound: null } };
   await saveGame(game);
   return publicGame(game);
 }
@@ -458,7 +456,7 @@ async function prepareHitsterRound(game, organizer) {
     if (metadata) playableSong = { ...song, uri: metadata.uri || song.uri, durationMs: metadata.durationMs, image: metadata.image || null };
   }
   const startOffsetMs = hitsterStartOffset(playableSong.durationMs, game.config.songSeconds);
-  game.hitster ||= { usedSoundtrackIds: [], currentRound: null, winners: [] };
+  game.hitster ||= { usedSoundtrackIds: [], currentRound: null };
   const difficulty = game.config.difficulty === 'expert' ? 'expert' : 'basic';
   const round = { id: prepareRoundId, kind: (isHitsterMusic(game) || isHitsterCustom(game)) ? 'music' : 'bso', soundtrack: entry, difficulty, color, question: (isHitsterMusic(game) || isHitsterCustom(game)) ? hitsterMusicQuestion(color, entry, difficulty) : hitsterQuestion(color, { ...entry, difficulty }), startedAt, deadlineAt: startedAt + game.config.songSeconds * 1000, status: 'answering', answers: [], requiredPlayerIds: game.players.map(player => player.id), startOffsetMs };
   try {
@@ -479,7 +477,7 @@ async function prepareHitsterRound(game, organizer) {
 async function startHitsterRound(game, organizer) {
   if (hitsterPrepareLocks.has(game.id)) fail(409, 'La cançó encara s’està preparant', { code: 'hitster_prepare_in_progress' });
   hitsterPrepareLocks.add(game.id);
-  game.hitster ||= { usedSoundtrackIds: [], skippedTrackIds: [], currentRound: null, winners: [] };
+  game.hitster ||= { usedSoundtrackIds: [], skippedTrackIds: [], currentRound: null };
   game.hitster.prepare = { status: 'preparing', startedAt: Date.now() };
   await saveGame(game);
   try {
@@ -543,15 +541,12 @@ async function confirmHitsterRound(game) {
 }
 
 async function markHitsterCell(game, data, player) {
-  const round = game.hitster?.currentRound;
   if (!isHitster(game) || game.status !== 'playing') fail(409, 'La partida no està activa');
   const cell = player?.card?.cells?.find(item => item.id === String(data.cellId || ''));
   if (!cell || cell.empty) fail(404, 'Casella no trobada');
   cell.marked = Boolean(data.marked);
-  const winner = core.hitsterHasLine(player.card.cells);
-  if (winner && !game.hitster.winners.some(item => item.playerId === player.id)) game.hitster.winners.push({ playerId: player.id, playerName: player.name });
   await saveGame(game);
-  return { ok: true, cell: { id: cell.id, marked: cell.marked }, winner, winners: game.hitster.winners };
+  return { ok: true, cell: { id: cell.id, marked: cell.marked } };
 }
 
 async function setHitsterCorrectColor(game, data) {
@@ -560,7 +555,7 @@ async function setHitsterCorrectColor(game, data) {
   if (!player) fail(404, 'Jugador no trobat');
   const color = String(data.color || game.hitster?.currentRound?.color || '');
   if (!HITSTER_COLORS.includes(color)) fail(400, 'Color Hitster invàlid');
-  game.hitster ||= { usedSoundtrackIds: [], currentRound: null, winners: [] };
+  game.hitster ||= { usedSoundtrackIds: [], currentRound: null };
   game.hitster.correctColors ||= {};
   const colors = new Set(game.hitster.correctColors[player.id] || []);
   if (data.correct === false || (data.correct === undefined && colors.has(color))) colors.delete(color);

@@ -9,6 +9,8 @@ Bingo Musical és un bingo per a festes en què **les caselles del cartró són 
 Una persona organitza la partida, la música sona des del seu Spotify i cada jugador
 marca el seu cartró al mòbil a mesura que van sonant les cançons.
 
+A més del Bingo, l'aplicació inclou el **Joc de descobrir**, tres variants de **Hitster** (BSO, Musical i Custom) i una sala de **Karaoke** (vegeu els apartats 5, 8, 9 i 11).
+
 Pensat per a ús familiar i d'amics: sales petites (fins a **40 jugadors**), sense instal·lar
 res (funciona des del navegador) i amb cost inicial zero.
 
@@ -19,6 +21,8 @@ res (funciona des del navegador) i amb cost inicial zero.
 | **Organitzador (PC)** | `/admin` | Crea i controla la partida. En crear-la s'obre la **pantalla TV** en una finestra pròpia, per projectar. |
 | **Organitzador (mòbil)** | `/admin/mobile` | Crea i controla la partida només amb el mòbil. No té pantalla TV ni QR: mostra el codi de sala en gran. Instal·lable com a app (PWA). |
 | **Pantalla TV** | `/?screen=<codi>` | Pantalla pública per projectar: codi de sala, QR per entrar, cançó que sona i, si s'activa, la lletra. |
+| **Smart TV** | `/smarttv` | Pantalla per a una televisió amb navegador: mostra un codi de vinculació que l'organitzador escriu al seu panell; un cop vinculada, mostra la partida i, amb el comandament, en pot controlar la reproducció (vegeu l'apartat 12). |
+| **Ajustos (PC)** | `/settings`, `/settings/music` | Manteniment dels catàlegs de Hitster BSO i de Hitster musical (consulta, importació de JSON, activar i desactivar entrades). Requereix sessió d'organitzador. |
 | **Jugador** | `/player` | Entra amb el nom i el codi de sala o escaneja el QR de la pantalla TV, rep un cartró i el marca. Instal·lable com a app (PWA). |
 
 Cada rol només veu el que li correspon:
@@ -59,11 +63,16 @@ En **mode simple**, el *Client ID*, el *Client Secret* i la Redirect URI es pose
 **Nova Partida** obre un assistent de tres passos:
 
 1. **Joc i configuració.**
-   - Joc: **Bingo** (disponible) o **Hitster** (marcat «Aviat»).
-   - Cartró: **files** (1–6), **columnes** (3–15) i **cançons per fila** (entre 1 i el nombre de columnes). Per defecte 3 files, 9 columnes i 5 cançons per fila (15 cançons per cartró).
-   - Lletres a la TV: activades o no (vegeu l'apartat 8).
-2. **Llista de Spotify.** L'organitzador tria una de les seves playlists, o en carrega una per URL. Aquest pas té un camp de cerca i mostra sempre un avís amb el rang acceptat; al Bingo, un checkbox «Filtre 25–90» (activat per defecte) permet desactivar el filtre i veure també les de fora de rang. Si una playlist del Bingo té més cançons que el màxim, el sistema en tria el màxim a l'atzar (i l'assistent ho avisa); si en té menys que el mínim, no es pot triar. Al **Bingo** només es mostren les playlists de **25 a 90 cançons** per defecte (les massa curtes per a la graella també apareixen desactivades amb el motiu); al **Joc de descobrir** i al **Hitster Bingo** no hi ha límit i es mostren totes.
-3. **Inici del joc.** Es crea la sala, es mostra el **codi** (6 caràcters) i els jugadors connectats, i es pot iniciar. La configuració ja no es pot canviar un cop creada la sala; sí es pot canviar la playlist mentre la partida no ha començat.
+   - Joc: **Bingo**, **Descobriment**, **Hitster BSO**, **Hitster musical** o **Hitster Custom** (el Karaoke té el seu propi botó, vegeu l'apartat 11).
+   - Bingo: **files** (1–6), **columnes** (3–15) i **cançons per fila** (entre 1 i el nombre de columnes). Per defecte 3 files, 9 columnes i 5 cançons per fila (15 cançons per cartró).
+   - Hitster (els tres): **dificultat** (Basic o Expert) i **segons de reproducció** de cada cançó (1–600; 25 per defecte).
+   - **Lletres a la TV** (Bingo i Descobriment): activades o no (vegeu l'apartat 8).
+2. **Música.** Depèn del joc:
+   - **Bingo, Descobriment i Hitster Custom:** l'organitzador tria una de les seves playlists de Spotify, o en carrega una per URL, amb un camp de cerca. A Hitster Custom l'assistent avisa que cada cançó es verificarà amb MusicBrainz (servei gratuït) i que s'hi enviarà el correu de l'organitzador com a contacte tècnic.
+   - **Hitster BSO:** no cal triar playlist; s'utilitzen totes les entrades actives del catàleg de pel·lícules i sèries.
+   - **Hitster musical:** es tria un **bloc musical** del catàleg (per exemple «Bingo Español» o «Temazos»).
+   - Al **Bingo** només es mostren per defecte les playlists de **25 a 90 cançons**; les massa curtes per a la graella també apareixen desactivades amb el motiu, i el checkbox «Filtre 25–90» (activat per defecte) permet veure també les de fora de rang. Si una playlist del Bingo té més cançons que el màxim, el sistema en tria el màxim a l'atzar (i l'assistent ho avisa); si en té menys que el mínim, no es pot triar. Als altres jocs no hi ha límit.
+3. **Inici del joc.** Es crea la sala, es mostra el **codi** (6 caràcters) i els jugadors connectats, i es pot iniciar. La configuració ja no es pot canviar un cop creada la sala; sí es pot canviar la playlist mentre la partida no ha començat. El **Descobriment** no té sala ni jugadors: només es van descobrint les cançons (per a cartrons físics de bingo o Hitster), i pot mostrar a la TV la llista de cançons.
 
 El botó d'inici **només s'activa quan hi ha almenys un jugador connectat**, i mostra quants n'hi ha.
 
@@ -106,9 +115,28 @@ Mentre una cançó no es revela, els jugadors i la TV només en veuen el **núme
 
 **Lletres a la TV** (opcionals): si s'activen, la TV mostra la lletra de la cançó amb el vers actiu il·luminat. Hi ha dos modes: **després de revelar** (per defecte) o **sempre**. Les lletres vénen d'un servei públic (LRCLIB) i no n'hi ha per a totes les cançons. L'organitzador pot avançar o endarrerir la lletra en ±0,5 s si va desfasada. Es poden precarregar abans de començar: l'aplicació demana les lletres a poc a poc per respectar els límits de LRCLIB (una playlist llarga pot trigar uns minuts) i, si LRCLIB demana esperar, el comptador ho indica i continua sol. La lletra de la cançó que sona sempre té prioritat.
 
-**Guanyadors:** l'aplicació **no detecta ni valida** cap línia ni bingo. Els jugadors marquen el seu cartró i és l'organitzador qui decideix qui guanya, com en un bingo tradicional.
+**Guanyadors:** l'aplicació **no detecta ni valida** cap línia ni bingo. Els jugadors marquen el seu cartró i és l'organitzador qui decideix qui guanya, com en un bingo tradicional. Passa el mateix a Hitster (apartat 9).
 
-## 9. Estats d'una partida
+## 9. Hitster
+
+Tres jocs amb la mateixa mecànica, que només canvien d'on surten les cançons i les preguntes:
+
+| Joc | Cançons | Preguntes |
+|---|---|---|
+| **Hitster BSO** | Catàleg de bandes sonores de pel·lícules i sèries | Sèrie o pel·lícula, any, títol, director, actor... |
+| **Hitster musical** | Un bloc musical del catàleg | Artista, any, dècada, títol... |
+| **Hitster Custom** | Qualsevol playlist de Spotify, verificada cançó a cançó amb MusicBrainz | Les mateixes que Hitster musical |
+
+- **Taulell.** Cada jugador rep un taulell de **5×5** amb cinc caselles de cada color (verd, rosa, morat, groc i blau), repartides a l'atzar i diferents per a cada jugador.
+- **Ronda.** L'organitzador prem «Nova pregunta»: el servidor tria una cançó que encara no ha sonat i un color, la fa sonar a Spotify (començant en un punt aleatori) i obre un temps per respondre (els segons configurats). Només hi pot haver una ronda activa. Si el catàleg s'esgota, no s'inicia cap ronda.
+- **Preguntes per color.** Cada color porta un tipus de pregunta, que depèn del joc i de la dificultat (Basic o Expert). Als jocs musicals, a Basic: verd, persona sola o grup; rosa, abans o a partir del 2000; groc, any (±4); morat, dècada; blau, any (±2). A Expert: verd, títol exacte; rosa, any exacte; groc, artista; morat, dècada; blau, any (±3).
+- **Respostes.** Cada jugador respon des del mòbil abans del límit. Algunes respostes tancades (sí/no, dècada, i l'any exacte a Expert) es corregeixen soles; les de text lliure (títol, director, actor...) i l'any a Basic queden **pendents**. En acabar la ronda, l'organitzador pot marcar cada resposta com a **correcta o incorrecta**.
+- **Final de ronda.** La ronda acaba quan arriba el límit de temps o, abans, quan **tots els jugadors que hi eren en començar han respost**. Llavors la música es pausa i l'organitzador, la TV i els jugadors veuen la solució i qui ha encertat.
+- **Colors encertats.** El sistema guarda, per a cada jugador, quins colors ha encertat (i, per tant, quants); l'organitzador pot ajustar aquest resum.
+- **Marcar i guanyar.** El joc funciona **per confiança**: cada jugador marca i desmarca qualsevol casella del seu taulell quan vol, i el sistema no comprova el color, la resposta ni les línies, ni decideix el guanyador. Quan algú diu que ha guanyat, l'organitzador ho comprova a mà comparant el seu taulell amb els colors encertats, i finalitza la partida.
+- **Hitster Custom.** Si MusicBrainz no troba una coincidència prou fiable (o només hi ha versions alternatives), la cançó s'omet i es passa a la següent. Com a any de publicació es fa servir el més antic disponible.
+
+## 10. Estats d'una partida
 
 ```text
    lobby ──(inici)──> playing ──(finalitzar o tancar)──> finished
@@ -118,7 +146,7 @@ Mentre una cançó no es revela, els jugadors i la TV només en veuen el **núme
 - **playing**: partida en marxa. Es poden extreure cançons i els jugadors marquen.
 - **finished**: partida tancada. Ningú hi pot entrar ni marcar; jugadors i TV mostren «Partida finalitzada».
 
-## 10. Recuperar una partida
+## 11. Recuperar una partida
 
 Les partides **en joc** de l'organitzador apareixen a la pantalla d'inici, a «Partides obertes», amb el codi, la data, el nombre de jugadors i de cançons reproduïdes. Des d'allà es pot **recuperar** (per exemple, després de tancar la finestra o canviar de dispositiu) o **tancar**. Si una partida es tanca des d'un altre lloc, la pantalla de control ho detecta i torna a l'inici.
 
@@ -133,20 +161,30 @@ El botó **Karaoke** de la pantalla d'inici, al costat de «Nova partida», no �
 - **Pantalla.** Mostra la cançó que sona amb «Demanada per…», la lletra, les properes de la cua, i el QR i el codi de sala. La lletra amb temps s'il·lumina línia a línia; la lletra **sense temps** fa scroll proporcional a la durada de la cançó, amb l'indicador «Lletra sense sincronitzar» i els botons d'ajust (± 0,5 s).
 - **Finalitzar.** «Finalitzar la sessió» a la consola atura la música i tanca la sala. Les sessions obertes surten a «Partides obertes» amb l'etiqueta Karaoke.
 
-## 11. Dispositius i instal·lació
+## 12. Dispositius i instal·lació
 
 - **PC:** només cal el navegador. L'administració de PC **no** és instal·lable.
 - **Mòbil:** l'**app de Jugador** i l'**app d'Administració mòbil** es poden instal·lar a la pantalla d'inici (PWA), cadascuna per separat. Requereix que l'aplicació estigui servida per HTTPS.
 - La càmera per escanejar el QR només funciona amb HTTPS (o `localhost`).
 
-## 12. Límits i abast
+### Smart TV
+
+Una televisió amb navegador pot obrir `/smarttv`. No cal iniciar sessió a la TV.
+
+1. La TV mostra un **codi de vinculació** curt i temporal (diferent del codi de sala); si caduca, en mostra un de nou.
+2. L'organitzador l'escriu al panell d'administració de la seva partida. Només l'amfitrió pot vincular-hi una TV.
+3. La TV passa a mostrar la partida (cançó, QR, lletra o llista de cançons) amb una barra de controls que es maneja amb el comandament: pausa, represa, revela i nova cançó, i l'ajust de la lletra de ±0,5 s. A Hitster hi pot controlar les rondes i a Karaoke, el botó «Reprodueix».
+4. Els permisos de la TV estan limitats a aquella partida: no pot tancar-la, canviar la playlist, iniciar-la ni accedir a Spotify.
+5. La vinculació se sosté si la TV es reinicia, i es revoca quan la partida es tanca (la TV torna a mostrar un codi nou).
+
+## 13. Límits i abast
 
 | Aspecte | Valor |
 |---|---|
 | Jugadors per sala | 40 |
-| Cançons per playlist | 25–90 (configurable pel servidor) |
+| Cançons per playlist (Bingo) | 25–90 (configurable pel servidor); la resta de jocs, sense límit |
 | Codi de sala | 6 caràcters |
 | Jugador connectat | senyal fa menys de 30 s |
 | Files / columnes del cartró | 1–6 / 3–15 |
 
-**Fora d'abast actual:** detecció automàtica de guanyadors, el joc **Hitster** (anunciat com a «Aviat»), temps real per *websockets* (les pantalles es refresquen consultant el servidor cada pocs segons) i música diferent de Spotify.
+**Fora d'abast actual:** detecció automàtica de guanyadors (al Bingo i a Hitster), temps real per *websockets* (les pantalles es refresquen consultant el servidor cada pocs segons) i música diferent de Spotify.

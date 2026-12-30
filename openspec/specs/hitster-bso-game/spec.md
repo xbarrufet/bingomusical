@@ -1,12 +1,12 @@
 # hitster-bso-game Specification
 
 ## Purpose
-Defineix el primer cicle jugable de Hitster BSO: rondes temporitzades amb preguntes sobre pel·lícules i sèries, respostes dels jugadors, taulells de colors i detecció de guanyadors.
+Defineix el primer cicle jugable de Hitster BSO: rondes temporitzades amb preguntes sobre pel·lícules i sèries, respostes dels jugadors, taulells de colors. El marcatge del taulell i la comprovació de línies no els controla el sistema (vegeu `hitster-bso-trusted-workflow`).
 
 ## Requirements
 
-### Requirement: Configuració Basic de Hitster BSO
-Hitster BSO SHALL funcionar amb dificultat `basic` i SHALL permetre configurar els segons de reproducció, amb 25 segons per defecte.
+### Requirement: Configuració de Hitster BSO
+Hitster BSO SHALL permetre triar la dificultat `basic` (per defecte) o `expert` i configurar els segons de reproducció (1–600), amb 25 segons per defecte.
 
 #### Scenario: Configuració per defecte
 - **WHEN** es crea una partida Hitster BSO sense configuració de dificultat ni durada
@@ -16,8 +16,12 @@ Hitster BSO SHALL funcionar amb dificultat `basic` i SHALL permetre configurar e
 - **WHEN** l’organitzador indica una durada vàlida en segons
 - **THEN** cada ronda usa aquesta durada
 
-#### Scenario: Expert encara no implementat
-- **WHEN** es demana una dificultat diferent de `basic`
+#### Scenario: Dificultat Expert
+- **WHEN** l’organitzador crea la partida amb `difficulty: expert`
+- **THEN** la partida es crea i les rondes usen les preguntes Expert
+
+#### Scenario: Dificultat desconeguda
+- **WHEN** es demana una dificultat diferent de `basic` o `expert`
 - **THEN** la creació de la partida és rebutjada amb un error de configuració
 
 ### Requirement: Taulell de colors
@@ -69,6 +73,29 @@ La ronda SHALL associar un color amb una pregunta i una resposta esperada deriva
 - **WHEN** la ronda és blava
 - **THEN** la pregunta demana l’any d’estrena amb quatre dígits
 
+### Requirement: Preguntes Expert per color
+En dificultat `expert`, la ronda SHALL associar el color amb una pregunta més exigent derivada de l’entrada Hitster seleccionada.
+
+#### Scenario: Verd
+- **WHEN** la ronda és verda
+- **THEN** la pregunta demana el nom del director i la resposta queda pendent de validació de l’administrador
+
+#### Scenario: Rosa
+- **WHEN** la ronda és rosa
+- **THEN** la pregunta demana l’any d’estrena i és correcta només si coincideix exactament amb quatre dígits
+
+#### Scenario: Morat
+- **WHEN** la ronda és morada
+- **THEN** la pregunta demana el nom d’un actor i la resposta queda pendent de validació de l’administrador
+
+#### Scenario: Groc
+- **WHEN** la ronda és groga
+- **THEN** la pregunta demana el títol de la pel·lícula o sèrie i la resposta queda pendent de validació de l’administrador
+
+#### Scenario: Blau
+- **WHEN** la ronda és blava
+- **THEN** la pregunta demana la dècada i és correcta si coincideix amb `floor(release_year / 10) * 10`
+
 ### Requirement: Reproducció i temps de resposta
 La cançó de la ronda SHALL sonar durant la durada configurada i el servidor SHALL tancar automàticament la fase de resposta quan arribi el `deadline`.
 
@@ -85,7 +112,7 @@ La cançó de la ronda SHALL sonar durant la durada configurada i el servidor SH
 - **THEN** la resposta és rebutjada i no afecta la ronda
 
 ### Requirement: Validació de respostes
-Les respostes sí/no i numèriques SHALL validar-se automàticament; les respostes de títol SHALL requerir validació de l’administrador.
+Les respostes sí/no i de dècada SHALL validar-se automàticament; les d’any i de títol SHALL requerir validació de l’administrador.
 
 #### Scenario: Tipus i abans/després
 - **WHEN** el jugador respon una pregunta verda o rosa
@@ -95,9 +122,9 @@ Les respostes sí/no i numèriques SHALL validar-se automàticament; les respost
 - **WHEN** el jugador selecciona una dècada morada
 - **THEN** és correcta si coincideix amb `floor(release_year / 10) * 10`
 
-#### Scenario: Any amb marge
+#### Scenario: Any (Basic)
 - **WHEN** el jugador envia un any blau de quatre dígits
-- **THEN** és correcte si la diferència absoluta amb l’any d’estrena és com a màxim 4
+- **THEN** la resposta queda pendent de decisió de l’administrador i no es marca automàticament com a correcta
 
 #### Scenario: Títol pendent
 - **WHEN** el jugador envia un títol groc
@@ -113,29 +140,6 @@ Administració i TV SHALL mostrar els jugadors que ja han contestat i SHALL reve
 #### Scenario: Fi automàtic
 - **WHEN** arriba el `deadline`
 - **THEN** el servidor tanca la recepció de respostes i administració i TV mostren la solució i els resultats
-
-### Requirement: Marcatge i línia guanyadora
-Un jugador amb resposta correcta SHALL poder marcar una casella no marcada del color de la ronda; després de cada marcatge el sistema SHALL comprovar files, columnes i diagonals.
-
-#### Scenario: Marcatge correcte
-- **WHEN** un jugador amb resposta correcta selecciona una casella lliure del color de la ronda
-- **THEN** la casella queda marcada i el sistema comprova si ha completat una línia
-
-#### Scenario: Color incorrecte
-- **WHEN** un jugador intenta marcar una casella d’un color diferent del de la ronda
-- **THEN** el marcatge és rebutjat
-
-#### Scenario: Jugador sense resposta correcta
-- **WHEN** un jugador sense resposta correcta intenta marcar una casella
-- **THEN** el marcatge és rebutjat
-
-#### Scenario: Guanyadors múltiples
-- **WHEN** dos o més jugadors completen una línia en la mateixa ronda
-- **THEN** tots queden registrats com a guanyadors
-
-#### Scenario: Final de partida
-- **WHEN** almenys un jugador completa una línia horitzontal, vertical o diagonal
-- **THEN** la partida passa a estat finalitzat i mostra tots els guanyadors
 
 ### Requirement: Pantalla específica del jugador
 La pantalla del jugador SHALL mostrar el taulell de colors i el control de resposta corresponent al color de la ronda.

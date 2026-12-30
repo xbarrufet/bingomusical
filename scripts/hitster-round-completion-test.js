@@ -9,7 +9,7 @@ const soundtrack = { mediaType: 'movie', title: 'Pel·lícula', releaseYear: 202
 const game = (id, players, deadlineAt = Date.now() + 60000) => ({
   id, gameType: 'hitster-bso', hostId: null, config: { difficulty: 'basic', songSeconds: 25 }, status: 'playing', paused: false, revealed: false,
   playlist: { id: 'unit', name: 'Unit', songs: [] }, cardFields: [], maxSongs: 0, drawn: [], players,
-  hitster: { usedSoundtrackIds: [], currentRound: { id: `${id}-round`, kind: 'bso', soundtrack, color: 'yellow', question: { type: 'title', text: 'Títol?' }, startedAt: Date.now(), deadlineAt, status: 'answering', answers: [], requiredPlayerIds: players.map(player => player.id) }, winners: [] }
+  hitster: { usedSoundtrackIds: [], currentRound: { id: `${id}-round`, kind: 'bso', soundtrack, color: 'yellow', question: { type: 'title', text: 'Títol?' }, startedAt: Date.now(), deadlineAt, status: 'answering', answers: [], requiredPlayerIds: players.map(player => player.id) } }
 });
 
 async function main() {

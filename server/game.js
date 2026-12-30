@@ -25,13 +25,12 @@ function publicGame(game, audience = 'admin', { playerId = null } = {}) {
 }
 
 function hitsterView(game, audience, playerId = null) {
-  const hitster = game.hitster || { usedSoundtrackIds: [], currentRound: null, winners: [] };
+  const hitster = game.hitster || { usedSoundtrackIds: [], currentRound: null };
   const round = hitster.currentRound;
   if (!round) return {
     colors: HITSTER_COLORS,
     round: null,
     prepare: hitster.prepare || null,
-    winners: hitster.winners || [],
     ...(audience !== 'player' ? { correctColors: hitster.correctColors || {} } : {})
   };
   const answers = (round.answers || []).map(answer => ({
@@ -57,17 +56,14 @@ function hitsterView(game, audience, playerId = null) {
     answers
   };
   base.prepare = hitster.prepare || null;
-  if (audience !== 'player') base.question = round.question;
-  else base.question = round.question;
+  base.question = round.question;
   if (audience === 'admin') base.soundtrack = round.soundtrack;
   if (round.status !== 'answering') {
     base.solution = round.solution;
-    base.winners = hitster.winners || [];
   }
   return {
     colors: HITSTER_COLORS,
     round: base,
-    winners: hitster.winners || [],
     ...(audience !== 'player' ? { correctColors: hitster.correctColors || {} } : {})
   };
 }
@@ -168,12 +164,6 @@ function createHitsterCard(playerId) {
   return { playerId, rows: 5, columns: 5, cells: colors.map((color, index) => ({ id: `${playerId}-${index}`, row: Math.floor(index / 5), column: index % 5, color, marked: false })) };
 }
 
-function hitsterHasLine(cells) {
-  const rows = Array.from({ length: 5 }, (_, row) => cells.slice(row * 5, row * 5 + 5).map(cell => Boolean(cell.marked)));
-  const lines = [...rows, ...Array.from({ length: 5 }, (_, column) => rows.map(row => row[column])), [0, 1, 2, 3, 4].map(index => rows[index][index]), [0, 1, 2, 3, 4].map(index => rows[index][4 - index])];
-  return lines.some(line => line.every(Boolean));
-}
-
 function syncDrawnMarks(game, card) {
   const drawnNumbers = new Set((game.drawn || []).map(song => String(song.playlistNumber ?? song.number ?? '')));
   for (const cell of card.cells || []) if (!cell.empty && drawnNumbers.has(String(cell.number))) cell.marked = true;
@@ -187,4 +177,4 @@ function localIp() {
 }
 
 function newGameId() { return crypto.randomBytes(3).toString('hex').toUpperCase(); }
-module.exports = { cardPattern, publicGame, createCard, syncDrawnMarks, localIp, newGameId, createHitsterCard, hitsterHasLine };
+module.exports = { cardPattern, publicGame, createCard, syncDrawnMarks, localIp, newGameId, createHitsterCard };
