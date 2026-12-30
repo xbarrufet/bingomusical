@@ -59,8 +59,8 @@ const MIGRATIONS = [
      scopes TEXT,
      connected_at TEXT,
      updated_at TEXT
-   );`
-  ,`CREATE TABLE IF NOT EXISTS hitster_music_blocks (
+   );`,
+  `CREATE TABLE IF NOT EXISTS hitster_music_blocks (
      id TEXT PRIMARY KEY,
      name TEXT NOT NULL UNIQUE,
      is_active INTEGER NOT NULL DEFAULT 1,
@@ -238,9 +238,7 @@ function loadHitsterMusicTracks() {
 
 function saveHitsterMusicBlock(row) {
   open()
-    .prepare(
-      'INSERT OR REPLACE INTO hitster_music_blocks (id, name, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'
-    )
+    .prepare('INSERT OR REPLACE INTO hitster_music_blocks (id, name, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
     .run(row.id, row.name, row.is_active === false ? 0 : 1, row.created_at, row.updated_at);
 }
 
@@ -292,8 +290,8 @@ module.exports = {
   createSession,
   findSessionUser,
   deleteSession,
-  purgeSessions
-  ,loadHitsterMusicBlocks,
+  purgeSessions,
+  loadHitsterMusicBlocks,
   loadHitsterMusicTracks,
   saveHitsterMusicBlock,
   saveHitsterMusicTrack

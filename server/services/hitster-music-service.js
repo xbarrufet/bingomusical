@@ -59,7 +59,8 @@ function normalizeReview(input) {
   const spotifyId = text(input.spotify_id || input.spotifyId);
   const trackTitle = text(input.track_title || input.trackTitle || input.title);
   const artistName = text(input.artist_name || input.artistName || input.groupName || input.grup);
-  const isGroup = typeof input.isGroup === 'boolean' ? input.isGroup : text(input.artist_type || input.artistType).toLowerCase() === 'grupo';
+  const isGroup =
+    typeof input.isGroup === 'boolean' ? input.isGroup : text(input.artist_type || input.artistType).toLowerCase() === 'grupo';
   const releaseYear = text(input.release_year ?? input.releaseYear ?? input.year ?? input.any);
   if (!spotifyId) throw validationError('spotify_id', 'És obligatori');
   if (!trackTitle) throw validationError('track_title', 'És obligatori');

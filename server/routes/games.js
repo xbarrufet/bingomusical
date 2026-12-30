@@ -71,14 +71,20 @@ async function route(req, res, url) {
   if (!game) return send(res, 404, { error: 'Partida no trobada' });
   if (req.method === 'GET' && parts.length === 3) {
     const audience = url.searchParams.get('view') || 'admin';
-    const tvSession = audience === 'screen' && req.headers['x-tv-secret']
-      ? await getTvSession(req.headers['x-tv-session'], req.headers['x-tv-secret'])
-      : null;
+    const tvSession =
+      audience === 'screen' && req.headers['x-tv-secret']
+        ? await getTvSession(req.headers['x-tv-session'], req.headers['x-tv-secret'])
+        : null;
     if (tvSession && tvSession.gameId !== game.id) return send(res, 403, { error: 'La TV no està vinculada a aquesta partida' });
     if (audience === 'admin' && !(await requireOrganizer(req, res, game))) return true;
-    return send(res, 200, await service.getGameView(game, audience, { playerId: url.searchParams.get('playerId') || null, tv: Boolean(tvSession) }), {
-      'Cache-Control': 'no-store'
-    });
+    return send(
+      res,
+      200,
+      await service.getGameView(game, audience, { playerId: url.searchParams.get('playerId') || null, tv: Boolean(tvSession) }),
+      {
+        'Cache-Control': 'no-store'
+      }
+    );
   }
   if (req.method === 'GET' && parts.length === 5 && parts[3] === 'karaoke' && parts[4] === 'search') {
     if (game.status === 'finished') return send(res, 409, { error: 'Partida finalitzada', code: 'game_finished' });

@@ -16,22 +16,23 @@ async function main() {
       ok: true,
       status: 200,
       headers: { get: () => null },
-      text: async () => JSON.stringify({
-        recordings: [
-          {
-            id: 'mbid-1',
-            title: 'Song',
-            'artist-credit': [{ name: 'Artist', artist: { type: 'Group' } }],
-            'first-release-date': '1984-01-01'
-          },
-          {
-            id: 'mbid-2',
-            title: 'Song',
-            'artist-credit': [{ name: 'Artist', artist: { type: 'Group' } }],
-            'first-release-date': '1999-01-01'
-          }
-        ]
-      }),
+      text: async () =>
+        JSON.stringify({
+          recordings: [
+            {
+              id: 'mbid-1',
+              title: 'Song',
+              'artist-credit': [{ name: 'Artist', artist: { type: 'Group' } }],
+              'first-release-date': '1984-01-01'
+            },
+            {
+              id: 'mbid-2',
+              title: 'Song',
+              'artist-credit': [{ name: 'Artist', artist: { type: 'Group' } }],
+              'first-release-date': '1999-01-01'
+            }
+          ]
+        }),
       json: async () => ({
         recordings: [
           {
@@ -70,29 +71,37 @@ async function main() {
     let quotaAttempt = 0;
     global.fetch = async () => {
       quotaAttempt++;
-      if (quotaAttempt === 1) return {
-        ok: false,
-        status: 503,
-        headers: {
-          get: key => ({
-            'retry-after': '0.001',
-            'x-ratelimit-limit': '800',
-            'x-ratelimit-remaining': '0',
-            'x-ratelimit-reset': '1493872380',
-            'x-ratelimit-zone': 'global'
-          }[key] || null)
-        },
-        text: async () => 'MusicBrainz unavailable: overloaded'
-      };
+      if (quotaAttempt === 1)
+        return {
+          ok: false,
+          status: 503,
+          headers: {
+            get: key =>
+              ({
+                'retry-after': '0.001',
+                'x-ratelimit-limit': '800',
+                'x-ratelimit-remaining': '0',
+                'x-ratelimit-reset': '1493872380',
+                'x-ratelimit-zone': 'global'
+              })[key] || null
+          },
+          text: async () => 'MusicBrainz unavailable: overloaded'
+        };
       return {
         ok: true,
         status: 200,
         headers: { get: () => null },
-        text: async () => JSON.stringify({
-          recordings: [
-            { id: 'mbid-3', title: 'Song', 'artist-credit': [{ name: 'Artist', artist: { type: 'Group' } }], 'first-release-date': '1984' }
-          ]
-        }),
+        text: async () =>
+          JSON.stringify({
+            recordings: [
+              {
+                id: 'mbid-3',
+                title: 'Song',
+                'artist-credit': [{ name: 'Artist', artist: { type: 'Group' } }],
+                'first-release-date': '1984'
+              }
+            ]
+          }),
         json: async () => ({
           recordings: [
             { id: 'mbid-3', title: 'Song', 'artist-credit': [{ name: 'Artist', artist: { type: 'Group' } }], 'first-release-date': '1984' }
@@ -103,7 +112,15 @@ async function main() {
     const retried = await musicbrainz.resolve({ ...song, spotifyId: 'spotify-3' }, { contact: 'admin@example.com' });
     assert.strictEqual(retried.status, 'matched');
     assert.strictEqual(quotaAttempt, 2, 'Un 503 ha de fer reintent amb backoff');
-    assert.ok(logs.some(log => log.includes('"event":"retry"') && log.includes('MusicBrainz unavailable: overloaded') && log.includes('"zone":"global"') && log.includes('"remaining":"0"')));
+    assert.ok(
+      logs.some(
+        log =>
+          log.includes('"event":"retry"') &&
+          log.includes('MusicBrainz unavailable: overloaded') &&
+          log.includes('"zone":"global"') &&
+          log.includes('"remaining":"0"')
+      )
+    );
     global.fetch = originalFetch;
     console.info = originalInfo;
     console.log('MusicBrainz service test OK · matching, any més antic, cache i contacte');

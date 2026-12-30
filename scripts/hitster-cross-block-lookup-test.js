@@ -7,14 +7,16 @@ const catalog = require('../server/db/hitster-music');
 async function main() {
   await catalog.importDocument({
     name: 'Temazos',
-    tracks: [{
-      spotify_id: '12345678901',
-      track_title: 'Same Song',
-      artist_name: 'Same Artist',
-      artist_type: 'grupo',
-      release_year: 1984,
-      musicbrainz_id: 'mb-same'
-    }]
+    tracks: [
+      {
+        spotify_id: '12345678901',
+        track_title: 'Same Song',
+        artist_name: 'Same Artist',
+        artist_type: 'grupo',
+        release_year: 1984,
+        musicbrainz_id: 'mb-same'
+      }
+    ]
   });
 
   assert.strictEqual(await catalog.findTrackBySpotifyId('12345678901', { confirmedOnly: true }), null);

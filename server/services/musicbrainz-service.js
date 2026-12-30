@@ -100,7 +100,16 @@ async function request(path, params, contact, context) {
       const responseHeaders = typeof response.headers?.entries === 'function' ? Object.fromEntries(response.headers.entries()) : null;
       const rateLimit = rateLimitInfo(response);
       if (response.ok) {
-        log('response', { ...context, attempt, status: response.status, statusText: response.statusText || null, responseHeaders, rateLimit, durationMs, body: responseBody });
+        log('response', {
+          ...context,
+          attempt,
+          status: response.status,
+          statusText: response.statusText || null,
+          responseHeaders,
+          rateLimit,
+          durationMs,
+          body: responseBody
+        });
         return JSON.parse(responseBody);
       }
       if (![429, 500, 502, 503, 504].includes(response.status)) {
