@@ -16,7 +16,7 @@
 
 ## 4. Hitster: rondes
 
-- [ ] 4.1 Crear `server/services/hitster/rounds.js` amb `prepareHitsterRound`, `startHitsterRound` (amb `hitsterPrepareLocks`), `answerHitster`, `resolveHitsterAnswer`, `confirmHitsterRound`, `finishHitsterRound`, `hitsterTick`, `hitsterAllPlayersAnswered` i `loadHitsterTrackMetadata`; verificar que `hitster-bso`, `hitster-music`, `hitster-custom`, `hitster-round-completion` i `musicbrainz-service` passen i que `hitsterPrepareLocks` només és a aquest fitxer.
+- [x] 4.1 Crear `server/services/hitster/rounds.js` amb `prepareHitsterRound`, `startHitsterRound` (amb `hitsterPrepareLocks`), `answerHitster`, `resolveHitsterAnswer`, `confirmHitsterRound`, `finishHitsterRound`, `hitsterTick`, `hitsterAllPlayersAnswered` i `loadHitsterTrackMetadata`; verificar que `hitster-bso`, `hitster-music`, `hitster-custom`, `hitster-round-completion` i `musicbrainz-service` passen i que `hitsterPrepareLocks` només és a aquest fitxer.
 
 ## 5. Hitster: creació, inici i taulell
 
