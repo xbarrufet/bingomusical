@@ -21,8 +21,8 @@
 ## 4. Formatter
 
 - [x] 4.1 Afegir `prettier`, `.prettierrc` i `.prettierignore` (exclou `public/`, `tools/`, `openspec/`, `node_modules/`, `supabase/`, `*.json` de dades) i els scripts `format` i `format:check`; verificar que `npm run format:check` llista els fitxers a canviar sense modificar-ne cap.
-- [ ] 4.2 Executar `npm run format` en un commit propi, sense canvis de lògica; verificar `npm run test:all` verd abans i després, i que `git diff -w --stat` només té canvis d'espais i salts de línia o `git diff --ignore-all-space --ignore-blank-lines` és buit en lògica revisada per mostreig.
-- [ ] 4.3 Crear `.git-blame-ignore-revs` amb el hash del commit de format i documentar `git config blame.ignoreRevsFile .git-blame-ignore-revs` al README; verificar que `git blame --ignore-revs-file .git-blame-ignore-revs server/game.js` salta aquell commit.
+- [x] 4.2 Executar `npm run format` en un commit propi, sense canvis de lògica; verificar `npm run test:all` verd abans i després, i que `git diff -w --stat` només té canvis d'espais i salts de línia o `git diff --ignore-all-space --ignore-blank-lines` és buit en lògica revisada per mostreig.
+- [x] 4.3 Crear `.git-blame-ignore-revs` amb el hash del commit de format i documentar `git config blame.ignoreRevsFile .git-blame-ignore-revs` al README; verificar que `git blame --ignore-revs-file .git-blame-ignore-revs server/game.js` salta aquell commit.
 
 ## 5. CI
 

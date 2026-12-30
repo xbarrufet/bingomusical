@@ -328,6 +328,15 @@ npm run test:supabase            # esquema de Supabase (necessita config.env)
 - [docs/funcional.md](docs/funcional.md): què fa l'aplicació, rols, pantalles, regles del joc i límits.
 - [docs/tecnic.md](docs/tecnic.md): arquitectura, model de dades, seguretat, fluxos i API.
 
+## Qualitat de codi
+
+```bash
+npm run lint           # ESLint (només falla amb errors; la línia base de warnings és a docs/tecnic.md)
+npm run format:check   # Prettier (server/, api/, scripts/); `npm run format` per aplicar-lo
+npm run typecheck      # checkJs, manual (vegeu docs/tecnic.md)
+git config blame.ignoreRevsFile .git-blame-ignore-revs   # opcional: que git blame ignori el commit de format
+```
+
 ## Carpetes de suport
 
 - `tools/catalog-prep/`: scripts Python i CSV font per generar el catàleg Hitster (vegeu `tools/catalog-prep/hister/PROCESO_MUSICBRAINZ.md`). No es desplega ni forma part de l'app.
