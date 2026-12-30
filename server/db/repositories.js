@@ -1,5 +1,5 @@
 // FAÇANA dels repositoris de partides, grups i cache de lletres. Tria la implementació en un sol punt (com
-// auth/organizer-auth.js i spotify/credentials.js): Supabase si està configurat, la local (memòria, i SQLite al mode simple) si no.
+// auth/organizer-auth.js i spotify/credentials.js): Supabase si està configurat, la local (memòria, i SQLite al mode local) si no.
 // Les exportacions són les mateixes sigui quina sigui la implementació; els Maps (`games`, `groups`...) són els de state.js.
 const { supabaseConfigured } = require('./supabase');
 const local = require('./repositories-local');

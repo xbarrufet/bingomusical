@@ -1,5 +1,5 @@
-require('./helpers/only-mode')('simple');
-process.env.BINGO_MODE = 'simple';
+require('./helpers/only-mode')('local');
+process.env.BINGO_MODE = 'local';
 process.env.NODE_ENV = 'test';
 const assert = require('assert');
 const { spawn } = require('child_process');
@@ -60,7 +60,7 @@ async function main() {
   assert.strictEqual(hitsterMusicAnswerCorrect(round({ color: 'pink', difficulty: 'expert' }), entry.anio_publicacion), true);
   const server = spawn(process.execPath, ['server.js'], {
     cwd: process.cwd(),
-    env: { ...process.env, PORT: String(port), BINGO_MODE: 'simple', BINGO_TEST_AUTH_BYPASS: '1' },
+    env: { ...process.env, PORT: String(port), BINGO_MODE: 'local', NODE_ENV: 'test', BINGO_TEST_AUTH_BYPASS: '1' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   try {

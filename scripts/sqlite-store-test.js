@@ -1,4 +1,4 @@
-// Magatzem SQLite del mode simple: migracions, partides, purga, lletres i sessions de TV.
+// Magatzem SQLite del mode local: migracions, partides, purga, lletres i sessions de TV.
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');

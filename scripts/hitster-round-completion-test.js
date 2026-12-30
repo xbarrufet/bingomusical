@@ -1,5 +1,5 @@
-require('./helpers/only-mode')('simple');
-process.env.BINGO_MODE = 'simple';
+require('./helpers/only-mode')('local');
+process.env.BINGO_MODE = 'local';
 process.env.NODE_ENV = 'test';
 for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY'])
   process.env[key] = '';

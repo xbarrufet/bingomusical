@@ -14,8 +14,8 @@ function listJs(dir) {
   });
 }
 
-// El mode actiu es serveix com a /admin-home.js: es valida com a fitxer del mode simple.
-const resolveUrl = url => (url === '/admin-home.js' ? path.join(jsDir, 'modes', 'simple.js') : path.join(publicDir, url));
+// El mode actiu es serveix com a /admin-home.js: es valida com a fitxer del mode local.
+const resolveUrl = url => (url === '/admin-home.js' ? path.join(jsDir, 'modes', 'local.js') : path.join(publicDir, url));
 const exportsOf = source => {
   const names = new Set();
   for (const m of source.matchAll(/^export (?:async )?(?:function|const|let|class) (\w+)/gm)) names.add(m[1]);

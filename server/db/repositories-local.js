@@ -1,12 +1,12 @@
-// Repositoris locals: partides, grups i cache de lletres en Maps en memòria (state.js). En mode simple, a més,
-// cada canvi es desa a SQLite (sqlite.js) i en arrencar es carreguen les partides existents. Fora del mode simple
+// Repositoris locals: partides, grups i cache de lletres en Maps en memòria (state.js). En mode local, a més,
+// cada canvi es desa a SQLite (sqlite.js) i en arrencar es carreguen les partides existents. Fora del mode local
 // (mode supabase sense Supabase configurat, com als tests) no hi ha cap fitxer: només memòria.
 const crypto = require('crypto');
 const { games, groups, importedPlaylists } = require('../state');
-const { isSimple } = require('../mode');
+const { isLocal } = require('../mode');
 const { normalizeId, tokenHash, hydrateGame, freshLyrics } = require('./repositories-common');
 
-const store = isSimple ? require('./sqlite') : null;
+const store = isLocal ? require('./sqlite') : null;
 
 // Buidar la cache en memòria buida també la de SQLite (és com la fan servir els tests per partir de zero).
 class LyricsCache extends Map {

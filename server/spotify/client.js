@@ -62,8 +62,8 @@ async function validateSpotifyCredentials(credentials) {
   }
 }
 async function spotifyAccessToken(organizerId) {
-  if (!organizerId) throw new Error('Cal iniciar sessió com a organitzador');
   if (process.env.NODE_ENV === 'test' && process.env.SPOTIFY_TEST_ACCESS_TOKEN) return process.env.SPOTIFY_TEST_ACCESS_TOKEN;
+  if (!organizerId) throw new Error('Cal iniciar sessió com a organitzador');
   const cached = accessTokens.get(organizerId);
   if (cached && Date.now() < cached.expiresAt - 60000) return cached.accessToken;
   const credentials = await credentialsStore.getCredentials(organizerId);

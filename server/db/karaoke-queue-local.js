@@ -1,5 +1,5 @@
 // Cua de peticions de Karaoke (implementació local). La cua viu dins de la partida (`game.karaokeQueue`), així que
-// cada canvi desa la partida (a SQLite en mode simple) perquè la cua sobrevisqui a un reinici. Les operacions són
+// cada canvi desa la partida (a SQLite en mode local) perquè la cua sobrevisqui a un reinici. Les operacions són
 // síncrones, per tant atòmiques.
 const crypto = require('crypto');
 const { saveGame } = require('./repositories-local');

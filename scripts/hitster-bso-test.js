@@ -1,4 +1,4 @@
-require('./helpers/only-mode')('simple');
+require('./helpers/only-mode')('local');
 const assert = require('assert');
 const { spawn } = require('child_process');
 
@@ -36,7 +36,7 @@ const json = body => ({ method: 'POST', headers: { 'Content-Type': 'application/
 async function main() {
   const server = spawn(process.execPath, ['server.js'], {
     cwd: process.cwd(),
-    env: { ...process.env, PORT: String(port), BINGO_MODE: 'simple', BINGO_TEST_AUTH_BYPASS: '1' },
+    env: { ...process.env, PORT: String(port), BINGO_MODE: 'local', NODE_ENV: 'test', BINGO_TEST_AUTH_BYPASS: '1' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   try {

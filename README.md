@@ -39,36 +39,36 @@ Per a quan el grup ja té cartrons físics (de bingo o Hitster) i només cal ana
 
 L'aplicació és la mateixa; el mode es tria amb `BINGO_MODE` (vegeu `.env.example`).
 
-| | **Mode simple** (`BINGO_MODE=simple`) | **Mode Supabase** (`BINGO_MODE=supabase`) |
+| | **Mode local** (`BINGO_MODE=local`) | **Mode Supabase** (`BINGO_MODE=supabase`) |
 |---|---|---|
 | Pensat per a | Allotjar-la tu mateix (casa, servidor propi) | Servei amb diversos organitzadors |
-| Login | **Cap**: un únic organitzador | Google o correu (Supabase Auth) |
-| Spotify | `SPOTIFY_CLIENT_ID` i `SPOTIFY_CLIENT_SECRET` a l'entorn | Cada organitzador desa les seves credencials, xifrades |
-| Dades | **SQLite local** (`data/bingo.sqlite`): les partides en curs, la cache de lletres i les TV vinculades sobreviuen a un reinici; no hi ha historial de partides acabades | Persistents a Supabase, amb recuperació de partides |
+| Login | Usuari i contrasenya propis (alta oberta, es pot tancar amb `BINGO_ALLOW_SIGNUP=0`) | Google o correu (Supabase Auth) |
+| Spotify | Cada usuari desa les seves credencials des de la interfície, xifrades | Cada organitzador desa les seves credencials, xifrades |
+| Dades | **SQLite local** (`data/bingo.sqlite`): usuaris, sessions, credencials, partides en curs, cache de lletres i TV vinculades sobreviuen a un reinici; no hi ha historial de partides acabades | Persistents a Supabase, amb recuperació de partides |
 | Desplegament | Node o Docker, procés de llarga durada | Local o Vercel |
 | Requereix | Node 22.13+ i un compte de Spotify Premium | A més, un projecte de Supabase |
 
-Si `BINGO_MODE` no està definit: mode Supabase quan hi ha `SUPABASE_URL`, mode simple en cas contrari.
+Si `BINGO_MODE` no està definit: mode Supabase quan hi ha `SUPABASE_URL`, mode local en cas contrari. `simple` s'accepta temporalment com a àlies de `local`.
 
-## Mode simple (self-hosting)
+## Mode local (self-hosting)
 
-### 1. Crea l'aplicació de Spotify
-
-1. A [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) prem **Create app**.
-2. A **Redirect URI** posa `http://127.0.0.1:3000/api/spotify/callback` (ha de coincidir **exactament** amb `SPOTIFY_REDIRECT_URI`; Spotify només accepta `http://` per a `127.0.0.1`, per a qualsevol altre domini cal `https://`).
-3. Copia el **Client ID** i el **Client Secret**. Si l'app és en mode desenvolupament, afegeix el teu usuari a **User Management**.
-
-### 2. Configura i arrenca
+### 1. Arrenca
 
 ```bash
-cp .env.example .env     # omple SPOTIFY_CLIENT_ID i SPOTIFY_CLIENT_SECRET
-npm ci --omit=optional   # el mode simple no necessita Supabase
+cp .env.example .env     # opcional: ajusta el port, BINGO_ALLOW_SIGNUP, etc.
+npm ci --omit=optional   # el mode local no necessita Supabase
 npm start
 ```
 
-Obre `http://127.0.0.1:3000/admin`, prem **Connecta Spotify** i accepta els permisos. El refresh token es desa a `data/spotify-token.json` (permís `0600`, fora de git), així que només cal connectar una vegada, també després d'un reinici. Alternativament pots posar-lo a `SPOTIFY_REFRESH_TOKEN`.
+### 2. Crea el teu usuari i l'aplicació de Spotify
 
-> **Connecta Spotify des de la mateixa màquina** on has registrat la Redirect URI (el navegador és qui fa la redirecció). Un cop connectat, l'organitzador pot fer servir l'aplicació des de qualsevol dispositiu.
+1. Obre `http://127.0.0.1:3000/admin`, prem **Login** i després **Sign up** per crear el teu usuari (contrasenya d'almenys 8 caràcters).
+2. A [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) prem **Create app**. A **Redirect URI** posa `http://127.0.0.1:3000/api/spotify/callback` (ha de coincidir **exactament**; Spotify només accepta `http://` per a `127.0.0.1`, per a qualsevol altre domini cal `https://`; si no és el port 3000, defineix `SPOTIFY_REDIRECT_URI`).
+3. Enganxa el **Client ID** i el **Client Secret** al pas «Spotify» de la pantalla principal (la guia t'ho explica) i prem **Connecta Spotify**. Si l'app és en mode desenvolupament, afegeix el teu usuari a **User Management**.
+
+Les credencials i el refresh token es desen **xifrats** (AES-256-GCM) a SQLite i associats al teu usuari: només cal connectar una vegada, també després d'un reinici.
+
+> **Connecta Spotify des de la mateixa màquina** on has registrat la Redirect URI (el navegador és qui fa la redirecció). Un cop connectat, pots fer servir l'aplicació des de qualsevol dispositiu.
 
 ### 3. Amb Docker
 
@@ -77,14 +77,19 @@ docker build -t bingo-musical .
 docker run -d --name bingo -p 3000:3000 --env-file .env -v bingo-data:/data bingo-musical
 ```
 
-El volum `/data` conserva el refresh token i la base SQLite (partides, lletres, TV vinculades) entre actualitzacions de la imatge.
+El volum `/data` conserva la base SQLite (usuaris, credencials, partides, lletres, TV vinculades) i el fitxer `secrets.json` amb les claus de xifratge.
 
-### Seguretat i limitacions del mode simple
+### Claus, seguretat i limitacions del mode local
 
-- **No hi ha login.** Qualsevol persona que pugui obrir `/admin` controla la música i les partides. Posa el servidor només a la xarxa local o darrere d'una VPN, o d'un proxy amb contrasenya.
-- El refresh token és al disc **sense xifrar** (com el Client Secret a l'entorn): protegeix el fitxer i l'`.env`.
-- **Les dades es desen en un fitxer SQLite** (`data/bingo.sqlite`, o `BINGO_SQLITE_PATH`): un reinici no perd les partides en curs, la cache de lletres ni les TV vinculades. En arrencar s'esborren les partides acabades i les inactives des de fa 7 dies (no hi ha historial). Amb Docker, munta el volum `/data` o perdràs les dades en recrear el contenidor. El mode simple no és per a Vercel (no té disc persistent): allà usa el mode Supabase.
-- Per al mòbil i les PWA cal HTTPS: posa-hi un proxy invers (Caddy, nginx) o un túnel. Vegeu l'apartat 3.
+- **Claus de xifratge.** `SPOTIFY_TOKEN_ENCRYPTION_KEY` i `SPOTIFY_STATE_SECRET` es llegeixen de l'entorn; si falten, es generen una vegada i es desen a `secrets.json` al costat de la base SQLite (permís `0600`). **Fes còpia de tot `data/`**: si perds aquest fitxer, hauràs de tornar a introduir les credencials de Spotify.
+- **Alta oberta.** Per defecte qualsevol persona que arribi al servidor pot crear un usuari. Si l'exposes fora de la teva xarxa, defineix `BINGO_ALLOW_SIGNUP=0` després de crear els usuaris necessaris.
+- Les contrasenyes es desen amb `scrypt` i les sessions duren 30 dies; hi ha un límit de 5 intents de login fallits cada 15 minuts. No hi ha recuperació de contrasenya.
+- **Les dades es desen en un fitxer SQLite** (`data/bingo.sqlite`, o `BINGO_SQLITE_PATH`). En arrencar s'esborren les partides acabades i les inactives des de fa 7 dies (no hi ha historial); els usuaris es conserven. Amb Docker, munta el volum `/data`. El mode local no és per a Vercel (no té disc persistent): allà usa el mode Supabase.
+- Per al mòbil i les PWA cal HTTPS: posa-hi un proxy invers (Caddy, nginx) o un túnel.
+
+### Migració des del mode simple
+
+El mode simple ja no existeix com a organitzador únic. Crea un usuari i introdueix les credencials de Spotify a la interfície; `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN` i `spotify-token.json` ja no es llegeixen (pots esborrar-los). Les partides creades abans no tenen propietari i s'esborraran amb la neteja habitual.
 
 ## Requisits (mode Supabase)
 
@@ -279,17 +284,18 @@ Com que el service worker va amb xarxa primer, els canvis es veuen en tornar a o
 ## 5. Proves
 
 ```bash
-npm test                         # tots els tests, en els dos modes (simple i Supabase simulat)
-npm run test:simple              # només el mode simple
+npm test                         # tots els tests, en els dos modes (local i Supabase simulat)
+npm run test:local               # només el mode local
 npm run test:supabase-mode       # només el mode Supabase (sense base de dades real)
 npm run test:persistence         # integració: necessita un Supabase REAL (config.env); escriu a la base de dades
 
 # Els tests es descobreixen sols: qualsevol scripts/<nom>-test.js entra a `npm test`.
-# Si només té sentit en un mode, la seva primera línia és `require('./helpers/only-mode')('simple' | 'supabase')`.
+# Si només té sentit en un mode, la seva primera línia és `require('./helpers/only-mode')('local' | 'supabase')`.
 
 # Tests individuals (p. ex. npm run test:discovery per al joc Descobriment):
 npm run test:mode                # selecció de BINGO_MODE
-npm run test:simple-mode         # organitzador únic, Spotify per entorn, token en fitxer
+npm run test:local-mode          # usuaris, sessions i claus en procés real
+npm run test:local-accounts      # registre, login, propietat de partides i credencials per usuari
 npm run test:smoke               # partida completa (SQLite en memòria)
 npm run test:wizard              # configuració del cartró
 npm run test:lyrics              # lletres (LRCLIB simulat)
@@ -313,8 +319,8 @@ npm run test:supabase            # esquema de Supabase (necessita config.env)
 
 | Símptoma | Causa probable |
 |---|---|
-| La home diu «Falta configuració» (mode simple) | Falta `SPOTIFY_CLIENT_ID` o `SPOTIFY_CLIENT_SECRET` a l'entorn; reinicia el servidor després de definir-les. |
-| «BINGO_MODE invàlid» en arrencar | El valor ha de ser `simple` o `supabase`. |
+| La home demana les credencials de Spotify (mode local) | Cada usuari les introdueix al pas «Spotify» de la pantalla principal; ja no es llegeixen de l'entorn. |
+| «BINGO_MODE invàlid» en arrencar | El valor ha de ser `local` (o l'àlies `simple`) o `supabase`. |
 | «Falta SPOTIFY_TOKEN_ENCRYPTION_KEY» (mode Supabase) o «SPOTIFY_STATE_SECRET» | Falta una de les dues claus a `config.env` o a Vercel. |
 | «Torna-les a introduir» en connectar Spotify | Han canviat o s'ha perdut `SPOTIFY_TOKEN_ENCRYPTION_KEY`: cal tornar a enganxar les credencials. |
 | Spotify diu *INVALID_CLIENT: Invalid redirect URI* | La Redirect URI de l'app de Spotify no coincideix exactament amb la que mostra l'aplicació. |

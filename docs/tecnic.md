@@ -33,7 +33,7 @@ de l'usuari, vegeu [funcional.md](funcional.md); per instal·lar-la, el [README]
 Decisions principals:
 
 - **Un sol codi per a local i producció.** `server.js` arrenca un servidor HTTP a `0.0.0.0:3000` per a `npm start`; a Vercel, `api/index.js` reutilitza el mateix `handleHttpRequest`. `vercel.json` envia `/api/*` a la Function i la resta a `index.html`.
-- **L'estat viu a Supabase, no al procés.** Les Functions de Vercel poden arrencar-se o escalar de manera independent, així que cada petició reconstrueix la partida a partir de les taules. Sense Supabase configurat, el repositori cau a `Map()` en memòria: és el **mode simple** (vegeu «Modes de funcionament»), pensat per a self-hosting amb un sol organitzador, i també el que fan servir els tests.
+- **L'estat viu a Supabase, no al procés.** Les Functions de Vercel poden arrencar-se o escalar de manera independent, així que cada petició reconstrueix la partida a partir de les taules. Sense Supabase configurat, el repositori cau a `Map()` en memòria: és el **mode local** (vegeu «Modes de funcionament»), pensat per a self-hosting amb usuaris propis i SQLite, i també el que fan servir els tests.
 - **Polling, no temps real.** Les pantalles consulten l'estat periòdicament (també les rondes de Hitster i les Smart TV). Supabase Realtime queda com una optimització futura.
 - **Cap secret al navegador.** La clau secreta de Supabase, les credencials de Spotify i les claus de xifratge només existeixen al backend.
 - **Pla descartat:** hosting a Firebase (comparat i no escollit).
@@ -56,8 +56,8 @@ server/
                                 questions.js (preguntes i correcció, pur)
   services/                     altres capes (group, playlist, spotify, karaoke, musicbrainz,
                                 hitster-soundtrack, hitster-music)
-  mode.js                       resol BINGO_MODE (simple | supabase)
-  auth/                         organizer-auth.js (selector), supabase-auth.js, simple-auth.js
+  mode.js                       resol BINGO_MODE (local | supabase; simple = àlies de local)
+  auth/                         organizer-auth.js (selector), supabase-auth.js, local-auth.js
   db/supabase.js                carrega l'entorn i crea el client (service role)
   db/repositories.js            lectura/escriptura de partides i grups; hidratació
   db/                           tv-sessions, karaoke-queue, hitster-soundtracks, hitster-music
@@ -71,7 +71,7 @@ server/
   spotify/                      integració amb Spotify
     client.js                   API de Spotify i reproducció (sense saber on es guarden les credencials)
     config.js                   scopes i redirect URI
-    credentials.js              selector + implementacions credentials-supabase.js i credentials-simple.js
+    credentials.js              selector + credentials-common.js (lògica) i magatzems credentials-supabase.js / credentials-local.js
     secrets.js                  xifratge i signatura de l'state
 public/                         index.html, js/ (mòduls ES, vegeu sota), service workers,
                                 styles.css, manifests i service workers, playlists/, vendor/
@@ -82,23 +82,23 @@ tools/catalog-prep/             scripts Python i CSV font per generar el catàle
 
 ### Modes de funcionament (`BINGO_MODE`)
 
-`server/mode.js` resol el mode una vegada en arrencar: `BINGO_MODE=simple|supabase` o, si no hi és, `supabase` quan hi ha `SUPABASE_URL` i `simple` si no; un valor invàlid atura l'arrencada. `GET /api/mode` el retorna.
+`server/mode.js` resol el mode una vegada en arrencar: `BINGO_MODE=local|supabase` (o l'àlies `simple`) o, si no hi és, `supabase` quan hi ha `SUPABASE_URL` i `local` si no; un valor invàlid atura l'arrencada. `GET /api/mode` el retorna.
 
 El codi compartit (jocs, cartrons, lletres, playback, rutes de joc, `spotify/client.js`) no consulta el mode. Només ho fan aquestes costures, que són un selector amb una implementació per mode i que carreguen únicament la del mode actiu:
 
-| Costura | Selector | Mode supabase | Mode simple |
+| Costura | Selector | Mode supabase | Mode local |
 |---|---|---|---|
-| Auth | `server/auth/organizer-auth.js` | `auth/supabase-auth.js` (Bearer + Supabase Auth) | `auth/simple-auth.js` (organitzador únic `organizer`) |
-| Credencials Spotify | `server/spotify/credentials.js` | `spotify/credentials-supabase.js` (+ `spotify/secrets.js`) | `spotify/credentials-simple.js` (entorn + fitxer de token + state en memòria) |
+| Auth | `server/auth/organizer-auth.js` | `auth/supabase-auth.js` (Bearer + Supabase Auth) | `auth/local-auth.js` (usuaris i sessions a SQLite; `scrypt`, token opac amb hash) |
+| Credencials Spotify | `server/spotify/credentials.js` | `spotify/credentials-supabase.js` (+ `spotify/secrets.js`) | `spotify/credentials-local.js` (mateixa lògica, magatzem SQLite; claus generades a `secrets.json` si falten) |
 | Persistència | `server/db/supabase.js` / `repositories.js` | client de Supabase | sense client de Supabase: implementació local (`*-local.js`), amb **SQLite** (`db/sqlite.js`, `node:sqlite`) per a partides, lletres i sessions de TV |
-| Rutes | `server/api.js` | `routes/auth.js` i `routes/spotify-credentials.js` | no es registren (404) |
-| Front d'accés | `/admin-home.js` (servit per `server/http.js`) | `public/js/modes/supabase.js` (login + credencials; supabase-js es carrega a demanda) | `public/js/modes/simple.js` (sense login) |
+| Rutes | `server/api.js` | `routes/auth.js` i `routes/spotify-credentials.js` | els mateixos; `register`/`login`/`logout` només en local |
+| Front d'accés | `/admin-home.js` (servit per `server/http.js`) | `public/js/modes/supabase.js` (login + credencials; supabase-js es carrega a demanda) | `public/js/modes/local.js` (login i registre amb usuari/contrasenya; la pantalla comuna és `admin/organizer-home.js`) |
 
-**Capa de dades.** `db/repositories.js`, `db/tv-sessions.js` i `db/karaoke-queue.js` són façanes que escullen en un sol punt `*-supabase.js` (si Supabase està configurat) o `*-local.js`; les exportacions són les mateixes. La implementació local manté els `Map` de `state.js` com a cache viva (els serveis muten les partides en lloc i després criden `saveGame`) i, només en mode simple, escriu a SQLite (`db/sqlite.js`: partides, cache de lletres i sessions de TV, una fila JSON per entitat, esquema versionat amb `PRAGMA user_version`). En arrencar purga les partides acabades i les inactives des de fa 7 dies i carrega la resta. En mode supabase `sqlite.js` no es carrega mai; amb el mode supabase sense Supabase configurat (tests) l'estat és només en memòria. `node:sqlite` requereix Node 22.13 o superior (en menys, `sqlite.js` falla amb un missatge clar) i el mode simple no és per a Vercel (sense disc persistent). Catàlegs Hitster personalitzats, playlists importades i grups continuen en memòria.
+**Capa de dades.** `db/repositories.js`, `db/tv-sessions.js` i `db/karaoke-queue.js` són façanes que escullen en un sol punt `*-supabase.js` (si Supabase està configurat) o `*-local.js`; les exportacions són les mateixes. La implementació local manté els `Map` de `state.js` com a cache viva (els serveis muten les partides en lloc i després criden `saveGame`) i, només en mode local, escriu a SQLite (`db/sqlite.js`: partides, cache de lletres i sessions de TV, una fila JSON per entitat; a més, taules relacionals `users`, `sessions`, `spotify_credentials` i `spotify_connections`, esquema versionat amb `PRAGMA user_version`). En arrencar purga les partides acabades i les inactives des de fa 7 dies i carrega la resta. En mode supabase `sqlite.js` no es carrega mai; amb el mode supabase sense Supabase configurat (tests) l'estat és només en memòria. `node:sqlite` requereix Node 22.13 o superior (en menys, `sqlite.js` falla amb un missatge clar) i el mode local no és per a Vercel (sense disc persistent). Catàlegs Hitster personalitzats, playlists importades i grups continuen en memòria.
 
 `ownerId` (identificador de l'organitzador) és opac per al codi compartit; les rutes l'obtenen amb `requireOrganizer(req, res, game?)`.
 
-**Mode simple.** Les credencials venen de `SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET`; el refresh token es desa (atòmicament, permís `0600`) a `SPOTIFY_TOKEN_FILE` (per defecte `data/spotify-token.json`) o es llegeix de `SPOTIFY_REFRESH_TOKEN`; l'`state` d'OAuth és aleatori, d'un sol ús i caduca als 10 minuts. `@supabase/supabase-js` és una `optionalDependencies` que aquest mode no carrega mai. Tests: `npm run test:simple`, `test:supabase-mode` i `test:all`.
+**Mode local.** `auth/local-auth.js` registra usuaris (`POST /api/auth/register`, alta tancada amb `BINGO_ALLOW_SIGNUP=0`), fa login (`/api/auth/login`, límit de 5 intents fallits per usuari i adreça cada 15 minuts) i tanca sessió; les contrasenyes es desen amb `scrypt` i sal, i els tokens de sessió (30 dies) només com a SHA-256. L'id d'usuari és l'`organizerId`: `games.hostId`, llistats i `requireOrganizer` funcionen com en supabase. Les credencials de Spotify (Client Secret i refresh token) es xifren amb AES-256-GCM i es desen per usuari a SQLite; `secrets.js` genera `SPOTIFY_TOKEN_ENCRYPTION_KEY` i `SPOTIFY_STATE_SECRET` a `secrets.json` (permís `0600`, al costat de la base) si falten a l'entorn. `@supabase/supabase-js` és una `optionalDependencies` que aquest mode no carrega mai. Amb `NODE_ENV=test` i `BINGO_TEST_AUTH_BYPASS=1` l'organitzador és `test-organizer`. Tests: `npm run test:local`, `test:supabase-mode` i `test:all`.
 
 ### Afegir un joc nou
 
@@ -362,11 +362,10 @@ Les rutes d'API desconegudes responen 404 `Ruta no trobada`. Els errors de valid
 
 | Variable | Ús | Notes |
 |---|---|---|
-| `BINGO_MODE` | Mode de funcionament | `simple` o `supabase`; per defecte `supabase` si hi ha `SUPABASE_URL`. |
+| `BINGO_MODE` | Mode de funcionament | `local` (àlies `simple`) o `supabase`; per defecte `supabase` si hi ha `SUPABASE_URL`. |
+| `BINGO_ALLOW_SIGNUP` | Alta d'usuaris al mode local | Activada per defecte; `0` o `false` la tanca. |
 | `PORT` | Port del servidor local | 3000. |
-| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Credencials de Spotify del **mode simple** | En mode Supabase s'ignoren (cada organitzador té les seves). |
-| `BINGO_SQLITE_PATH` | Fitxer SQLite del mode simple | Per defecte `data/bingo.sqlite` (`:memory:` amb `NODE_ENV=test`); al Docker, `/data/bingo.sqlite`. |
-| `SPOTIFY_TOKEN_FILE`, `SPOTIFY_REFRESH_TOKEN` | Refresh token del mode simple | Fitxer (per defecte `data/spotify-token.json`) o valor directe. |
+| `BINGO_SQLITE_PATH` | Fitxer SQLite del mode local | Per defecte `data/bingo.sqlite` (`:memory:` amb `NODE_ENV=test`); al Docker, `/data/bingo.sqlite`. |
 | `MUSICBRAINZ_MIN_INTERVAL_MS` | Separació mínima entre peticions a MusicBrainz | Opcional; mínim i per defecte 1000. |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Client i backend | La clau pública es serveix a `/api/auth/config`. |
 | `SUPABASE_SECRET_KEY` | Només backend | S'accepta també `SUPABASE_SERVICE_ROLE_KEY`. |
@@ -399,7 +398,7 @@ Totes les peticions a LRCLIB passen per `server/lyrics/lrclib-client.js`: un sol
 | Prova | Cobreix |
 |---|---|
 | `test:smoke`, `test:finished`, `test:late-join` | Flux complet de partida, final i entrada tardana (en memòria) |
-| `sqlite-store`, `repositories-exports`, `simple-persistence` (`test:sqlite`, `test:simple-persistence`) | Magatzem SQLite (migracions, purga), superfície dels repositoris i supervivència de partida, jugador, TV, cua de Karaoke i lletres a un reinici (mode simple) |
+| `sqlite-store`, `repositories-exports`, `local-persistence` (`test:sqlite`, `test:local-persistence`) | Magatzem SQLite (migracions, purga), superfície dels repositoris i supervivència de partida, jugador, TV, cua de Karaoke i lletres a un reinici (mode local) |
 | `test:wizard` | Configuració i validació del cartró |
 | `test:karaoke` | Sessió Karaoke, cerca, cua (límits i concurrència), «Reprodueix», TV i finalització (Spotify i LRCLIB simulats) |
 | `test:lyrics` | Lletres amb un LRCLIB simulat |
@@ -411,14 +410,14 @@ Totes les peticions a LRCLIB passen per `server/lyrics/lrclib-client.js`: un sol
 | `test:spotify-secrets`, `test:spotify-credentials` | Xifratge, `state`, credencials per organitzador i aïllament (Supabase i Spotify simulats) |
 | `test:spotify-playback` | Reintents en trobar dispositiu, transferència en 404 i dispositiu triat amb fallback (Spotify simulat) |
 | `test:device` | Llistat i tria de dispositiu, persistència, avís de fallback i permisos de la TV |
-| `test:mode`, `test:simple-mode` | Selecció de `BINGO_MODE`; mode simple (organitzador únic, Spotify per entorn, token en fitxer) |
+| `test:mode`, `test:local-mode`, `test:local-accounts` | Selecció de `BINGO_MODE` (amb l'àlies `simple`); mode local en procés real (usuaris persistents, claus 0600, alta tancada, sense supabase-js) i en procés (registre, login, sessions, límit d'intents, propietat de partides, credencials xifrades per usuari) |
 | `test:playlist-limits` | Rang de cançons per joc |
 | `test:discovery` | Joc Descobriment |
 | `test:tv-sessions`, `test:smarttv` | Vinculació de Smart TV i permisos limitats del token |
 | `test:hitster-soundtracks`, `test:hitster-bso` | Catàleg i partida Hitster BSO |
 | `test:hitster-music-catalog`, `test:hitster-music` | Catàleg per blocs i partida Hitster musical (fixtures a `scripts/fixtures/`) |
 | `frontend-modules` (imports, cicles i assets dels service workers), `frontend-format` (helpers purs del frontend), `hitster-bso-domain`, `hitster-screen`, `hitster-round-completion`, `hitster-custom`, `musicbrainz-service` (sense script `npm` propi; s'executen amb `npm test` o `node scripts/<nom>-test.js`) | Regles del domini, QR del lobby, tancament de ronda, Hitster Custom i MusicBrainz |
-| `test` (`test:all`), `test:simple`, `test:supabase-mode` | Executa tots els `scripts/**/*-test.js` amb `node --test` (en paral·lel, un procés per fitxer) per mode, amb les variables de Supabase buides. Els tests d'un sol mode es salten sols als altres (`scripts/helpers/only-mode.js`). Cada test fa servir un port propi: no repeteixis ports als tests nous |
+| `test` (`test:all`), `test:local`, `test:supabase-mode` | Executa tots els `scripts/**/*-test.js` amb `node --test` (en paral·lel, un procés per fitxer) per mode, amb les variables de Supabase buides. Els tests d'un sol mode es salten sols als altres (`scripts/helpers/only-mode.js`). Cada test fa servir un port propi: no repeteixis ports als tests nous |
 | `test:vercel-health` | Function de salut |
 | `test:supabase`, `deploy:check` | Esquema real de Supabase i variables de desplegament |
 
@@ -434,7 +433,7 @@ Totes les peticions a LRCLIB passen per `server/lyrics/lrclib-client.js`: un sol
 | Job | Què fa |
 |---|---|
 | `lint` | `npm run lint` i `npm run format:check` |
-| `test` | `npm run test:simple` i `npm run test:supabase-mode` (matriu), i falla si passen menys de 38 fitxers de test (evita perdre'n per error) |
+| `test` | `npm run test:local` i `npm run test:supabase-mode` (matriu), i falla si passen menys de 39 fitxers de test (evita perdre'n per error) |
 | `deploy-check` | `npm run deploy:check` amb valors **fictius**: només valida que existeixen `vercel.json`, `api/index.js` i `public/index.html` i que la configuració té la forma esperada. **No comprova les variables reals de Vercel**; això es verifica a la Preview. |
 
 Els tests de CI no fan servir cap base de dades: el mode Supabase s'executa amb Supabase simulat i `persistence-test.js` (que necessita un Supabase real) es salta. `npm run test:supabase` i `test:persistence` són manuals.

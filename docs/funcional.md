@@ -36,7 +36,7 @@ Cada rol només veu el que li correspon:
 
 ## 3. Comptes i accés
 
-L'aplicació funciona en dos modes (`BINGO_MODE`). El **mode simple** és per a un servidor propi amb un únic organitzador: no hi ha login ni comptes, Spotify es configura a l'entorn del servidor i les partides es desen en un fitxer SQLite local (una partida en curs sobreviu a un reinici; no hi ha historial de partides acabades). El **mode Supabase** és el que descriuen els punts següents.
+L'aplicació funciona en dos modes (`BINGO_MODE`). El **mode local** és per a un servidor propi: l'organitzador crea un usuari amb nom i contrasenya (alta oberta, tancable amb `BINGO_ALLOW_SIGNUP=0`), cada usuari té les seves partides i credencials de Spotify (xifrades) i tot es desa en un fitxer SQLite local (una partida en curs sobreviu a un reinici; no hi ha historial de partides acabades). El **mode Supabase** usa Supabase per a les dades i el login, amb les regles següents.
 
 **Mode Supabase:**
 
@@ -49,7 +49,7 @@ L'aplicació funciona en dos modes (`BINGO_MODE`). El **mode simple** és per a 
 
 La música sona a **Spotify de l'organitzador**, no a l'aplicació.
 
-En **mode simple**, el *Client ID*, el *Client Secret* i la Redirect URI es posen a l'entorn del servidor (`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI`) i l'organitzador només ha de prémer «Connecta Spotify» una vegada. Els punts següents descriuen el **mode Supabase**:
+En tots dos modes (local i Supabase) les credencials són **per organitzador**:
 
 - Cada organitzador té la seva **pròpia aplicació de Spotify Developer** i en introdueix el *Client ID* i el *Client Secret* al pas «Spotify» de la pantalla principal. Es guarden xifrats i no es tornen a mostrar.
 - Després connecta el seu compte de Spotify (permisos de lectura de playlists i de control de reproducció).
