@@ -14,7 +14,7 @@
 ## 3. Verificació
 
 - [x] 3.1 Executar `npm test` (inclòs `smarttv-test`), `npm run lint` (0 errors, ≤ línia base) i `npm run format:check`.
-- [ ] 3.2 Prova manual al navegador: crear una partida no obre cap finestra; «Llençar SmartTV» obre una pestanya que es vincula sola i mostra la partida; una pestanya `/smarttv?autopair=1` oberta sense opener mostra el codi i es vincula amb «Vincular TV»; una vinculació prèvia a `localStorage` no es modifica.
+- [x] 3.2 Prova manual al navegador: crear una partida no obre cap finestra; «Llençar SmartTV» obre una pestanya que es vincula sola i mostra la partida; una pestanya `/smarttv?autopair=1` oberta sense opener mostra el codi i es vincula amb «Vincular TV»; una vinculació prèvia a `localStorage` no es modifica.
 
 ## Workflow follow-up
 
