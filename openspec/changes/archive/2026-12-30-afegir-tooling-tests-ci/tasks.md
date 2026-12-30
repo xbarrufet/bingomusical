@@ -30,7 +30,7 @@
 - [x] 5.2 Fer que el job `test` comprovi un nombre mínim de tests executats per mode i falli si baixa; verificar localment que si s'afegeix una guarda errònia el recompte falla.
 - [x] 5.3 Actualitzar `Dockerfile` a `npm ci --omit=optional --omit=dev` i verificar que `node server.js` arrenca amb el contingut que copia el `Dockerfile` (carpeta temporal) i que `/api/health` respon; verificar que no es fa servir cap `devDependency` en runtime.
 - [x] 5.4 Documentar a `docs/tecnic.md` què valida i què NO valida el `deploy-check` de CI; verificar que el text coincideix amb el que fa el job.
-- [ ] 5.5 Pujar la branca i verificar que els tres jobs passen a GitHub Actions i que la Preview de Vercel continua desplegant-se.
+- [x] 5.5 Pujar la branca i verificar que els tres jobs passen a GitHub Actions i que la Preview de Vercel continua desplegant-se.
 
 ## 6. Tipus (spike)
 
