@@ -23,8 +23,8 @@
 
 - [x] 5.1 Actualitzar `docs/tecnic.md` (estructura del frontend, referències a `app.js`, línia base d'ESLint i el nombre de tests) i, si es redueix, la línia base de `warn`; verificar que els camins esmentats existeixen.
 - [x] 5.2 Executar `npm test`, `npm run lint` (0 errors, 0 `no-undef` al frontend) i `npm run format:check`.
-- [ ] 5.3 Prova manual a navegador de totes les vistes: inici, wizard, partida Bingo, Descobriment, Hitster BSO/musical/Custom, Karaoke, pantalla `?screen=`, `/smarttv` (+ «Llençar SmartTV»), player i admin mòbil, i alta/baixa de la PWA (SW actualitzat).
-- [ ] 5.4 Pujar una branca i verificar els 4 jobs de CI i la Preview de Vercel (`/api/health`, `/api/mode`, `/admin-home.js` i una càrrega completa de la SPA).
+- [x] 5.3 Prova manual a navegador de totes les vistes: inici, wizard, partida Bingo, Descobriment, Hitster BSO/musical/Custom, Karaoke, pantalla `?screen=`, `/smarttv` (+ «Llençar SmartTV»), player i admin mòbil, i alta/baixa de la PWA (SW actualitzat).
+- [x] 5.4 Pujar una branca i verificar els 4 jobs de CI i la Preview de Vercel (`/api/health`, `/api/mode`, `/admin-home.js` i una càrrega completa de la SPA).
 
 ## Workflow follow-up
 
