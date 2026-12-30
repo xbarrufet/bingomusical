@@ -132,7 +132,7 @@ async function joinGame(game, data) {
     game.players.find(p => p.id === data.playerId) ||
     game.players[Number(String(data.playerId || '').replace(/^p/, '')) - 1] ||
     game.players.find(p => p.name.toLowerCase() === requestedName.toLowerCase());
-  if (!player && requestedName && game.players.length < 40) {
+  if (!player && requestedName && game.players.length < (isHitster(game) ? 10 : 40)) {
     if (game.players.some(p => p.name.toLowerCase() === requestedName.toLowerCase()))
       fail(409, 'Aquest nom ja està en ús. Tria’n un altre.');
     player = { id: crypto.randomUUID(), name: requestedName, connected: false, card: null };

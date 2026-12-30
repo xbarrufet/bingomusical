@@ -80,7 +80,7 @@ export async function hitsterAdminView(id, first) {
     if (!review) return;
     if (event.target.closest('[data-custom-review-edit]')) {
       reviewEditing = true;
-      box.innerHTML = `<form class="hitster-review-form"><div>Intèrpret <span class="hitster-review-choice"><label><input type="radio" name="custom-artist-type" value="artista" ${review.artistType !== 'grupo' ? 'checked' : ''}> Solista</label><label><input type="radio" name="custom-artist-type" value="grupo" ${review.artistType === 'grupo' ? 'checked' : ''}> Grup</label></span></div><label>Grup <input name="custom-group" type="text" value="${esc(review.artistType === 'grupo' ? review.artistName : '')}" /></label><label>Any <input name="custom-year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="${esc(String(review.releaseYear || ''))}" /></label><div class="hitster-review-actions"><button class="button primary small-button" data-custom-review-save type="button">Salvar</button><button class="button secondary small-button" data-custom-review-cancel type="button">Cancel·lar</button></div><p class="form-hint" data-custom-review-error></p></form>`;
+      box.innerHTML = `<form class="hitster-review-form"><div class="hitster-review-artist"><span class="hitster-review-label">Intèrpret</span><span class="hitster-review-choice"><label><input type="radio" name="custom-artist-type" value="artista" ${review.artistType !== 'grupo' ? 'checked' : ''}> Solista</label><label><input type="radio" name="custom-artist-type" value="grupo" ${review.artistType === 'grupo' ? 'checked' : ''}> Grup</label></span></div><label>Cantant o grup <input name="custom-group" type="text" value="${esc(review.artistName || '')}" /></label><label>Any <input name="custom-year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="${esc(String(review.releaseYear || ''))}" /></label><div class="hitster-review-actions"><button class="button primary small-button" data-custom-review-save type="button">Salvar</button><button class="button secondary small-button" data-custom-review-cancel type="button">Cancel·lar</button></div><p class="form-hint" data-custom-review-error></p></form>`;
       return;
     }
     if (event.target.closest('[data-custom-review-cancel]')) { reviewEditing = false; render(state.game); return; }
@@ -92,7 +92,7 @@ export async function hitsterAdminView(id, first) {
       const errorBox = box.querySelector('[data-custom-review-error]');
       if (!/^\d{4}$/.test(year) || (type === 'grupo' && !group.trim())) { errorBox.textContent = 'Indica un grup i un any de quatre dígits.'; return; }
       save.disabled = true;
-      try { await runAdminMutation(() => api(`/api/games/${id}/hitster/data/edit`, json({ spotifyId: review.spotifyId, trackTitle: review.trackTitle, artistType: type, artistName: type === 'grupo' ? group : review.artistName, releaseYear: year }))); reviewEditing = false; }
+      try { await runAdminMutation(() => api(`/api/games/${id}/hitster/data/edit`, json({ spotifyId: review.spotifyId, trackTitle: review.trackTitle, artistType: type, artistName: group || review.artistName, releaseYear: year }))); reviewEditing = false; }
       catch (error) { save.disabled = false; errorBox.textContent = error.message; }
       return;
     }
