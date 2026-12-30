@@ -28,7 +28,7 @@ async function handleHttpRequest(req, res) {
       url.pathname === '/settings' ||
       url.pathname.startsWith('/settings/');
     // /admin-home.js és l'única peça del front que depèn del mode: se serveix el fitxer del mode actiu.
-    const requested = url.pathname === '/admin-home.js' ? `/modes/${mode}.js` : shellRoute ? '/index.html' : url.pathname;
+    const requested = url.pathname === '/admin-home.js' ? `/js/modes/${mode}.js` : shellRoute ? '/index.html' : url.pathname;
     const file = path.normalize(path.join(publicDir, requested));
     if (!file.startsWith(publicDir)) {
       res.writeHead(403);

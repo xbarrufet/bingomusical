@@ -2,7 +2,7 @@ require('./helpers/only-mode')('simple');
 const assert = require('assert');
 const fs = require('fs');
 
-const source = fs.readFileSync(require.resolve('../public/app.js'), 'utf8');
+const source = require('./helpers/frontend-source').frontendSource();
 
 assert.match(source, /prepareJoinQr/);
 assert.match(source, /!joinQrReady/);

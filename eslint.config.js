@@ -17,9 +17,13 @@ module.exports = [
     }
   },
   {
-    // Frontend: scripts clàssics carregats des d'index.html (comparteixen globals entre fitxers).
+    // Frontend: mòduls ES natius (`public/js`, carregats des d'index.html) i service workers clàssics.
     files: ['public/**/*.js'],
-    languageOptions: { sourceType: 'script', ecmaVersion: 2023, globals: { ...globals.browser, ...globals.serviceworker } },
+    languageOptions: {
+      sourceType: 'module',
+      ecmaVersion: 2023,
+      globals: { ...globals.browser, ...globals.serviceworker, qrcode: 'readonly', jsQR: 'readonly' }
+    },
     rules: {
       'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
       'no-undef': 'warn',

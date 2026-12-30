@@ -32,7 +32,7 @@ async function main() {
   try {
     const settingsPage = await fetch(`${base}/settings`);
     assert.strictEqual(settingsPage.status, 200);
-    assert.match(await settingsPage.text(), /<script src="\/app\.js"><\/script>/);
+    assert.match(await settingsPage.text(), /<script type="module" src="\/js\/main\.js"><\/script>/);
 
     let response = await call(base, '/api/hitster/soundtracks/import', [movie, series], 'POST');
     assert.strictEqual(response.status, 201);

@@ -1,8 +1,8 @@
 // Bucle de precàrrega del wizard: continua des de `done`, espera quan LRCLIB limita i es pot cancel·lar.
 const assert = require('assert');
-const { runLyricsPrefetch } = require('../public/lyrics-prefetch');
 
-function run(batches, { cancelAfter = Infinity } = {}) {
+async function run(batches, { cancelAfter = Infinity } = {}) {
+  const { runLyricsPrefetch } = await import('../public/js/lyrics-prefetch.js');
   const log = { offsets: [], progress: [], waits: [], empty: false };
   let calls = 0;
   let current = true;

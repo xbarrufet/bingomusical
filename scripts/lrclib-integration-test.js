@@ -3,10 +3,10 @@ for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE
 const assert = require('assert');
 const lyrics = require('../server/lyrics/lyrics');
 const { createLrclibClient } = require('../server/lyrics/lrclib-client');
-const { runLyricsPrefetch } = require('../public/lyrics-prefetch');
 
 const BASE = Date.parse('2030-01-01T00:00:00Z');
 (async () => {
+  const { runLyricsPrefetch } = await import('../public/js/lyrics-prefetch.js');
   let t = 0;
   const calls = [];
   let live = null;

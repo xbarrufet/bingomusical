@@ -1,5 +1,12 @@
 // Mode simple: sense login ni credencials a la pantalla. Spotify es configura a l'entorn del servidor.
 // El servidor el serveix com a /admin-home.js quan BINGO_MODE=simple. Exposa les mateixes globals que modes/supabase.js.
+import { api } from '/js/core/api.js';
+import { registerAuth } from '/js/core/auth.js';
+import { adminUrl, app, homeUrl, isAdminPc, params } from '/js/core/env.js';
+import { esc } from '/js/core/format.js';
+import { startKaraoke } from '/js/karaoke.js';
+import { connectSpotify, homeLinksHtml } from '/js/legacy-views.js';
+
 const adminAuthToken = () => null;
 const authLoadingEnabled = false;
 // Mode simple: no hi ha login, així que qualsevol navegador pot ajustar la partida.
@@ -35,3 +42,6 @@ async function home() {
   };
   bindOpenGames();
 }
+
+registerAuth({ token: adminAuthToken, hasOrganizerSession, ensureAdminReady });
+export { authLoadingEnabled, restoreOAuthSession, home };
