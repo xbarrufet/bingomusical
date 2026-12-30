@@ -55,7 +55,12 @@ function migrate(database) {
 // Obre la base una sola vegada. `file` només es passa als tests.
 function open(file = databasePath()) {
   if (db) return db;
-  const { DatabaseSync } = require('node:sqlite');
+  let DatabaseSync;
+  try {
+    ({ DatabaseSync } = require('node:sqlite'));
+  } catch (error) {
+    throw new Error(`El mode simple necessita Node 22.13 o superior (node:sqlite): ${error.message}`, { cause: error });
+  }
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   db = new DatabaseSync(file);
   if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');

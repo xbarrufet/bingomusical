@@ -26,6 +26,6 @@ El mode simple (un organitzador, local o Docker) guarda tot en memòria: un rein
 ## Impact
 
 - `server/db/{repositories,tv-sessions,karaoke-queue}.js` (es converteixen en façanes), nous `server/db/sqlite.js`, `repositories-local.js`, `repositories-supabase.js` i equivalents per a TV i Karaoke; `server/state.js`, `server/mode.js` (ruta del fitxer).
-- `Dockerfile` (`BINGO_SQLITE_PATH`), `package.json` (`engines`, scripts `test:simple`), `.gitignore` (ja ignora `data/`).
+- `Dockerfile` (`BINGO_SQLITE_PATH`), `package.json` (scripts de test), `.gitignore` (ja ignora `data/`).
 - Tests: nous per a SQLite i reinici; els existents han de seguir verds en els dos modes. `persistence-test` (Supabase real) no es veu afectat.
 - Requisit: Node ≥ 22.13 (en 22.5–22.12 `node:sqlite` exigeix un flag). El Dockerfile (`node:22-alpine`) i el CI (`22`) ja ho compleixen.
