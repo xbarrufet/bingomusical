@@ -1,11 +1,11 @@
-// Sessions de Smart TV (implementació local): Map en memòria (state.js) i, en mode simple, també a SQLite perquè una
+// Sessions de Smart TV (implementació local): Map en memòria (state.js) i, en mode local, també a SQLite perquè una
 // TV vinculada sobrevisqui a un reinici. Només es guarda el hash del secret.
 const crypto = require('crypto');
 const { tvSessions } = require('../state');
-const { isSimple } = require('../mode');
+const { isLocal } = require('../mode');
 const { PENDING_TTL_MS, hashSecret, normalizeCode, generateCode, sameHash, isExpired, publicSession } = require('./tv-sessions-common');
 
-const store = isSimple ? require('./sqlite') : null;
+const store = isLocal ? require('./sqlite') : null;
 if (store) {
   store.purgeTvSessions();
   for (const session of store.loadTvSessions()) tvSessions.set(session.id, session);

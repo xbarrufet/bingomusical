@@ -1,13 +1,13 @@
 FROM node:22-alpine
-ENV NODE_ENV=production BINGO_MODE=simple PORT=3000 SPOTIFY_TOKEN_FILE=/data/spotify-token.json BINGO_SQLITE_PATH=/data/bingo.sqlite
+ENV NODE_ENV=production BINGO_MODE=local PORT=3000 BINGO_SQLITE_PATH=/data/bingo.sqlite
 WORKDIR /app
-# El mode simple no necessita @supabase/supabase-js (dependència opcional).
+# El mode local no necessita @supabase/supabase-js (dependència opcional).
 COPY package.json package-lock.json ./
 RUN npm ci --omit=optional --omit=dev && npm cache clean --force
 COPY server.js ./
 COPY server ./server
 COPY public ./public
-# /data guarda el refresh token de Spotify i la base SQLite (partides, lletres, sessions de TV): munta-hi un volum perquè sobrevisquin a les actualitzacions.
+# /data guarda la base SQLite (usuaris, credencials de Spotify xifrades, partides, lletres, TV) i secrets.json amb les claus: munta-hi un volum perquè sobrevisquin a les actualitzacions.
 RUN mkdir -p /data && chown -R node:node /data /app
 USER node
 VOLUME ["/data"]

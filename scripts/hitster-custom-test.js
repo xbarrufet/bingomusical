@@ -1,5 +1,5 @@
-require('./helpers/only-mode')('simple');
-process.env.BINGO_MODE = 'simple';
+require('./helpers/only-mode')('local');
+process.env.BINGO_MODE = 'local';
 process.env.NODE_ENV = 'test';
 process.env.SPOTIFY_TEST_ACCESS_TOKEN = 'test-token';
 const assert = require('assert');

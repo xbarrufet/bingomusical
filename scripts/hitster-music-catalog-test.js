@@ -1,5 +1,5 @@
-require('./helpers/only-mode')('simple');
-process.env.BINGO_MODE = 'simple';
+require('./helpers/only-mode')('local');
+process.env.BINGO_MODE = 'local';
 process.env.NODE_ENV = 'test';
 const assert = require('assert');
 const http = require('http');

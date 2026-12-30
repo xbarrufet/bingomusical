@@ -1,11 +1,10 @@
-require('./helpers/only-mode')('simple');
+require('./helpers/only-mode')('local');
 // Rang de cançons per joc: catàleg, llistat de Spotify per `gameType`, creació, càrrega i importació.
-// Mode simple (organitzador únic) amb Spotify simulat sobre `fetch`.
-process.env.BINGO_MODE = 'simple';
+// Mode local amb Spotify simulat sobre `fetch`.
+process.env.BINGO_MODE = 'local';
 process.env.NODE_ENV = 'test';
-process.env.SPOTIFY_CLIENT_ID = 'app';
-process.env.SPOTIFY_CLIENT_SECRET = 'secret';
-process.env.SPOTIFY_REFRESH_TOKEN = 'refresh';
+process.env.BINGO_TEST_AUTH_BYPASS = '1';
+process.env.SPOTIFY_TEST_ACCESS_TOKEN = 'token-de-prova';
 delete process.env.BINGO_MIN_PLAYLIST_SONGS;
 delete process.env.BINGO_MAX_PLAYLIST_SONGS;
 for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY'])
@@ -69,6 +68,7 @@ const songs = count => Array.from({ length: count }, (_, i) => ({ number: i + 1,
 const counts = result => result.data.map(item => item.songCount);
 
 async function main() {
+  await require('../server/spotify/credentials').saveConnection('test-organizer', 'refresh'); // l'organitzador de prova té Spotify connectat
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {

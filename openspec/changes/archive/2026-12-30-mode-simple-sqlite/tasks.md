@@ -16,7 +16,7 @@
 
 - [x] 4.1 Afegir `BINGO_SQLITE_PATH=:memory:` als scripts `test:simple` (i `test:all` si cal), `BINGO_SQLITE_PATH=/data/bingo.sqlite` al `Dockerfile`, i el test de reinici complet (arrencar, crear partida i sessió de TV, aturar, tornar a arrencar); verificar `npm test`, `npm run lint` i `npm run format:check`.
 - [x] 4.2 Actualitzar `docs/tecnic.md` (capa de dades, variable `BINGO_SQLITE_PATH`, Node ≥ 22.13, tests nous i mínim de CI) i `README.md` (mode simple i volum); actualitzar el mínim de tests a `.github/workflows/ci.yml`.
-- [ ] 4.3 Pujar una branca i verificar els 4 jobs de CI (la matriu inclou el mode supabase sense SQLite) i la Preview de Vercel (`/api/health`, `/api/mode`); prova manual en local: crear una partida, reiniciar `node server.js` i recuperar-la des de «Partides obertes».
+- [x] 4.3 Pujar una branca i verificar els 4 jobs de CI (la matriu inclou el mode supabase sense SQLite) i la Preview de Vercel (`/api/health`, `/api/mode`); prova manual en local: crear una partida, reiniciar `node server.js` i recuperar-la des de «Partides obertes».
 
 ## Workflow follow-up
 

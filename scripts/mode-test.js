@@ -3,11 +3,12 @@ const assert = require('assert');
 const { spawn, spawnSync } = require('child_process');
 const { resolveMode } = require('../server/mode');
 
-assert.strictEqual(resolveMode({ BINGO_MODE: 'simple', SUPABASE_URL: 'https://x.supabase.co' }), 'simple');
+assert.strictEqual(resolveMode({ BINGO_MODE: 'local', SUPABASE_URL: 'https://x.supabase.co' }), 'local');
+assert.strictEqual(resolveMode({ BINGO_MODE: 'simple', SUPABASE_URL: 'https://x.supabase.co' }), 'local', 'simple és un àlies de local');
 assert.strictEqual(resolveMode({ BINGO_MODE: 'SUPABASE' }), 'supabase');
 assert.strictEqual(resolveMode({ SUPABASE_URL: 'https://x.supabase.co' }), 'supabase');
-assert.strictEqual(resolveMode({}), 'simple');
-assert.throws(() => resolveMode({ BINGO_MODE: 'altre' }), /simple, supabase/);
+assert.strictEqual(resolveMode({}), 'local');
+assert.throws(() => resolveMode({ BINGO_MODE: 'altre' }), /local, supabase/);
 
 // L'arrencada falla amb un valor invàlid.
 const bad = spawnSync(process.execPath, ['server.js'], {
@@ -16,10 +17,10 @@ const bad = spawnSync(process.execPath, ['server.js'], {
   timeout: 8000
 });
 assert.notStrictEqual(bad.status, 0);
-assert.match(bad.stderr, /simple, supabase/);
+assert.match(bad.stderr, /local, supabase/);
 
 async function modeOf(value) {
-  const port = value === 'simple' ? 3142 : 3143;
+  const port = { local: 3142, simple: 3144 }[value] || 3143;
   const server = spawn(process.execPath, ['server.js'], {
     env: { ...process.env, BINGO_MODE: value, SUPABASE_URL: '', PORT: String(port) },
     stdio: ['ignore', 'pipe', 'pipe']
@@ -41,7 +42,8 @@ async function modeOf(value) {
   }
 }
 (async () => {
-  assert.strictEqual(await modeOf('simple'), 'simple');
+  assert.strictEqual(await modeOf('local'), 'local');
+  assert.strictEqual(await modeOf('simple'), 'local');
   console.log('Mode test OK · selecció, per defecte, invàlid i /api/mode');
 })().catch(error => {
   console.error(error);

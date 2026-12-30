@@ -1,4 +1,4 @@
-require('./helpers/only-mode')('simple');
+require('./helpers/only-mode')('local');
 const assert = require('assert');
 const fs = require('fs');
 

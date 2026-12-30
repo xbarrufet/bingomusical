@@ -1,15 +1,15 @@
-// Mode simple: l'estat sobreviu a un reinici del servidor (fitxer SQLite temporal, dues arrencades del mateix procés fill).
+// Mode local: l'estat sobreviu a un reinici del servidor (fitxer SQLite temporal, dues arrencades del mateix procés fill).
 const { spawn, spawnSync } = require('child_process');
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const onlyMode = require('./helpers/only-mode');
-onlyMode('simple');
+onlyMode('local');
 
 const root = path.join(__dirname, '..');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bingo-persist-'));
-const env = { ...process.env, BINGO_MODE: 'simple', BINGO_SQLITE_PATH: path.join(dir, 'bingo.sqlite'), NODE_ENV: 'test', SUPABASE_URL: '' };
+const env = { ...process.env, BINGO_MODE: 'local', BINGO_SQLITE_PATH: path.join(dir, 'bingo.sqlite'), NODE_ENV: 'test', SUPABASE_URL: '' };
 
 // Fase de repositoris (Karaoke, lletres, partida acabada) a processos separats = reinici real.
 const run = code => {

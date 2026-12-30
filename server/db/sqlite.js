@@ -1,5 +1,5 @@
-// Magatzem SQLite del mode simple (`node:sqlite`, integrat a Node, sense dependències natives).
-// Només el carrega el mode simple (vegeu repositories-local.js i tv-sessions-local.js): el mode supabase no el toca mai.
+// Magatzem SQLite del mode local (`node:sqlite`, integrat a Node, sense dependències natives).
+// Només el carrega el mode local (vegeu repositories-local.js i tv-sessions-local.js): el mode supabase no el toca mai.
 // Guarda cada entitat com a JSON en una fila; els Maps en memòria (state.js) continuen sent la cache de lectura.
 const fs = require('fs');
 const path = require('path');
@@ -32,6 +32,33 @@ const MIGRATIONS = [
      id TEXT PRIMARY KEY,
      expires_at INTEGER,
      data TEXT NOT NULL
+   );`,
+  `CREATE TABLE users (
+     id TEXT PRIMARY KEY,
+     username TEXT NOT NULL,
+     username_lower TEXT NOT NULL UNIQUE,
+     password_hash TEXT NOT NULL,
+     created_at INTEGER NOT NULL
+   );
+   CREATE TABLE sessions (
+     token_hash TEXT PRIMARY KEY,
+     user_id TEXT NOT NULL,
+     expires_at INTEGER NOT NULL,
+     created_at INTEGER NOT NULL
+   );
+   CREATE TABLE spotify_credentials (
+     organizer_id TEXT PRIMARY KEY,
+     client_id TEXT NOT NULL,
+     client_secret_encrypted TEXT NOT NULL,
+     updated_at TEXT
+   );
+   CREATE TABLE spotify_connections (
+     organizer_id TEXT PRIMARY KEY,
+     refresh_token_encrypted TEXT NOT NULL,
+     spotify_user_id TEXT,
+     scopes TEXT,
+     connected_at TEXT,
+     updated_at TEXT
    );`
 ];
 
@@ -59,7 +86,7 @@ function open(file = databasePath()) {
   try {
     ({ DatabaseSync } = require('node:sqlite'));
   } catch (error) {
-    throw new Error(`El mode simple necessita Node 22.13 o superior (node:sqlite): ${error.message}`, { cause: error });
+    throw new Error(`El mode local necessita Node 22.13 o superior (node:sqlite): ${error.message}`, { cause: error });
   }
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   db = new DatabaseSync(file);
@@ -133,6 +160,44 @@ function purgeTvSessions(now = Date.now()) {
   return open().prepare('DELETE FROM tv_sessions WHERE expires_at IS NOT NULL AND expires_at <= ?').run(now).changes;
 }
 
+// Usuaris i sessions (mode local) ----------------------------------------------
+
+function createUser(user) {
+  open()
+    .prepare('INSERT INTO users (id, username, username_lower, password_hash, created_at) VALUES (?, ?, ?, ?, ?)')
+    .run(user.id, user.username, user.username.toLowerCase(), user.passwordHash, Date.now());
+}
+
+const userRow = row => (row ? { id: row.id, username: row.username, passwordHash: row.password_hash } : null);
+
+function findUserByName(username) {
+  return userRow(open().prepare('SELECT * FROM users WHERE username_lower = ?').get(String(username).toLowerCase()));
+}
+
+function findUserById(id) {
+  return userRow(open().prepare('SELECT * FROM users WHERE id = ?').get(String(id)));
+}
+
+function createSession(tokenHash, userId, expiresAt) {
+  open()
+    .prepare('INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)')
+    .run(tokenHash, userId, expiresAt, Date.now());
+}
+
+// Retorna l'usuari de la sessió vigent o null.
+function findSessionUser(tokenHash, now = Date.now()) {
+  const row = open().prepare('SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?').get(tokenHash, now);
+  return row ? findUserById(row.user_id) : null;
+}
+
+function deleteSession(tokenHash) {
+  open().prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+}
+
+function purgeSessions(now = Date.now()) {
+  return open().prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now).changes;
+}
+
 function loadTvSessions() {
   return open().prepare('SELECT data FROM tv_sessions').all().map(parse);
 }
@@ -152,5 +217,12 @@ module.exports = {
   saveTvSession,
   deleteTvSession,
   purgeTvSessions,
-  loadTvSessions
+  loadTvSessions,
+  createUser,
+  findUserByName,
+  findUserById,
+  createSession,
+  findSessionUser,
+  deleteSession,
+  purgeSessions
 };

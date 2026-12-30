@@ -128,7 +128,7 @@ L’organitzador SHALL poder pausar i represa la reproducció i revelar l’últ
 - **THEN** l’última queda marcada com a revelada i `revealed` passa a cert
 
 ### Requirement: Persistència de l’estat
-L’estat de la partida SHALL persistir-se a Supabase (partida, participants, cartrons, extraccions i marques) quan està configurat, i en memòria en cas contrari, de manera que es pugui reconstruir entre invocacions.
+L’estat de la partida SHALL persistir-se a Supabase (partida, participants, cartrons, extraccions i marques) en mode supabase quan està configurat, i en un fitxer SQLite en mode simple, de manera que es pugui reconstruir entre invocacions i, en mode simple, entre reinicis. Només quan no hi ha cap emmagatzematge configurat (mode supabase sense Supabase, com als tests) SHALL romandre en memòria.
 
 #### Scenario: Estats vàlids
 - **WHEN** es desa una partida
