@@ -20,7 +20,7 @@
 
 ## 5. Hitster: creació, inici i taulell
 
-- [ ] 5.1 Crear `server/services/hitster/game.js` amb `createHitsterGame`, `createHitsterCustomGame`, l'inici de partida Hitster (la branca d'`startGame`), `markHitsterCell` i `setHitsterCorrectColor`; deixar a `game-service.js` només el despatx de dues línies; verificar que tots els tests de Hitster i `late-join` passen.
+- [x] 5.1 Crear `server/services/hitster/game.js` amb `createHitsterGame`, `createHitsterCustomGame`, l'inici de partida Hitster (la branca d'`startGame`), `markHitsterCell` i `setHitsterCorrectColor`; deixar a `game-service.js` només el despatx de dues línies; verificar que tots els tests de Hitster i `late-join` passen.
 
 ## 6. Bingo i Descobriment
 
