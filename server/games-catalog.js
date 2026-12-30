@@ -87,13 +87,24 @@ function normalizePlaylistDisplay(input, gameType) {
 }
 
 function discoveryNormalize(input) {
-  const lyrics = input && typeof input === 'object' && input.lyrics ? input.lyrics : DEFAULT_LYRICS_MODE;
-  return { lyrics };
+  const source = input && typeof input === 'object' ? input : {};
+  const lyrics = source.lyrics || DEFAULT_LYRICS_MODE;
+  const songLimitEnabled = source.songLimitEnabled === undefined ? false : source.songLimitEnabled;
+  const songLimit =
+    source.songLimit === undefined || source.songLimit === null || source.songLimit === ''
+      ? maximumPlaylistSongs()
+      : toInteger(source.songLimit);
+  return { lyrics, songLimitEnabled, songLimit };
 }
 function discoveryValidate(config) {
-  return LYRICS_MODES.includes(config.lyrics)
-    ? []
-    : [{ field: 'lyrics', message: 'El mode de lletra ha de ser off, after-reveal o always' }];
+  const errors = [];
+  if (!LYRICS_MODES.includes(config.lyrics))
+    errors.push({ field: 'lyrics', message: 'El mode de lletra ha de ser off, after-reveal o always' });
+  if (typeof config.songLimitEnabled !== 'boolean')
+    errors.push({ field: 'songLimitEnabled', message: 'El límit de cançons ha de ser cert o fals' });
+  if (config.songLimitEnabled && (!Number.isInteger(config.songLimit) || config.songLimit < 1))
+    errors.push({ field: 'songLimit', message: 'El límit de cançons ha de ser un enter positiu' });
+  return errors;
 }
 
 const HITSTER_COLORS = ['green', 'pink', 'purple', 'yellow', 'blue'];
@@ -180,7 +191,7 @@ const games = {
     available: true,
     usesPlayers: false,
     playlistDisplay: { show: true, onlyDiscovered: false },
-    defaults: () => ({ lyrics: DEFAULT_LYRICS_MODE }),
+    defaults: () => ({ lyrics: DEFAULT_LYRICS_MODE, songLimitEnabled: true, songLimit: maximumPlaylistSongs() }),
     normalizeConfig: discoveryNormalize,
     validate: discoveryValidate
   },
