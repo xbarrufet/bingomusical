@@ -1,0 +1,50 @@
+// Vista del jugador: entrada a la sala, espera i arrencada del cartró.
+import { api } from '/js/core/api.js';
+import { brand, liveMessage, renderFinished, setButtonFeedback } from '/js/core/dom.js';
+import { app, room } from '/js/core/env.js';
+import { esc } from '/js/core/format.js';
+import { poll, state } from '/js/core/state.js';
+import { karaokePlayerView } from '/js/karaoke.js';
+import { renderCard } from '/js/player/card.js';
+import { scanRoomQr } from '/js/player/scan-qr.js';
+import { songListView } from '/js/player/song-panel.js';
+
+export async function mobileView(id = '', playerName = '') {
+  const savedPlayer = id && sessionStorage.getItem(`bingo-player-${id}`);
+  if (id && savedPlayer) {
+    try {
+      const game = await api(`/api/games/${id}?view=player`);
+      if (game.status === 'finished') return renderFinished();
+      if (game.players.some(p => p.id === savedPlayer)) {
+        const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:savedPlayer, joinToken:sessionStorage.getItem(`bingo-token-${id}`)})});
+        sessionStorage.setItem(`bingo-token-${id}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game;
+        if (joined.game.gameType === 'karaoke') return karaokePlayerView(id);
+        if (joined.card) renderCard(id); else renderWaiting(id);
+        return;
+      }
+    } catch { sessionStorage.removeItem(`bingo-player-${id}`); sessionStorage.removeItem(`bingo-token-${id}`); }
+  }
+  app.innerHTML = `<main class="mobile-page mobile-join-page" data-game-state="join"><div class="join-progress" aria-label="Passos per entrar"><span class="is-current">1 Sala</span><span>2 Dins</span></div>${brand()}<div class="eyebrow join-kicker">Bingo Musical Player</div><h1 class="mobile-title">Entra a la<br><span>sala.</span></h1><p class="join-lead">Escaneja el QR de la pantalla o escriu el codi que t’ha donat l’organitzador.</p><form id="join-form" class="join-form"><label for="room-code">1 · Codi de sala</label><div class="room-field"><input id="room-code" name="room" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="Ex. A1B2C3" value="${esc(String(id).toUpperCase())}" required /><button class="button secondary" type="button" id="scan-qr">Escaneja QR</button></div><label for="player-name">Nom del jugador</label><input id="player-name" name="name" maxlength="32" autocomplete="name" placeholder="Ex. Laia" value="${esc(playerName)}" required autofocus /><button class="button primary" type="submit">Entrar a la sala</button><p id="join-status" class="live-message" role="status" aria-live="polite"></p></form><div id="mobile-error" role="alert" aria-live="assertive"></div></main>`;
+  const checkRoom = async code => { const error = document.querySelector('#mobile-error'); error.innerHTML = ''; if (!code) return; try { await api(`/api/games/${encodeURIComponent(code)}?view=player`); liveMessage('#join-status', 'Sala trobada. Ara escriu el teu nom.', 'success'); } catch (failure) { error.innerHTML = `<div class="notice notice-error">${esc(failure.message)}</div>`; liveMessage('#join-status', 'Revisa el codi de sala.'); } };
+  checkRoom(String(id).trim().toUpperCase());
+  document.querySelector('#scan-qr').addEventListener('click', () => scanRoomQr(async code => { if (await songListView(code)) return; document.querySelector('#room-code').value = code; checkRoom(code); document.querySelector('#player-name').focus(); }));
+  document.querySelector('#join-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget; const button = form.querySelector('button[type="submit"]'); const roomCode = form.room.value.trim().toUpperCase(); const name = form.name.value.trim();
+    setButtonFeedback(button, 'pending', 'Entrant…'); document.querySelector('#mobile-error').innerHTML = ''; liveMessage('#join-status', 'Connectant amb la sala…');
+    try {
+      const joined = await api(`/api/games/${encodeURIComponent(roomCode)}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})});
+      sessionStorage.setItem(`bingo-player-${roomCode}`, joined.player.id); sessionStorage.setItem(`bingo-token-${roomCode}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game;
+      if (joined.game.gameType === 'karaoke') return karaokePlayerView(roomCode);
+      if (joined.card) renderCard(roomCode); else renderWaiting(roomCode);
+    } catch (error) { if (/finalitzada/i.test(error.message)) return renderFinished(); setButtonFeedback(button, 'error', 'Torna-ho a provar'); document.querySelector('#mobile-error').innerHTML = `<div class="notice notice-error">${esc(error.message)}</div>`; liveMessage('#join-status', 'No s’ha pogut entrar a la sala.'); }
+  });
+}
+
+export async function playerHome() { await mobileView(room || '', ''); }
+
+function renderWaiting(id) {
+  app.innerHTML = `<main class="mobile-page mobile-waiting" data-game-state="lobby"><div class="brand"><span class="brand-mark">♫</span><span>Bingo <em>Musical</em></span></div><div class="waiting-mark" aria-hidden="true">✓</div><div class="eyebrow">Sala ${esc(id)} · Entrada confirmada</div><h1 class="mobile-title"><span>${esc(state.player.name)}</span>, ets dins.</h1><p class="waiting-copy">La teva entrada està confirmada. Mantén aquesta pantalla oberta i espera que l’organitzador faci sonar la primera cançó.</p><div class="waiting-state" role="status" aria-live="polite"><span class="player-dot connected"></span>Connectat · Esperant l’inici</div><div class="waiting-loader" aria-hidden="true"><i></i><i></i><i></i></div></main>`;
+  const joinToken = sessionStorage.getItem(`bingo-token-${id}`);
+  poll.timer = setInterval(async () => { try { const next = await api(`/api/games/${id}?view=player`); state.game = next; if (next.status === 'finished') return renderFinished(); await api(`/api/games/${id}/heartbeat`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); if (next.status === 'playing') { const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); state.player = joined.player; state.card = joined.card; state.game = joined.game; clearInterval(poll.timer); renderCard(id); } } catch {} }, 500);
+}

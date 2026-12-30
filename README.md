@@ -44,9 +44,9 @@ L'aplicació és la mateixa; el mode es tria amb `BINGO_MODE` (vegeu `.env.examp
 | Pensat per a | Allotjar-la tu mateix (casa, servidor propi) | Servei amb diversos organitzadors |
 | Login | **Cap**: un únic organitzador | Google o correu (Supabase Auth) |
 | Spotify | `SPOTIFY_CLIENT_ID` i `SPOTIFY_CLIENT_SECRET` a l'entorn | Cada organitzador desa les seves credencials, xifrades |
-| Dades | **Només en memòria**: es crea una partida i s'acaba, no hi ha historial; un reinici esborra les partides en curs | Persistents a Supabase, amb recuperació de partides |
+| Dades | **SQLite local** (`data/bingo.sqlite`): les partides en curs, la cache de lletres i les TV vinculades sobreviuen a un reinici; no hi ha historial de partides acabades | Persistents a Supabase, amb recuperació de partides |
 | Desplegament | Node o Docker, procés de llarga durada | Local o Vercel |
-| Requereix | Node 18+ i un compte de Spotify Premium | A més, un projecte de Supabase |
+| Requereix | Node 22.13+ i un compte de Spotify Premium | A més, un projecte de Supabase |
 
 Si `BINGO_MODE` no està definit: mode Supabase quan hi ha `SUPABASE_URL`, mode simple en cas contrari.
 
@@ -77,13 +77,13 @@ docker build -t bingo-musical .
 docker run -d --name bingo -p 3000:3000 --env-file .env -v bingo-data:/data bingo-musical
 ```
 
-El volum `/data` conserva el refresh token entre actualitzacions de la imatge.
+El volum `/data` conserva el refresh token i la base SQLite (partides, lletres, TV vinculades) entre actualitzacions de la imatge.
 
 ### Seguretat i limitacions del mode simple
 
 - **No hi ha login.** Qualsevol persona que pugui obrir `/admin` controla la música i les partides. Posa el servidor només a la xarxa local o darrere d'una VPN, o d'un proxy amb contrasenya.
 - El refresh token és al disc **sense xifrar** (com el Client Secret a l'entorn): protegeix el fitxer i l'`.env`.
-- **Les partides viuen en memòria.** Reiniciar el servidor les esborra i els jugadors connectats veuran «Partida no trobada». Les lletres també es guarden només en memòria (es tornen a demanar a LRCLIB).
+- **Les dades es desen en un fitxer SQLite** (`data/bingo.sqlite`, o `BINGO_SQLITE_PATH`): un reinici no perd les partides en curs, la cache de lletres ni les TV vinculades. En arrencar s'esborren les partides acabades i les inactives des de fa 7 dies (no hi ha historial). Amb Docker, munta el volum `/data` o perdràs les dades en recrear el contenidor. El mode simple no és per a Vercel (no té disc persistent): allà usa el mode Supabase.
 - Per al mòbil i les PWA cal HTTPS: posa-hi un proxy invers (Caddy, nginx) o un túnel. Vegeu l'apartat 3.
 
 ## Requisits (mode Supabase)
@@ -260,7 +260,7 @@ Cada PWA té tres peces:
 
 1. **Manifest** (`*.webmanifest`): nom, colors (`#08090b`), `display: standalone`, `start_url`, `scope` i icones de 192 px, 512 px i una *maskable* de 512 px.
 2. **Service worker** (`*-sw.js`): guarda en caché l'esquelet de l'app (`index.html`, `app.js`, `styles.css`, imatges, icones) i el serveix si no hi ha xarxa. Mai guarda cap petició a `/api/*`: l'estat de la partida sempre és el del servidor. Per a les pàgines i els fitxers usa **xarxa primer, caché de reserva**.
-3. **Registre**: la funció `setupPwa()` de `public/app.js` decideix segons la ruta. Només a `/player` i `/admin/mobile` afegeix l'enllaç al manifest, la icona d'iOS (`apple-touch-icon`, 180 px) i registra el service worker amb el seu `scope`. A `/admin` treu el manifest i desregistra qualsevol service worker anterior.
+3. **Registre**: la funció `setupPwa()` de `public/js/core/pwa.js` decideix segons la ruta. Només a `/player` i `/admin/mobile` afegeix l'enllaç al manifest, la icona d'iOS (`apple-touch-icon`, 180 px) i registra el service worker amb el seu `scope`. A `/admin` treu el manifest i desregistra qualsevol service worker anterior.
 
 A més, `vercel.json` fa que qualsevol ruta que no sigui `/api/*` serveixi `index.html`, de manera que `/player` i `/admin/mobile` funcionen en obrir-les directament.
 
@@ -290,7 +290,7 @@ npm run test:persistence         # integració: necessita un Supabase REAL (conf
 # Tests individuals (p. ex. npm run test:discovery per al joc Descobriment):
 npm run test:mode                # selecció de BINGO_MODE
 npm run test:simple-mode         # organitzador únic, Spotify per entorn, token en fitxer
-npm run test:smoke               # partida completa en memòria
+npm run test:smoke               # partida completa (SQLite en memòria)
 npm run test:wizard              # configuració del cartró
 npm run test:lyrics              # lletres (LRCLIB simulat)
 npm run test:lrclib-client       # límits de LRCLIB: ritme, 429, prioritats

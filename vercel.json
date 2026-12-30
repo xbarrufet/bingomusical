@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
   "functions": {
-    "api/index.js": { "includeFiles": "public/modes/**" }
+    "api/index.js": { "includeFiles": "public/js/modes/**" }
   },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index" },

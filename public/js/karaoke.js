@@ -1,11 +1,19 @@
 // Mode Karaoke: consola d'administració, pantalla del jugador i cerca compartida.
 // Fitxer clàssic que comparteix els globals d'app.js (api, app, esc, state, ...); només té funcions, així que es pot carregar abans.
+import { api } from '/js/core/api.js';
+import { brand, hideLoading, renderFinished, showLoading } from '/js/core/dom.js';
+import { adminUrl, app, isAdminPc } from '/js/core/env.js';
+import { esc } from '/js/core/format.js';
+import { poll, state } from '/js/core/state.js';
+import { deviceSelectorHtml, mountDeviceSelector } from '/js/device-selector.js';
+import { launchLinkedTv, pairTvDialog } from '/js/screen/pairing.js';
 
 const KARAOKE_JSON = { 'Content-Type': 'application/json' };
+
 const formatSyncOffset = ms => `${((ms || 0) / 1000).toFixed(1).replace('.', ',')} s`;
 
 // Crea la sessió de Karaoke des de la portada: va a la consola.
-async function startKaraoke() {
+export async function startKaraoke() {
   showLoading('Creant la sessió de Karaoke...');
   try {
     const game = await api('/api/games', { method: 'POST', headers: KARAOKE_JSON, body: JSON.stringify({ gameType: 'karaoke' }) });
@@ -58,7 +66,7 @@ const karaokeQueueHtml = (queue, { cancellable = () => true, empty = 'La cua és
   : `<li class="empty">${esc(empty)}</li>`;
 
 // Consola d'administració de Karaoke (es mostra en lloc del control de partida).
-async function karaokeAdminView(id, first) {
+export async function karaokeAdminView(id, first) {
   document.title = 'Karaoke · Bingo Musical';
   state.game = first;
   app.innerHTML = `<main class="admin-page karaoke-page"><div class="game-head admin-head"><div><div class="eyebrow">Karaoke · Sala <span class="room-code">${esc(id)}</span></div><h1>Karaoke en directe.</h1><p class="game-playlist">Els jugadors demanen cançons des del mòbil; tu també en pots afegir aquí.</p></div><div class="host-actions">${isAdminPc ? '<button class="button secondary" id="launch-tv" type="button">Llençar SmartTV</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button><button class="button danger" id="finish-game" type="button">Finalitzar la sessió</button></div></div>${deviceSelectorHtml()}<div class="admin-dashboard"><section class="panel admin-main"><div class="current-song"><div class="label">Ara sona</div><h2 id="karaoke-title">Cap cançó</h2><p class="current-song-meta"><span id="karaoke-artist">Prem «Reprodueix» per començar.</span></p><p class="karaoke-requested" id="karaoke-by"></p></div><div class="admin-controls radio-controls"><button class="button secondary" id="pause-song" type="button">⏸ Pausa</button><button class="button secondary" id="resume-song" type="button">▶ Reprèn</button><button class="button primary draw-button" id="karaoke-play" type="button">⏭ Reprodueix</button></div><div class="lyrics-sync"><span>Sincronització de la lletra</span><button class="button secondary" id="lyrics-earlier" type="button">− 0,5 s</button><b id="lyrics-offset">0,0 s</b><button class="button secondary" id="lyrics-later" type="button">+ 0,5 s</button></div><div id="karaoke-search-box"></div></section><aside class="panel admin-participants"><div class="eyebrow">Cua</div><h2>Peticions <small id="karaoke-count"></small></h2><ul class="karaoke-queue" id="karaoke-queue"></ul></aside></div></main>`;
@@ -102,15 +110,15 @@ async function karaokeAdminView(id, first) {
   document.querySelector('#finish-game').addEventListener('click', async event => {
     if (!confirm('Vols finalitzar la sessió de Karaoke? Jugadors i pantalles en seran fora.')) return;
     const button = event.currentTarget; button.disabled = true;
-    try { await post('close'); if (pollTimer) clearInterval(pollTimer); location.href = adminUrl(); } catch (error) { button.disabled = false; alert(error.message); }
+    try { await post('close'); if (poll.timer) clearInterval(poll.timer); location.href = adminUrl(); } catch (error) { button.disabled = false; alert(error.message); }
   });
   render(first);
   mountDeviceSelector(id, first);
-  pollTimer = setInterval(async () => { try { const next = await api(`/api/games/${id}`); if (next.status === 'finished') { clearInterval(pollTimer); alert('Sessió finalitzada'); location.href = adminUrl(); return; } if (!busy) render(next); } catch {} }, 1500);
+  poll.timer = setInterval(async () => { try { const next = await api(`/api/games/${id}`); if (next.status === 'finished') { clearInterval(poll.timer); alert('Sessió finalitzada'); location.href = adminUrl(); return; } if (!busy) render(next); } catch {} }, 1500);
 }
 
 // Pantalla del jugador: cerca, la seva petició i la cua.
-function karaokePlayerView(id) {
+export function karaokePlayerView(id) {
   const player = state.player; const token = sessionStorage.getItem(`bingo-token-${id}`);
   const playerHeaders = { 'X-Player-Id': player.id, 'X-Join-Token': token };
   document.title = 'Karaoke · Bingo Musical Player';
@@ -136,8 +144,8 @@ function karaokePlayerView(id) {
     try { render(await post('karaoke/cancel', { requestId: button.dataset.cancel })); } catch (error) { button.disabled = false; alert(error.message); }
   });
   render(data);
-  if (pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(async () => {
+  if (poll.timer) clearInterval(poll.timer);
+  poll.timer = setInterval(async () => {
     try {
       const next = await api(`/api/games/${id}?view=player&playerId=${encodeURIComponent(player.id)}`);
       if (next.status === 'finished') return renderFinished();

@@ -36,7 +36,7 @@ Cada rol només veu el que li correspon:
 
 ## 3. Comptes i accés
 
-L'aplicació funciona en dos modes (`BINGO_MODE`). El **mode simple** és per a un servidor propi amb un únic organitzador: no hi ha login ni comptes, Spotify es configura a l'entorn del servidor i les partides viuen només en memòria (es creen i s'acaben; no hi ha historial ni recuperació després d'un reinici). El **mode Supabase** és el que descriuen els punts següents.
+L'aplicació funciona en dos modes (`BINGO_MODE`). El **mode simple** és per a un servidor propi amb un únic organitzador: no hi ha login ni comptes, Spotify es configura a l'entorn del servidor i les partides es desen en un fitxer SQLite local (una partida en curs sobreviu a un reinici; no hi ha historial de partides acabades). El **mode Supabase** és el que descriuen els punts següents.
 
 **Mode Supabase:**
 
