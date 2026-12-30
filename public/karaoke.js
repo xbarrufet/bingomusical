@@ -4,15 +4,13 @@
 const KARAOKE_JSON = { 'Content-Type': 'application/json' };
 const formatSyncOffset = ms => `${((ms || 0) / 1000).toFixed(1).replace('.', ',')} s`;
 
-// Crea la sessió de Karaoke des de la portada: obre la finestra de la pantalla (PC) i va a la consola.
+// Crea la sessió de Karaoke des de la portada: va a la consola.
 async function startKaraoke() {
-  const tvWindow = isAdminPc ? openTvScreen() : null;
   showLoading('Creant la sessió de Karaoke...');
   try {
     const game = await api('/api/games', { method: 'POST', headers: KARAOKE_JSON, body: JSON.stringify({ gameType: 'karaoke' }) });
-    if (tvWindow && !tvWindow.closed) tvWindow.location.href = screenUrl(game.id);
     location.href = adminUrl(`?admin=${encodeURIComponent(game.id)}`);
-  } catch (error) { tvWindow?.close(); hideLoading(); throw error; }
+  } catch (error) { hideLoading(); throw error; }
 }
 
 // Camp de cerca amb candidats. `request(trackId)` afegeix la cançó i retorna la vista nova; `blocked()` retorna el motiu
@@ -63,7 +61,7 @@ const karaokeQueueHtml = (queue, { cancellable = () => true, empty = 'La cua és
 async function karaokeAdminView(id, first) {
   document.title = 'Karaoke · Bingo Musical';
   state.game = first;
-  app.innerHTML = `<main class="admin-page karaoke-page"><div class="game-head admin-head"><div><div class="eyebrow">Karaoke · Sala <span class="room-code">${esc(id)}</span></div><h1>Karaoke en directe.</h1><p class="game-playlist">Els jugadors demanen cançons des del mòbil; tu també en pots afegir aquí.</p></div><div class="host-actions">${isAdminPc ? '<button class="button secondary" id="open-screen" type="button">Obrir pantalla</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button><button class="button danger" id="finish-game" type="button">Finalitzar la sessió</button></div></div>${deviceSelectorHtml()}<div class="admin-dashboard"><section class="panel admin-main"><div class="current-song"><div class="label">Ara sona</div><h2 id="karaoke-title">Cap cançó</h2><p class="current-song-meta"><span id="karaoke-artist">Prem «Reprodueix» per començar.</span></p><p class="karaoke-requested" id="karaoke-by"></p></div><div class="admin-controls radio-controls"><button class="button secondary" id="pause-song" type="button">⏸ Pausa</button><button class="button secondary" id="resume-song" type="button">▶ Reprèn</button><button class="button primary draw-button" id="karaoke-play" type="button">⏭ Reprodueix</button></div><div class="lyrics-sync"><span>Sincronització de la lletra</span><button class="button secondary" id="lyrics-earlier" type="button">− 0,5 s</button><b id="lyrics-offset">0,0 s</b><button class="button secondary" id="lyrics-later" type="button">+ 0,5 s</button></div><div id="karaoke-search-box"></div></section><aside class="panel admin-participants"><div class="eyebrow">Cua</div><h2>Peticions <small id="karaoke-count"></small></h2><ul class="karaoke-queue" id="karaoke-queue"></ul></aside></div></main>`;
+  app.innerHTML = `<main class="admin-page karaoke-page"><div class="game-head admin-head"><div><div class="eyebrow">Karaoke · Sala <span class="room-code">${esc(id)}</span></div><h1>Karaoke en directe.</h1><p class="game-playlist">Els jugadors demanen cançons des del mòbil; tu també en pots afegir aquí.</p></div><div class="host-actions">${isAdminPc ? '<button class="button secondary" id="launch-tv" type="button">Llençar SmartTV</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button><button class="button danger" id="finish-game" type="button">Finalitzar la sessió</button></div></div>${deviceSelectorHtml()}<div class="admin-dashboard"><section class="panel admin-main"><div class="current-song"><div class="label">Ara sona</div><h2 id="karaoke-title">Cap cançó</h2><p class="current-song-meta"><span id="karaoke-artist">Prem «Reprodueix» per començar.</span></p><p class="karaoke-requested" id="karaoke-by"></p></div><div class="admin-controls radio-controls"><button class="button secondary" id="pause-song" type="button">⏸ Pausa</button><button class="button secondary" id="resume-song" type="button">▶ Reprèn</button><button class="button primary draw-button" id="karaoke-play" type="button">⏭ Reprodueix</button></div><div class="lyrics-sync"><span>Sincronització de la lletra</span><button class="button secondary" id="lyrics-earlier" type="button">− 0,5 s</button><b id="lyrics-offset">0,0 s</b><button class="button secondary" id="lyrics-later" type="button">+ 0,5 s</button></div><div id="karaoke-search-box"></div></section><aside class="panel admin-participants"><div class="eyebrow">Cua</div><h2>Peticions <small id="karaoke-count"></small></h2><ul class="karaoke-queue" id="karaoke-queue"></ul></aside></div></main>`;
   const post = (path, payload) => api(`/api/games/${id}/${path}`, { method: 'POST', headers: KARAOKE_JSON, body: JSON.stringify(payload || {}) });
   let data = first;
   const render = next => {
@@ -86,7 +84,7 @@ async function karaokeAdminView(id, first) {
     blocked: () => data.karaoke.queue.length >= data.karaoke.maxQueue ? `La cua és plena (${data.karaoke.maxQueue}). Cancel·la o reprodueix una cançó.` : ''
   });
   const guarded = (promise, onError = alert) => promise.catch(error => onError(error.message));
-  document.querySelector('#open-screen')?.addEventListener('click', () => openTvScreen(id));
+  document.querySelector('#launch-tv')?.addEventListener('click', event => launchLinkedTv(id, event.currentTarget));
   document.querySelector('#pair-tv').addEventListener('click', () => pairTvDialog(id));
   document.querySelector('#pause-song').addEventListener('click', () => guarded(post('pause').then(render)));
   document.querySelector('#resume-song').addEventListener('click', () => guarded(post('resume').then(render)));
