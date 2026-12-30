@@ -7,8 +7,8 @@
 
 ## 2. Domini jugador i karaoke
 
-- [ ] 2.1 Moure a `public/js/player/` `mobileView`, `renderCard`, `renderWaiting`, `renderHitsterPlayer`, `scanRoomQr`/`roomFromQr`, `songListView` i `createSongPanel`; verificar `hitster-music-test`, `late-join` i lint.
-- [ ] 2.2 Moure `karaoke.js`, `device-selector.js` i `lyrics-prefetch.js` a `public/js/` com a mòduls (`lyrics-prefetch` amb `export`, `public/js/package.json` `type: module`) i adaptar `lyrics-prefetch-test` i `lrclib-integration-test` (`import()`); verificar `npm test`.
+- [x] 2.1 Moure a `public/js/player/` `mobileView`, `renderCard`, `renderWaiting`, `renderHitsterPlayer`, `scanRoomQr`/`roomFromQr`, `songListView` i `createSongPanel`; verificar `hitster-music-test`, `late-join` i lint.
+- [x] 2.2 Moure `karaoke.js`, `device-selector.js` i `lyrics-prefetch.js` a `public/js/` com a mòduls (`lyrics-prefetch` amb `export`, `public/js/package.json` `type: module`) i adaptar `lyrics-prefetch-test` i `lrclib-integration-test` (`import()`); verificar `npm test`.
 
 ## 3. Domini pantalla i Smart TV
 
