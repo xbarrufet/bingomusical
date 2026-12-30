@@ -5,9 +5,11 @@ import { app, homeUrl, isAdminEntry, isAdminPc, isPlayerEntry, isSmartTvEntry, p
 import { esc } from '/js/core/format.js';
 import { setupPwa } from '/js/core/pwa.js';
 import { poll } from '/js/core/state.js';
-import { hostView, screenView, settingsMusicView, settingsView, smartTvView, wizardView } from '/js/legacy-views.js';
+import { hostView, settingsMusicView, settingsView, wizardView } from '/js/legacy-views.js';
 import { mobileView, playerHome } from '/js/player/mobile.js';
 import { songListView } from '/js/player/song-panel.js';
+import { screenView } from '/js/screen/screen.js';
+import { smartTvView } from '/js/screen/smarttv.js';
 
 const pendingLoginFlow = isAdminEntry && authLoadingEnabled && (sessionStorage.getItem('pending-login-flow') === '1' || /(?:^|&)access_token=/.test(location.hash.replace(/^#/, '')));
 

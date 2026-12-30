@@ -6,7 +6,7 @@ import { adminUrl, app, isAdminPc } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
 import { deviceSelectorHtml, mountDeviceSelector } from '/js/device-selector.js';
-import { launchLinkedTv, pairTvDialog } from '/js/legacy-views.js';
+import { launchLinkedTv, pairTvDialog } from '/js/screen/pairing.js';
 
 const KARAOKE_JSON = { 'Content-Type': 'application/json' };
 

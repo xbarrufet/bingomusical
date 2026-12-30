@@ -12,7 +12,7 @@
 
 ## 3. Domini pantalla i Smart TV
 
-- [ ] 3.1 Moure a `public/js/screen/` `screenView`, `hitsterScreenView`, `smartTvView`, `pairTvDialog`, `launchLinkedTv` i `mountTvControls`; adaptar `hitster-screen-test` perquè llegeixi els mòduls nous; verificar `npm test`.
+- [x] 3.1 Moure a `public/js/screen/` `screenView`, `hitsterScreenView`, `smartTvView`, `pairTvDialog`, `launchLinkedTv` i `mountTvControls`; adaptar `hitster-screen-test` perquè llegeixi els mòduls nous; verificar `npm test`.
 
 ## 4. Domini admin
 
