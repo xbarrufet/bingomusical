@@ -2,7 +2,15 @@ const { supabase } = require('./supabase');
 const { hitsterMusicBlocks, hitsterMusicTracks } = require('../state');
 const crypto = require('crypto');
 const { toPublicBlock, toPublicTrack } = require('../services/hitster-music-service');
+const { isLocal } = require('../mode');
+const sqlite = isLocal ? require('./sqlite') : null;
 const isMemory = () => !supabase;
+
+if (sqlite) {
+  for (const row of sqlite.loadHitsterMusicBlocks()) hitsterMusicBlocks.set(row.id, { ...row, is_active: Boolean(row.is_active) });
+  for (const row of sqlite.loadHitsterMusicTracks())
+    hitsterMusicTracks.set(row.id, { ...row, is_active: Boolean(row.is_active), manual_review: row.manual_review === null ? null : Boolean(row.manual_review) });
+}
 const dbError = error => {
   const result = new Error(error?.message || 'No s’ha pogut accedir al catàleg musical');
   result.dbCode = error?.code;
@@ -20,6 +28,12 @@ function memoryBlocks({ active = true } = {}) {
       track_count: [...hitsterMusicTracks.values()].filter(track => track.block_id === block.id && track.is_active).length
     }))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+}
+function persistLocalBlock(row) {
+  if (sqlite) sqlite.saveHitsterMusicBlock(row);
+}
+function persistLocalTrack(row) {
+  if (sqlite) sqlite.saveHitsterMusicTrack(row);
 }
 async function listBlocks({ active = true } = {}) {
   if (isMemory()) return memoryBlocks({ active }).map(toPublicBlock);
@@ -57,6 +71,83 @@ async function listTracks({ blockId = '', active = true, search = '' } = {}) {
 async function activeTracks(blockId) {
   return listTracks({ blockId, active: true });
 }
+
+async function findTrackBySpotifyId(spotifyId, { blockName = 'Custom', confirmedOnly = false } = {}) {
+  const needle = String(spotifyId || '');
+  if (!needle) return null;
+  if (isMemory()) {
+    const block = [...hitsterMusicBlocks.values()].find(item => item.name === blockName && item.is_active !== false);
+    const row = block && [...hitsterMusicTracks.values()].find(item => item.block_id === block.id && item.spotify_id === needle && item.is_active !== false);
+    if (!row || (confirmedOnly && !(row.manual_review === true && row.source_status === 'confirmed'))) return null;
+    return toPublicTrack(row);
+  }
+  const blocks = await supabase.from('hitster_music_blocks').select('id').eq('name', blockName).eq('is_active', true).maybeSingle();
+  if (blocks.error) throw dbError(blocks.error);
+  if (!blocks.data) return null;
+  let query = supabase.from('hitster_music_tracks').select('*').eq('block_id', blocks.data.id).eq('spotify_id', needle).eq('is_active', true);
+  if (confirmedOnly) query = query.eq('manual_review', true).eq('source_status', 'confirmed');
+  const { data, error } = await query.maybeSingle();
+  if (error) throw dbError(error);
+  return toPublicTrack(data);
+}
+
+async function upsertCustomTrack(input) {
+  const now = new Date().toISOString();
+  if (isMemory()) {
+    let block = [...hitsterMusicBlocks.values()].find(item => item.name === 'Custom');
+    if (!block) {
+      block = { id: crypto.randomUUID(), name: 'Custom', is_active: true, created_at: now, updated_at: now };
+      hitsterMusicBlocks.set(block.id, block);
+      persistLocalBlock(block);
+    }
+    const existing = [...hitsterMusicTracks.values()].find(item => item.block_id === block.id && item.spotify_id === input.spotify_id);
+    const row = {
+      id: existing?.id || crypto.randomUUID(),
+      block_id: block.id,
+      track_title: input.track_title,
+      artist_name: input.artist_name,
+      artist_type: input.artist_type,
+      release_year: input.release_year,
+      spotify_id: input.spotify_id,
+      musicbrainz_id: input.musicbrainz_id || existing?.musicbrainz_id || null,
+      source_status: 'confirmed',
+      manual_review: true,
+      confidence: input.confidence ?? existing?.confidence ?? null,
+      source: 'custom-review',
+      is_active: true,
+      created_at: existing?.created_at || now,
+      updated_at: now
+    };
+    hitsterMusicTracks.set(row.id, row);
+    block.updated_at = now;
+    persistLocalBlock(block);
+    persistLocalTrack(row);
+    return toPublicTrack(row);
+  }
+  const blockResult = await supabase.from('hitster_music_blocks').upsert({ name: 'Custom', is_active: true }, { onConflict: 'name' }).select('*').single();
+  if (blockResult.error) throw dbError(blockResult.error);
+  const row = {
+    block_id: blockResult.data.id,
+    spotify_id: input.spotify_id,
+    track_title: input.track_title,
+    artist_name: input.artist_name,
+    artist_type: input.artist_type,
+    release_year: input.release_year,
+    musicbrainz_id: input.musicbrainz_id || null,
+    source_status: 'confirmed',
+    manual_review: true,
+    confidence: input.confidence ?? null,
+    source: 'custom-review',
+    is_active: true
+  };
+  const result = await supabase
+    .from('hitster_music_tracks')
+    .upsert(row, { onConflict: 'block_id,spotify_id' })
+    .select('*')
+    .single();
+  if (result.error) throw dbError(result.error);
+  return toPublicTrack(result.data);
+}
 async function importDocument(document) {
   if (isMemory()) {
     let block = [...hitsterMusicBlocks.values()].find(item => item.name === document.name);
@@ -69,6 +160,7 @@ async function importDocument(document) {
         updated_at: new Date().toISOString()
       };
       hitsterMusicBlocks.set(block.id, block);
+      persistLocalBlock(block);
     }
     const existing = new Set([...hitsterMusicTracks.values()].filter(item => item.block_id === block.id).map(item => item.spotify_id));
     for (const track of document.tracks)
@@ -86,7 +178,7 @@ async function importDocument(document) {
       created_at: now,
       updated_at: now
     }));
-    stored.forEach(row => hitsterMusicTracks.set(row.id, row));
+    stored.forEach(row => { hitsterMusicTracks.set(row.id, row); persistLocalTrack(row); });
     return { block: toPublicBlock({ ...block, track_count: stored.length }), tracks: stored.map(toPublicTrack) };
   }
   const { data: block, error: blockError } = await supabase
@@ -106,6 +198,7 @@ async function toggleBlock(id, isActive) {
     if (!row) return null;
     row.is_active = isActive;
     row.updated_at = new Date().toISOString();
+    persistLocalBlock(row);
     return toPublicBlock({
       ...row,
       track_count: [...hitsterMusicTracks.values()].filter(item => item.block_id === row.id && item.is_active).length
@@ -126,6 +219,7 @@ async function toggleTrack(id, isActive) {
     if (!row) return null;
     row.is_active = isActive;
     row.updated_at = new Date().toISOString();
+    persistLocalTrack(row);
     return toPublicTrack(row);
   }
   const { data, error } = await supabase
@@ -137,4 +231,15 @@ async function toggleTrack(id, isActive) {
   if (error) throw dbError(error);
   return data ? toPublicTrack(data) : null;
 }
-module.exports = { listBlocks, getBlock, listTracks, activeTracks, importDocument, toggleBlock, toggleTrack, isDuplicate };
+module.exports = {
+  listBlocks,
+  getBlock,
+  listTracks,
+  activeTracks,
+  findTrackBySpotifyId,
+  upsertCustomTrack,
+  importDocument,
+  toggleBlock,
+  toggleTrack,
+  isDuplicate
+};

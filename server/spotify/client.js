@@ -107,10 +107,14 @@ async function spotifyRequest(url, options = {}, organizerId, retry = true) {
   }
   if (response.status === 204 || (options.method === 'PUT' && /\/me\/player\/(pause|play)$/.test(new URL(url).pathname))) return null;
   const raw = await response.text();
+  if (!raw.trim()) return null;
   try {
     return raw ? JSON.parse(raw) : {};
   } catch {
-    throw new Error(`Resposta invàlida de Spotify a ${new URL(url).pathname}`);
+    const error = new Error(`Resposta invàlida de Spotify a ${new URL(url).pathname}`);
+    error.status = response.status;
+    error.responseBody = raw.slice(0, 2000);
+    throw error;
   }
 }
 
@@ -295,7 +299,8 @@ async function playOnDevice(device, uris, organizerId, positionMs = 0) {
             positionMs: requestedPositionMs,
             attempt,
             status: error.status || null,
-            message: error.message
+            message: error.message,
+            responseBody: error.responseBody || null
           });
           if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 150));
         }

@@ -60,6 +60,32 @@ const MIGRATIONS = [
      connected_at TEXT,
      updated_at TEXT
    );`
+  ,`CREATE TABLE IF NOT EXISTS hitster_music_blocks (
+     id TEXT PRIMARY KEY,
+     name TEXT NOT NULL UNIQUE,
+     is_active INTEGER NOT NULL DEFAULT 1,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   CREATE TABLE IF NOT EXISTS hitster_music_tracks (
+     id TEXT PRIMARY KEY,
+     block_id TEXT NOT NULL,
+     spotify_id TEXT NOT NULL,
+     track_title TEXT NOT NULL,
+     artist_name TEXT NOT NULL,
+     artist_type TEXT NOT NULL,
+     release_year INTEGER NOT NULL,
+     musicbrainz_id TEXT,
+     source_status TEXT,
+     manual_review INTEGER,
+     confidence REAL,
+     source TEXT,
+     is_active INTEGER NOT NULL DEFAULT 1,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL,
+     UNIQUE(block_id, spotify_id),
+     FOREIGN KEY(block_id) REFERENCES hitster_music_blocks(id)
+   );`
 ];
 
 function migrate(database) {
@@ -202,6 +228,48 @@ function loadTvSessions() {
   return open().prepare('SELECT data FROM tv_sessions').all().map(parse);
 }
 
+function loadHitsterMusicBlocks() {
+  return open().prepare('SELECT * FROM hitster_music_blocks').all();
+}
+
+function loadHitsterMusicTracks() {
+  return open().prepare('SELECT * FROM hitster_music_tracks').all();
+}
+
+function saveHitsterMusicBlock(row) {
+  open()
+    .prepare(
+      'INSERT OR REPLACE INTO hitster_music_blocks (id, name, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'
+    )
+    .run(row.id, row.name, row.is_active === false ? 0 : 1, row.created_at, row.updated_at);
+}
+
+function saveHitsterMusicTrack(row) {
+  open()
+    .prepare(
+      `INSERT OR REPLACE INTO hitster_music_tracks
+       (id, block_id, spotify_id, track_title, artist_name, artist_type, release_year, musicbrainz_id, source_status, manual_review, confidence, source, is_active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      row.id,
+      row.block_id,
+      row.spotify_id,
+      row.track_title,
+      row.artist_name,
+      row.artist_type,
+      row.release_year,
+      row.musicbrainz_id || null,
+      row.source_status || null,
+      row.manual_review === null || row.manual_review === undefined ? null : row.manual_review ? 1 : 0,
+      row.confidence ?? null,
+      row.source || null,
+      row.is_active === false ? 0 : 1,
+      row.created_at,
+      row.updated_at
+    );
+}
+
 module.exports = {
   INACTIVE_GAME_MS,
   MIGRATIONS,
@@ -225,4 +293,8 @@ module.exports = {
   findSessionUser,
   deleteSession,
   purgeSessions
+  ,loadHitsterMusicBlocks,
+  loadHitsterMusicTracks,
+  saveHitsterMusicBlock,
+  saveHitsterMusicTrack
 };

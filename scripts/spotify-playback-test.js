@@ -101,6 +101,11 @@ function setup(overrides) {
   assert.strictEqual(calls.playBody.position_ms, 1234);
   assert.strictEqual(calls.seekPositionMs, 1234);
 
+  // Spotify pot respondre al seek amb un 2xx i el cos buit (o només espais).
+  setup({ seek: () => ({ ok: true, status: 200, text: async () => '  \n', json: async () => ({}) }) });
+  await spotify.playSpotifySong({ playlist: {} }, song, 'org', { positionMs: 4321 });
+  assert.strictEqual(calls.seekPositionMs, 4321);
+
   // Llista buida les dues primeres vegades: el dispositiu apareix al tercer intent
   let n = 0;
   setup({ devices: () => (++n < 3 ? [] : [device]) });

@@ -199,6 +199,11 @@ export async function wizardView(existingId = '') {
     const id = wizard.gameId;
     frame(`Sala ${id} preparada`, `<section class="setup-layout"><section class="panel setup-playlists"><div class="setup-playlist-header"><div><div class="eyebrow">Pas 3</div><h2>Tot a punt</h2></div><button class="button primary setup-start" id="start-game" type="button">Inici Partida</button></div><div class="room-code-card"><span>Codi de sala</span><strong>${esc(id)}</strong></div><p class="wizard-recap" id="wizard-recap"></p><div class="lyrics-progress" id="lyrics-progress" role="status" hidden></div><p class="form-hint" id="setup-status"></p></section><aside class="panel setup-participants"><div class="eyebrow">Sala en directe</div><h2>Jugadors connectats</h2><div id="setup-players"><span class="empty">Encara no s’ha connectat ningú.</span></div></aside></section>`);
     const render = data => {
+      if (data.status === 'playing') {
+        if (poll.timer) clearInterval(poll.timer);
+        location.replace(adminUrl(`?admin=${encodeURIComponent(id)}`));
+        return;
+      }
       wizard.game = data;
       const recap = document.querySelector('#wizard-recap'); const config = data.config || {};
       if (recap) recap.textContent = data.gameType === 'hitster-bso' ? `Hitster BSO · ${config.difficulty === 'expert' ? 'Expert' : 'Basic'} · ${config.songSeconds} segons · Catàleg Hitster` : data.gameType === 'hitster-music' ? `Hitster musical · ${config.difficulty === 'expert' ? 'Expert' : 'Basic'} · ${config.songSeconds} segons · ${data.playlist?.name || 'Bloc musical'}` : data.gameType === 'hitster-custom' ? `Hitster Custom · ${config.difficulty === 'expert' ? 'Expert' : 'Basic'} · ${config.songSeconds} segons · ${data.playlist?.name || 'Playlist de Spotify'}` : `Bingo · ${config.rows}×${config.columns} · ${config.numbersPerRow} cançons per fila · ${data.playlist?.name || 'Playlist de Spotify'} · lletra: ${(lyricsModes.find(([value]) => value === config.lyrics) || lyricsModes[0])[1].toLowerCase()}`;

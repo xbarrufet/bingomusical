@@ -10,6 +10,19 @@ const VERSION_MARKERS = /\b(remix|live|acoustic|edit|remaster(?:ed)?|radio edit|
 
 const redactContact = email => (email ? `${String(email).slice(0, 2)}***@${String(email).split('@')[1] || 'redacted'}` : null);
 const log = (event, fields = {}) => console.info('[musicbrainz]', JSON.stringify({ event, ...fields }));
+const shellQuote = value => `'${String(value).replace(/'/g, `'\\''`)}'`;
+const responseHeader = (response, name) => response.headers?.get?.(name) || null;
+const rateLimitInfo = response => {
+  const reset = responseHeader(response, 'x-ratelimit-reset');
+  const resetSeconds = Number(reset);
+  return {
+    limit: responseHeader(response, 'x-ratelimit-limit'),
+    remaining: responseHeader(response, 'x-ratelimit-remaining'),
+    reset,
+    resetAt: Number.isFinite(resetSeconds) && resetSeconds > 0 ? new Date(resetSeconds * 1000).toISOString() : null,
+    zone: responseHeader(response, 'x-ratelimit-zone')
+  };
+};
 const normalize = value =>
   String(value || '')
     .normalize('NFD')
@@ -66,24 +79,58 @@ async function waitTurn() {
 
 async function request(path, params, contact, context) {
   const url = `${API}${path}?${new URLSearchParams({ ...params, fmt: 'json' })}`;
+  const headers = { Accept: 'application/json', 'User-Agent': 'perosnal songs data capture/1.0 (xbarrufetm@gmail.com)' };
+  const curlCommand = `curl --silent --show-error --include ${shellQuote(url)} -H ${shellQuote(`Accept: ${headers.Accept}`)} -H ${shellQuote(`User-Agent: ${headers['User-Agent']}`)}`;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     await waitTurn();
     const started = Date.now();
-    log('request', { ...context, attempt, url: `${API}${path}`, contact: redactContact(contact) });
+    log('request', {
+      ...context,
+      attempt,
+      method: 'GET',
+      url,
+      curl: curlCommand,
+      headers: { Accept: headers.Accept, 'User-Agent': headers['User-Agent'] },
+      contact: redactContact(contact)
+    });
     try {
-      const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': `BingoMusical/1.0 (${contact})` } });
+      const response = await fetch(url, { headers });
       const durationMs = Date.now() - started;
+      const responseBody = await response.text();
+      const responseHeaders = typeof response.headers?.entries === 'function' ? Object.fromEntries(response.headers.entries()) : null;
+      const rateLimit = rateLimitInfo(response);
       if (response.ok) {
-        log('response', { ...context, attempt, status: response.status, durationMs });
-        return await response.json();
+        log('response', { ...context, attempt, status: response.status, statusText: response.statusText || null, responseHeaders, rateLimit, durationMs, body: responseBody });
+        return JSON.parse(responseBody);
       }
       if (![429, 500, 502, 503, 504].includes(response.status)) {
-        log('response', { ...context, attempt, status: response.status, durationMs, result: 'permanent_error' });
+        log('response', {
+          ...context,
+          attempt,
+          status: response.status,
+          statusText: response.statusText || null,
+          responseHeaders,
+          rateLimit,
+          durationMs,
+          body: responseBody,
+          result: 'permanent_error'
+        });
         return null;
       }
       const retryAfter = Number(response.headers.get('retry-after'));
       const delay = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : Math.min(15000, 1000 * 2 ** (attempt - 1));
-      log('retry', { ...context, attempt, status: response.status, durationMs, delayMs: delay, result: 'temporary_error' });
+      log('retry', {
+        ...context,
+        attempt,
+        status: response.status,
+        statusText: response.statusText || null,
+        responseHeaders,
+        rateLimit,
+        durationMs,
+        body: responseBody,
+        delayMs: delay,
+        result: 'temporary_error'
+      });
       if (attempt === MAX_ATTEMPTS) throw errorResult(response.status, `MusicBrainz HTTP ${response.status}`);
       await new Promise(resolve => setTimeout(resolve, delay));
     } catch (error) {

@@ -3,6 +3,7 @@
 const crypto = require('crypto');
 const hitsterMusicCatalog = require('../../db/hitster-music');
 const hitsterCatalog = require('../../db/hitster-soundtracks');
+const hitsterCustomCatalog = require('../../db/hitster-music');
 const musicbrainz = require('../musicbrainz-service');
 const { saveGame } = require('../../db/repositories');
 const { publicGame } = require('../../game');
@@ -102,8 +103,12 @@ async function prepareHitsterRound(game, organizer) {
   let entry;
   let song;
   let color;
+  let selectedConfirmedCustom = null;
   for (const candidate of shuffled) {
     color = HITSTER_COLORS[Math.floor(Math.random() * HITSTER_COLORS.length)];
+    const confirmedCustom = isHitsterCustom(game)
+      ? await hitsterCustomCatalog.findTrackBySpotifyId(candidate.spotifyId, { confirmedOnly: true })
+      : null;
     song = isHitsterMusic(game)
       ? {
           title: candidate.trackTitle,
@@ -115,19 +120,52 @@ async function prepareHitsterRound(game, organizer) {
       : isHitsterCustom(game)
         ? {
             ...(candidate.sourceSong || {}),
-            title: candidate.trackTitle,
-            artist: candidate.artistName,
-            year: candidate.releaseYear,
+            title: confirmedCustom?.trackTitle || candidate.trackTitle,
+            artist: confirmedCustom?.artistName || candidate.artistName,
+            year: confirmedCustom?.releaseYear || candidate.releaseYear,
             spotifyId: candidate.spotifyId,
             uri: candidate.sourceSong?.uri || `spotify:track:${candidate.spotifyId}`
           }
         : hitsterSong(candidate);
     if (isHitsterCustom(game)) {
-      const resolved = await musicbrainz.resolve(song, {
-        contact: organizer.email || game.musicbrainzContact,
-        gameId: game.id,
-        roundId: prepareRoundId
-      });
+      const resolved = confirmedCustom
+        ? {
+            status: 'matched',
+            trackTitle: confirmedCustom.trackTitle,
+            artistName: confirmedCustom.artistName,
+            artistType: confirmedCustom.artistType,
+            releaseYear: confirmedCustom.releaseYear,
+            musicbrainzId: confirmedCustom.musicbrainzId,
+            confidence: confirmedCustom.confidence,
+            sourceStatus: 'confirmed'
+          }
+        : await musicbrainz.resolve(song, {
+            contact: organizer.email || game.musicbrainzContact,
+            gameId: game.id,
+            roundId: prepareRoundId
+          });
+      if (resolved.status === 'temporary_error') {
+        // MusicBrainz pot estar temporalment limitat (503/429). No descartem la
+        // cançó: Spotify ja ens dona les dades mínimes per reproduir-la i la
+        // revisió manual permet corregir el tipus d’artista i l’any.
+        const fallbackArtistType = ['artista', 'grupo'].includes(candidate.sourceSong?.artistType)
+          ? candidate.sourceSong.artistType
+          : 'artista';
+        entry = {
+          id: candidate.id,
+          spotifyId: candidate.spotifyId,
+          trackTitle: candidate.trackTitle,
+          artistName: candidate.artistName,
+          artistType: fallbackArtistType,
+          releaseYear: candidate.releaseYear,
+          musicbrainzId: null,
+          confidence: null,
+          sourceStatus: 'spotify-fallback'
+        };
+        selectedConfirmedCustom = null;
+        song = { ...song, title: entry.trackTitle, artist: entry.artistName, year: entry.releaseYear };
+        break;
+      }
       if (resolved.status !== 'matched') {
         game.hitster.skippedTrackIds ||= [];
         game.hitster.skippedTrackIds.push(candidate.id);
@@ -148,6 +186,7 @@ async function prepareHitsterRound(game, organizer) {
         musicbrainzId: resolved.musicbrainzId,
         confidence: resolved.confidence
       };
+      selectedConfirmedCustom = confirmedCustom;
       song = { ...song, title: entry.trackTitle, artist: entry.artistName, year: entry.releaseYear };
       break;
     }
@@ -181,6 +220,21 @@ async function prepareHitsterRound(game, organizer) {
     requiredPlayerIds: game.players.map(player => player.id),
     startOffsetMs
   };
+  if (isHitsterCustom(game)) {
+    game.hitster.review = {
+      roundId: round.id,
+      spotifyId: entry.spotifyId,
+      trackTitle: entry.trackTitle,
+      artistName: entry.artistName,
+      artistType: entry.artistType,
+      releaseYear: entry.releaseYear,
+      musicbrainzId: entry.musicbrainzId || null,
+      confidence: entry.confidence || null,
+      confirmed: Boolean(selectedConfirmedCustom),
+      confirmedAt: selectedConfirmedCustom?.updatedAt || null,
+      sourceStatus: selectedConfirmedCustom ? 'confirmed' : (entry.sourceStatus || 'matched')
+    };
+  }
   try {
     const playback = await playSpotifySong(game, playableSong, organizer.id, { positionMs: startOffsetMs });
     noteFallback(game, playback);

@@ -76,10 +76,10 @@ async function main() {
   };
   Math.random = () => 0.999;
   await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
-  const call = async (path, body = null, method = body ? 'POST' : 'GET') => {
+  const call = async (path, body = null, method = body ? 'POST' : 'GET', headers = {}) => {
     const result = await originalFetch(
       `${base}${path}`,
-      body ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}
+      body ? { method, headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) } : { method, headers }
     );
     const data = await result.json().catch(() => ({}));
     if (!result.ok) throw new Error(`${method} ${path}: ${result.status} ${JSON.stringify(data)}`);
@@ -126,6 +126,30 @@ async function main() {
     assert.strictEqual(revealed.hitster.round.status, 'revealed');
     assert.strictEqual(revealed.hitster.round.solution.releaseYear, 1984);
     assert.strictEqual(pauseCalls, 1);
+    const adminView = await call(`/api/games/${game.id}`);
+    assert.strictEqual(adminView.hitster.round.review.artistName, 'Group');
+    const edited = await call(`/api/games/${game.id}/hitster/data/edit`, {
+      spotifyId: 'good-track',
+      trackTitle: 'Good Song',
+      artistType: 'grupo',
+      artistName: 'The Group',
+      releaseYear: '1985'
+    });
+    assert.strictEqual(edited.hitster.round.review.artistName, 'The Group');
+    const confirmed = await call(`/api/games/${game.id}/hitster/data/confirm`, {});
+    assert.strictEqual(confirmed.hitster.round.review.confirmed, true);
+    const blocks = await call('/api/hitster/music/blocks');
+    const customBlock = blocks.find(block => block.name === 'Custom');
+    assert.ok(customBlock);
+    const customTracks = await call(`/api/hitster/music/tracks?blockId=${customBlock.id}`);
+    assert.strictEqual(customTracks.find(track => track.spotifyId === 'good-track').releaseYear, 1985);
+    const tvSession = await call('/api/tv/sessions', {}, 'POST');
+    await call(`/api/games/${game.id}/tv/pair`, { code: tvSession.code });
+    const tvView = await call(`/api/games/${game.id}?view=screen`, null, 'GET', {
+      'X-TV-Session': tvSession.sessionId,
+      'X-TV-Secret': tvSession.secret
+    });
+    assert.strictEqual(tvView.hitster.round.review.confirmed, true);
     await assert.rejects(() =>
       call(`/api/games/${game.id}/hitster/answer`, { playerId: joined.player.id, joinToken: joined.joinToken, value: '1984' })
     );

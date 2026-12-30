@@ -30,6 +30,7 @@ const { answerHitster, confirmHitsterRound, hitsterTick, resolveHitsterAnswer, s
 const { createDiscoveryGame } = require('./discovery-service');
 const { createBingoGame, markBingoCell, startBingoGame } = require('./bingo-service');
 const { createHitsterCustomGame, createHitsterGame, markHitsterCell, setHitsterCorrectColor, startHitsterGame } = require('./hitster/game');
+const { editHitsterCustomData, confirmHitsterCustomData } = require('./hitster/custom-review');
 const LYRICS_DRAW_WAIT_MS = 2500;
 
 async function getGameView(game, audience, options = {}) {
@@ -306,6 +307,8 @@ module.exports = {
   resolveHitsterAnswer,
   confirmHitsterRound,
   setHitsterCorrectColor,
+  editHitsterCustomData,
+  confirmHitsterCustomData,
   touchParticipant,
   hitsterStartOffset,
   hitsterMusicQuestion,

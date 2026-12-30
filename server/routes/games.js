@@ -27,6 +27,8 @@ const TV_ACTIONS = new Set([
   'hitster/resolve',
   'hitster/validate',
   'hitster/confirm',
+  'hitster/data/edit',
+  'hitster/data/confirm',
   'hitster/round'
 ]);
 
@@ -69,8 +71,12 @@ async function route(req, res, url) {
   if (!game) return send(res, 404, { error: 'Partida no trobada' });
   if (req.method === 'GET' && parts.length === 3) {
     const audience = url.searchParams.get('view') || 'admin';
+    const tvSession = audience === 'screen' && req.headers['x-tv-secret']
+      ? await getTvSession(req.headers['x-tv-session'], req.headers['x-tv-secret'])
+      : null;
+    if (tvSession && tvSession.gameId !== game.id) return send(res, 403, { error: 'La TV no està vinculada a aquesta partida' });
     if (audience === 'admin' && !(await requireOrganizer(req, res, game))) return true;
-    return send(res, 200, await service.getGameView(game, audience, { playerId: url.searchParams.get('playerId') || null }), {
+    return send(res, 200, await service.getGameView(game, audience, { playerId: url.searchParams.get('playerId') || null, tv: Boolean(tvSession) }), {
       'Cache-Control': 'no-store'
     });
   }
@@ -84,7 +90,11 @@ async function route(req, res, url) {
   if (req.method === 'GET' && parts.length === 4 && parts[3] === 'lyrics') return send(res, 200, await service.getLyrics(game));
   if (parts.length < 3 || req.method !== 'POST') return false;
   const action =
-    parts[3] === 'lyrics' || parts[3] === 'tv' || parts[3] === 'karaoke' || parts[3] === 'hitster' ? `${parts[3]}/${parts[4]}` : parts[3];
+    parts[3] === 'lyrics' || parts[3] === 'tv' || parts[3] === 'karaoke'
+      ? `${parts[3]}/${parts[4]}`
+      : parts[3] === 'hitster'
+        ? `${parts[3]}/${parts[4]}${parts[5] ? `/${parts[5]}` : ''}`
+        : parts[3];
   // Credencial de TV: es resol abans de qualsevol altra autorització perquè mai pugui actuar com a organitzador.
   let tvOrganizer = null;
   if (req.headers['x-tv-secret']) {
@@ -133,18 +143,20 @@ async function route(req, res, url) {
   if (action === 'hitster/resolve' || action === 'hitster/validate')
     return send(res, 200, await service.resolveHitsterAnswer(game, await body(req)));
   if (action === 'hitster/confirm') return send(res, 200, await service.confirmHitsterRound(game));
+  if (action === 'hitster/data/edit') return send(res, 200, await service.editHitsterCustomData(game, await body(req)));
+  if (action === 'hitster/data/confirm') return send(res, 200, await service.confirmHitsterCustomData(game, await body(req)));
   if (action === 'hitster/ledger') return send(res, 200, await service.setHitsterCorrectColor(game, await body(req)));
   if (action === 'lyrics/offset') return send(res, 200, await service.setLyricsOffset(game, await body(req)));
   if (action === 'karaoke/play') {
     const result = await karaoke.play(game, organizer);
-    return send(res, 200, tvOrganizer ? await service.getGameView(game, 'screen') : result);
+    return send(res, 200, tvOrganizer ? await service.getGameView(game, 'screen', { tv: true }) : result);
   }
   if (action === 'start') return send(res, 200, await service.startGame(game, await body(req), organizer));
   if (action === 'playlist') return send(res, 200, await service.changePlaylist(game, await body(req)));
   if (organizerActions[action]) {
     const result = await organizerActions[action](game, action === 'device' ? await body(req) : {}, organizer);
     // A la TV se li retorna la vista de pantalla: la d'administració inclou les cançons encara no revelades.
-    return send(res, 200, tvOrganizer ? await service.getGameView(game, 'screen') : result);
+    return send(res, 200, tvOrganizer ? await service.getGameView(game, 'screen', { tv: true }) : result);
   }
   return false;
 }
