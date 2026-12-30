@@ -5,6 +5,13 @@ const { publicGame } = core;
 const { playlistLimitsFor } = require('../games-catalog');
 const { normalizePlaylistNumbers } = require('./game-support');
 const { loadSpotifyPlaylist } = require('./spotify-service');
+const { sampleSongs } = require('../spotify/client');
+
+function limitDiscoveryPlaylist(playlist, config) {
+  if (config?.songLimitEnabled !== true || !playlist?.songs?.length) return playlist;
+  const songs = sampleSongs(playlist.songs, config.songLimit);
+  return songs === playlist.songs ? playlist : { ...playlist, songs, songCount: songs.length };
+}
 
 // Partida sense sala ni cartrons: neix en 'playing' i no té jugadors.
 async function createDiscoveryGame({ gameType, config, playlist, playlistDisplay, count }, organizer) {
@@ -12,6 +19,7 @@ async function createDiscoveryGame({ gameType, config, playlist, playlistDisplay
     playlist = normalizePlaylistNumbers(
       await loadSpotifyPlaylist(playlist.spotifyUrl || playlist.id.replace(/^spotify-/, ''), organizer.id, playlistLimitsFor(gameType))
     );
+  playlist = limitDiscoveryPlaylist(playlist, config);
   const id = core.newGameId();
   const game = {
     id,
@@ -34,4 +42,4 @@ async function createDiscoveryGame({ gameType, config, playlist, playlistDisplay
   return publicGame(game);
 }
 
-module.exports = { createDiscoveryGame };
+module.exports = { createDiscoveryGame, limitDiscoveryPlaylist };

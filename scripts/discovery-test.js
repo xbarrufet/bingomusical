@@ -1,6 +1,7 @@
 // Prova en procés del joc Descobriment: sense sala ni cartrons, opcions de playlist i llista pública.
 process.env.NODE_ENV = 'test';
 process.env.BINGO_TEST_AUTH_BYPASS = '1';
+process.env.BINGO_MAX_PLAYLIST_SONGS = '42';
 for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY'])
   process.env[key] = '';
 
@@ -28,6 +29,12 @@ async function main() {
     onlyDiscovered: false
   });
   assert.strictEqual(normalizePlaylistDisplay({ show: 'si' }, 'discovery').error.field, 'playlistDisplay.show');
+  const { getGame, configForGame } = require('../server/games-catalog');
+  const { limitDiscoveryPlaylist } = require('../server/services/discovery-service');
+  assert.strictEqual(getGame('discovery').defaults().songLimit, 42);
+  assert.deepStrictEqual(configForGame({ gameType: 'discovery', config: {} }).songLimitEnabled, false);
+  const shortPlaylist = { songCount: 2, songs: [{ number: 1 }, { number: 2 }] };
+  assert.strictEqual(limitDiscoveryPlaylist(shortPlaylist, { songLimitEnabled: true, songLimit: 5 }).songs.length, 2);
 
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -35,7 +42,37 @@ async function main() {
     const catalog = (await call(base, '/api/games/catalog', null, 'GET')).data;
     const entry = catalog.games.find(item => item.id === 'discovery');
     assert.ok(entry && entry.available && entry.usesPlayers === false && entry.playlistDisplay.show === true);
+    assert.strictEqual(entry.defaults.songLimit, 42);
     const playlist = (await call(base, '/api/playlists', null, 'GET')).data.find(item => item.songCount >= 25);
+
+    const invalidLimit = await call(base, '/api/games', {
+      gameType: 'discovery',
+      playlistId: playlist.id,
+      config: { songLimitEnabled: true, songLimit: 'nope' }
+    });
+    assert.strictEqual(invalidLimit.status, 400);
+    assert.strictEqual(invalidLimit.data.field, 'songLimit');
+    assert.match(invalidLimit.data.error, /enter positiu/);
+
+    const limited = await call(base, '/api/games', {
+      gameType: 'discovery',
+      playlistId: playlist.id,
+      config: { songLimitEnabled: true, songLimit: 2 }
+    });
+    assert.strictEqual(limited.status, 201);
+    assert.strictEqual(limited.data.config.songLimit, 2);
+    assert.strictEqual(limited.data.playlist.songCount, Math.min(playlist.songCount, 2));
+    const { games } = require('../server/state');
+    assert.strictEqual(new Set(games.get(limited.data.id).playlist.songs.map(song => song.number)).size, 2);
+
+    const unlimited = await call(base, '/api/games', {
+      gameType: 'discovery',
+      playlistId: playlist.id,
+      config: { songLimitEnabled: false, songLimit: 'invalid' }
+    });
+    assert.strictEqual(unlimited.status, 201);
+    assert.strictEqual(unlimited.data.config.songLimitEnabled, false);
+    assert.strictEqual(unlimited.data.playlist.songCount, playlist.songCount);
 
     const created = await call(base, '/api/games', {
       gameType: 'discovery',
@@ -46,10 +83,18 @@ async function main() {
     });
     assert.strictEqual(created.status, 201);
     assert.strictEqual(created.data.status, 'playing');
+    assert.deepStrictEqual(
+      { enabled: created.data.config.songLimitEnabled, limit: created.data.config.songLimit },
+      { enabled: true, limit: 42 }
+    );
     assert.deepStrictEqual(created.data.players, []);
     assert.deepStrictEqual(created.data.playlistDisplay, { show: true, onlyDiscovered: false });
     const id = created.data.id;
-    const { games } = require('../server/state');
+    const limitedGame = games.get(limited.data.id);
+    limitedGame.drawn.push({ title: 'first', artist: 'artist one' }, { title: 'second', artist: 'artist two' });
+    const exhausted = await call(base, `/api/games/${limited.data.id}/draw`, {});
+    assert.strictEqual(exhausted.status, 400);
+    assert.match(exhausted.data.error, /límit de cançons/);
 
     assert.strictEqual(
       (await call(base, '/api/games', { gameType: 'discovery', playlistId: playlist.id, playlistDisplay: { show: 'x' } })).status,
@@ -63,7 +108,7 @@ async function main() {
     assert.strictEqual((await call(base, `/api/games/${id}/start`, {})).status, 400);
 
     const full = (await call(base, `/api/games/${id}/songs`, null, 'GET')).data;
-    assert.strictEqual(full.songs.length, playlist.songCount);
+    assert.strictEqual(full.songs.length, Math.min(playlist.songCount, 42));
     assert.deepStrictEqual(Object.keys(full.songs[0]).sort(), ['artist', 'number', 'title']);
     assert.ok(full.songs.every((song, index, all) => !index || all[index - 1].number < song.number));
 
@@ -105,7 +150,7 @@ async function main() {
     assert.strictEqual((await call(base, `/api/games/${bingoList.id}/songs`, null, 'GET')).data.songs.length, 0);
     const bingoAll = (await call(base, '/api/games', { playlistId: playlist.id, playlistDisplay: { show: true } })).data;
     const bingoSongs = (await call(base, `/api/games/${bingoAll.id}/songs`, null, 'GET')).data;
-    assert.strictEqual(bingoSongs.songs.length, playlist.songCount);
+    assert.strictEqual(bingoSongs.songs.length, Math.min(playlist.songCount, 42));
     assert.deepStrictEqual(Object.keys(bingoSongs.songs[0]).sort(), ['artist', 'number', 'title']);
     const storedBingo = games.get(bingoList.id);
     storedBingo.drawn.push(

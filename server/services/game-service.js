@@ -27,7 +27,7 @@ const {
 } = require('./game-support');
 const { hitsterMusicAnswerCorrect, hitsterMusicExpected, hitsterMusicQuestion, hitsterStartOffset } = require('./hitster/questions');
 const { answerHitster, confirmHitsterRound, hitsterTick, resolveHitsterAnswer, startHitsterRound } = require('./hitster/rounds');
-const { createDiscoveryGame } = require('./discovery-service');
+const { createDiscoveryGame, limitDiscoveryPlaylist } = require('./discovery-service');
 const { createBingoGame, markBingoCell, startBingoGame } = require('./bingo-service');
 const { createHitsterCustomGame, createHitsterGame, markHitsterCell, setHitsterCorrectColor, startHitsterGame } = require('./hitster/game');
 const { editHitsterCustomData, confirmHitsterCustomData } = require('./hitster/custom-review');
@@ -46,7 +46,8 @@ async function createGame(data, organizer) {
   const definition = getGame(gameType);
   if (!definition) fail(400, `Joc desconegut: ${gameType}`);
   if (!definition.available) fail(400, `El joc ${definition.name} encara no està disponible`, { field: 'gameType' });
-  const config = definition.normalizeConfig(data.config);
+  const configInput = gameType === 'discovery' ? { ...definition.defaults(), ...(data.config || {}) } : data.config;
+  const config = definition.normalizeConfig(configInput);
   if (gameType === 'hitster-bso' || gameType === 'hitster-music') return createHitsterGame({ data, config, gameType }, organizer);
   if (gameType === 'hitster-custom') return createHitsterCustomGame({ data, config }, organizer);
   let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
@@ -101,6 +102,7 @@ async function prefetchLyricsFor(game, data, organizer) {
       organizer.id,
       playlistLimitsFor(game.gameType)
     );
+    if (game.gameType === 'discovery') game.playlist = limitDiscoveryPlaylist(game.playlist, game.config);
     game.maxSongs = game.playlist.songs.length;
     await saveGame(game);
   }
@@ -255,6 +257,8 @@ async function revealSong(game) {
 
 async function drawSong(game, organizer) {
   assertNotKaraoke(game);
+  if (game.gameType === 'discovery' && game.config?.songLimitEnabled === true && game.drawn.length >= game.config.songLimit)
+    fail(400, 'Ja s’ha assolit el límit de cançons configurat');
   if (game.drawn.length >= game.maxSongs) fail(400, 'Ja s’han extret totes les cançons configurades');
   const remaining = game.playlist.songs.filter(song => !game.drawn.some(d => d.title === song.title && d.artist === song.artist));
   const selected = remaining[Math.floor(Math.random() * remaining.length)];

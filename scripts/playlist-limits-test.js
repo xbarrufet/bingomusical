@@ -147,7 +147,7 @@ async function main() {
 
     // Una playlist de Spotify gran: Descobriment la carrega sencera, el Bingo en tria 90
     const stub = (size, id) => ({ playlistId: `spotify-${id}`, playlistName: 'Spotify', songCount: size });
-    r = await call(base, '/api/games', { gameType: 'discovery', ...stub(150, 'BIGLIST150X') });
+    r = await call(base, '/api/games', { gameType: 'discovery', config: { songLimitEnabled: false }, ...stub(150, 'BIGLIST150X') });
     assert.strictEqual(r.status, 201);
     assert.strictEqual(r.data.maxSongs, 150, 'Descobriment carrega les 150 cançons');
     r = await call(base, '/api/games', { gameType: 'bingo', ...stub(150, 'BIGLIST150X') });
