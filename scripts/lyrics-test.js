@@ -11,8 +11,8 @@ process.env.LRCLIB_BASE_URL = `http://127.0.0.1:${mockPort}`;
 process.env.LRCLIB_MIN_INTERVAL_MS = '1'; process.env.LRCLIB_MAX_PER_MINUTE = '1000000';
 
 const { getGame } = require('../server/games-catalog');
-const lyrics = require('../server/lyrics');
-const playback = require('../server/playback');
+const lyrics = require('../server/lyrics/lyrics');
+const playback = require('../server/lyrics/playback');
 
 const LRC = '[ar:Artista]\n[00:01.00] Primer vers\n[00:05.50] Segon vers\n[01:00.00] Tercer vers';
 let lrclibCalls = [];

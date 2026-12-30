@@ -52,9 +52,9 @@ global.fetch = async (url, options = {}) => {
 const { handle: handleCredentialsRoute } = require('../server/routes/spotify-credentials');
 const { handle: handleSpotifyRoute } = require('../server/routes/spotify');
 const handle = async (req, res, url) => { await handleCredentialsRoute(req, res, url); if (!res.headersSent) await handleSpotifyRoute(req, res, url); };
-const spotify = require('../server/spotify');
-const credentialsStore = require('../server/spotify-credentials');
-const { decrypt } = require('../server/spotify-secrets');
+const spotify = require('../server/spotify/client');
+const credentialsStore = require('../server/spotify/credentials');
+const { decrypt } = require('../server/spotify/secrets');
 
 async function call(method, path, token, payload) {
   const req = Readable.from(payload === undefined ? [] : [JSON.stringify(payload)]);

@@ -1,6 +1,6 @@
 // Client LRCLIB: ritme, 429, reintents, prioritats i User-Agent, amb un rellotge fals (sense esperes reals).
 const assert = require('assert');
-const { createLrclibClient, RateLimitedError, userAgent } = require('../server/lrclib-client');
+const { createLrclibClient, RateLimitedError, userAgent } = require('../server/lyrics/lrclib-client');
 
 const BASE = Date.parse('2030-01-01T00:00:00Z');
 function harness({ script = () => ({ status: 200, body: {} }), env = {}, random = () => 0, ...options } = {}) {

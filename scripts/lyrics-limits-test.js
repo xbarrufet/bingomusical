@@ -1,8 +1,8 @@
 // Lletres i límits de LRCLIB: un 429 no es desa a la cache i la precàrrega és seqüencial, amb pressupost i pausa.
 for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY']) process.env[key] = '';
 const assert = require('assert');
-const lyrics = require('../server/lyrics');
-const { createLrclibClient } = require('../server/lrclib-client');
+const lyrics = require('../server/lyrics/lyrics');
+const { createLrclibClient } = require('../server/lyrics/lrclib-client');
 
 const BASE = Date.parse('2030-01-01T00:00:00Z');
 function harness(script) {

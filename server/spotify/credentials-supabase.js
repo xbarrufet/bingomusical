@@ -1,8 +1,8 @@
 // COSTURA SUBSTITUÏBLE: on es guarden les credencials de Spotify, el refresh token i l'state d'OAuth.
 // Versió Supabase: credencials per organitzador xifrades a la BD. `ownerId` és un identificador opac.
-const { supabase, supabaseConfigured } = require('./db/supabase');
-const { encrypt, decrypt, signState, verifyState } = require('./spotify-secrets');
-const { spotifyRedirectUri } = require('./spotify-config');
+const { supabase, supabaseConfigured } = require('../db/supabase');
+const { encrypt, decrypt, signState, verifyState } = require('./secrets');
+const { spotifyRedirectUri } = require('./config');
 
 const dropListeners = [];
 // Permet a spotify.js oblidar el token d'accés en memòria quan es desconnecta un propietari.

@@ -323,3 +323,8 @@ npm run test:supabase            # esquema de Supabase (necessita config.env)
 
 - [docs/funcional.md](docs/funcional.md): què fa l'aplicació, rols, pantalles, regles del joc i límits.
 - [docs/tecnic.md](docs/tecnic.md): arquitectura, model de dades, seguretat, fluxos i API.
+
+## Carpetes de suport
+
+- `tools/catalog-prep/`: scripts Python i CSV font per generar el catàleg Hitster (vegeu `tools/catalog-prep/hister/PROCESO_MUSICBRAINZ.md`). No es desplega ni forma part de l'app.
+- `scripts/fixtures/`: JSON de MusicBrainz que fan servir els tests `test:hitster-music` i `test:hitster-music-catalog`.

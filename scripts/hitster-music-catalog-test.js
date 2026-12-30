@@ -12,7 +12,7 @@ async function call(base, path, payload, method = 'GET') {
   return { status: response.status, data };
 }
 async function main() {
-  const files = ['HITSTER_-_Bingo_Español.json', 'HITSTER_TEMAZOS.json'].map(name => JSON.parse(fs.readFileSync(`exploratory/hister/musicbrainz/${name}`)));
+  const files = ['HITSTER_-_Bingo_Español.json', 'HITSTER_TEMAZOS.json'].map(name => JSON.parse(fs.readFileSync(`scripts/fixtures/${name}`)));
   assert.strictEqual(normalizeDocument(files[0]).name, 'Bingo Español');
   assert.strictEqual(normalizeDocument(files[1]).tracks.length, 306);
   assert.throws(() => normalizeDocument({ Hitster_bloque: 'X', canciones: [{ ...files[0].canciones[0], spotify_id: 'bad' }] }), /spotify_id/);

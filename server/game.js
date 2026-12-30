@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const os = require('os');
 const { playlistSummary } = require('./playlists');
 const { configForGame } = require('./games-catalog');
-const { publicPlayback } = require('./playback');
+const { publicPlayback } = require('./lyrics/playback');
 const { KARAOKE_MAX_QUEUE } = require('./config');
 const { HITSTER_COLORS } = require('./games-catalog');
 

@@ -87,7 +87,7 @@ async function start(port, env) {
 
   // 3. Credencials: token en fitxer, SPOTIFY_REFRESH_TOKEN, permisos i state d'un sol ús (en procés)
   Object.assign(process.env, baseEnv, { SPOTIFY_CLIENT_ID: 'c', SPOTIFY_CLIENT_SECRET: 's' });
-  const modulePath = require.resolve('../server/spotify-credentials-simple');
+  const modulePath = require.resolve('../server/spotify/credentials-simple');
   const fresh = () => { delete require.cache[modulePath]; return require(modulePath); };
   let store = fresh();
   assert.strictEqual((await store.status()).authenticated, false);

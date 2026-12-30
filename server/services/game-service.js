@@ -9,9 +9,9 @@ const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, spoti
 const DEVICE_FALLBACK_WARNING = 'El dispositiu triat no està disponible: sona al dispositiu actiu de Spotify.';
 // Avís transitori (no es desa): només indica si l'última ordre de reproducció ha caigut al dispositiu actiu.
 const noteFallback = (game, result) => { game.playbackWarning = result?.deviceFallback ? DEVICE_FALLBACK_WARNING : null; };
-const { sampleSongs } = require('../spotify');
-const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics');
-const { startPlayback, pausePlayback, resumePlayback, setOffset, applyProgress } = require('../playback');
+const { sampleSongs } = require('../spotify/client');
+const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics/lyrics');
+const { startPlayback, pausePlayback, resumePlayback, setOffset, applyProgress } = require('../lyrics/playback');
 const { getGame, usesPlayers, normalizePlaylistDisplay, isKaraoke, playlistLimitsFor } = require('../games-catalog');
 const { HITSTER_COLORS } = require('../games-catalog');
 const hitsterCatalog = require('../db/hitster-soundtracks');

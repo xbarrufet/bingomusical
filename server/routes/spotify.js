@@ -1,6 +1,6 @@
 const { authenticateOrganizer, requireOrganizer } = require('../auth/organizer-auth');
-const { spotifyScopes, spotifyRedirectUri } = require('../spotify-config');
-const credentialsStore = require('../spotify-credentials');
+const { spotifyScopes, spotifyRedirectUri } = require('../spotify/config');
+const credentialsStore = require('../spotify/credentials');
 const { allPlaylists } = require('../services/playlist-service');
 const { syncSpotifyPlaylist, listSpotifyPlaylists, listSpotifyDevices } = require('../services/spotify-service');
 const { body, send } = require('../response');

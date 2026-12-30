@@ -1,7 +1,7 @@
 // Client de LRCLIB que respecta els seus límits d'ús: identificació, ritme màxim, pausa en un 429 i prioritats.
 // Un sol worker envia les peticions d'una en una; les de la cançó que sona (`interactive`) passen davant de les
 // de precàrrega (`background`). `now`/`sleep`/`random` són injectables perquè els tests no esperin temps real.
-const { version } = require('../package.json');
+const { version } = require('../../package.json');
 
 const MINUTE_MS = 60 * 1000;
 const DEFAULT_RETRY_MS = 30 * 1000;

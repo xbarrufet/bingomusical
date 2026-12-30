@@ -5,10 +5,10 @@ El CSV debe ser una exportación de Spotify (Exportify), con estas columnas:
 ``Track URI``, ``Track Name``, ``Artist Name(s)``, ``ISRC`` y ``Release Date``.
 
 Ejemplos:
-  python3 exploratory/csv_to_hister_musicbrainz_json.py \
-      exploratory/hister/HITSTER_-_Español.csv
-  python3 exploratory/csv_to_hister_musicbrainz_json.py \
-      exploratory/hister --output-dir exploratory/hister/musicbrainz --delay 2
+  python3 tools/catalog-prep/csv_to_hister_musicbrainz_json.py \
+      tools/catalog-prep/hister/HITSTER_-_Español.csv
+  python3 tools/catalog-prep/csv_to_hister_musicbrainz_json.py \
+      tools/catalog-prep/hister --output-dir tools/catalog-prep/hister/musicbrainz --delay 2
 
 La caché se guarda junto al primer CSV salvo que se indique ``--cache``. Se
 guarda después de cada pista para que el proceso se pueda interrumpir y
@@ -287,7 +287,7 @@ def convert(path, output_dir, client, cache_path, retry_missing=False, overrides
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("inputs", nargs="*", help="CSV o directorio con CSV (por defecto exploratory/hister)")
+    parser.add_argument("inputs", nargs="*", help="CSV o directorio con CSV (por defecto tools/catalog-prep/hister)")
     parser.add_argument("--output-dir", help="Directorio de salida (por defecto, junto a cada CSV)")
     parser.add_argument("--cache", help="Fichero de caché JSON persistente")
     parser.add_argument("--delay", type=float, default=DEFAULT_DELAY,

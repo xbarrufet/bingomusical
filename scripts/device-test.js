@@ -7,8 +7,8 @@ const http = require('http');
 const assert = require('assert');
 
 // --- Simulacions (abans de carregar els serveis, que desestructuren el mòdul de Spotify) ---
-const spotify = require('../server/spotify');
-const credentialsStore = require('../server/spotify-credentials');
+const spotify = require('../server/spotify/client');
+const credentialsStore = require('../server/spotify/credentials');
 let connected = true; let fallback = false; const seen = [];
 const DEVICES = [{ id: 'chrome', name: 'Chrome', type: 'Computer', isActive: true, isRestricted: false }, { id: 'phone', name: 'Mòbil', type: 'Smartphone', isActive: false, isRestricted: false }, { id: 'tv', name: 'TV', type: 'TV', isActive: false, isRestricted: true }];
 credentialsStore.status = async () => ({ authenticated: connected, configured: true });

@@ -6,7 +6,7 @@ process.env.SPOTIFY_TOKEN_ENCRYPTION_KEY = 'clau-de-xifratge-de-prova';
 process.env.SPOTIFY_STATE_SECRET = 'clau-del-state-de-prova';
 process.env.SPOTIFY_DEVICE_RETRY_MS = '0';
 
-const { encrypt } = require('../server/spotify-secrets');
+const { encrypt } = require('../server/spotify/secrets');
 const rows = {
   spotify_credentials: [{ organizer_id: 'org', client_id: 'app', client_secret_encrypted: encrypt('secret') }],
   spotify_connections: [{ organizer_id: 'org', refresh_token_encrypted: encrypt('refresh') }]
@@ -14,7 +14,7 @@ const rows = {
 const fakeSupabase = { from(name) { return { select() { return { eq(column, value) { return { async maybeSingle() { return { data: rows[name].find(row => row[column] === value) || null, error: null }; } }; } }; }, update() { return { async eq() { return { error: null }; } }; } }; } };
 const supabaseModule = require('../server/db/supabase');
 supabaseModule.supabase = fakeSupabase; supabaseModule.supabaseConfigured = true;
-const spotify = require('../server/spotify');
+const spotify = require('../server/spotify/client');
 
 let script; let calls;
 const device = { id: 'dev-1', is_active: false, is_restricted: false };

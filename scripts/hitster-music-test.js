@@ -11,7 +11,7 @@ async function waitForServer(process) { await new Promise((resolve, reject) => {
 async function main() {
   const marker = appSource.match(/document\.querySelectorAll\('\[data-hitster-cell\]'\)[\s\S]*?\n  \};/);
   assert.ok(marker && !marker[0].includes('/api/games/'), 'La graella Hitster s’ha de modificar localment');
-  const music = require('../exploratory/hister/musicbrainz/HITSTER_TEMAZOS.json');
+  const music = require('./fixtures/HITSTER_TEMAZOS.json');
   const entry = music.canciones[0]; const publicEntry = { spotify_id: entry.spotify_id, cancion: entry.cancion, nombre: entry.nombre, tipo: entry.tipo, anio_publicacion: entry.anio_publicacion };
   const round = ({ color, difficulty = 'basic' }) => ({ kind: 'music', color, difficulty, soundtrack: { trackTitle: entry.cancion, artistName: entry.nombre, artistType: entry.tipo, releaseYear: entry.anio_publicacion }, question: hitsterMusicQuestion(color, null, difficulty) });
   assert.strictEqual(hitsterMusicQuestion('green', null, 'basic').type, 'artist_type');

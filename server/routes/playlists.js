@@ -1,7 +1,7 @@
 const { body, send } = require('../response');
 const { allPlaylists, playlistSummary } = require('../services/playlist-service');
 const { loadSpotifyPlaylist } = require('../services/spotify-service');
-const credentialsStore = require('../spotify-credentials');
+const credentialsStore = require('../spotify/credentials');
 const { requireOrganizer } = require('../auth/organizer-auth');
 
 async function handle(req, res, url) {

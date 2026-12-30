@@ -13,7 +13,7 @@ recopilación o nueva versión cuando MusicBrainz devuelva esa fecha.
 El fichero debe estar en:
 
 ```text
-exploratory/hister/<nombre>.csv
+tools/catalog-prep/hister/<nombre>.csv
 ```
 
 Debe conservar las columnas de la exportación de Spotify, especialmente:
@@ -29,25 +29,25 @@ Debe conservar las columnas de la exportación de Spotify, especialmente:
 Desde la raíz del proyecto:
 
 ```bash
-python3 exploratory/csv_to_hister_musicbrainz_json.py \
-  "exploratory/hister/<nombre>.csv" \
-  --output-dir exploratory/hister/musicbrainz \
+python3 tools/catalog-prep/csv_to_hister_musicbrainz_json.py \
+  "tools/catalog-prep/hister/<nombre>.csv" \
+  --output-dir tools/catalog-prep/hister/musicbrainz \
   --delay 2
 ```
 
 Ejemplo:
 
 ```bash
-python3 exploratory/csv_to_hister_musicbrainz_json.py \
-  "exploratory/hister/HITSTER_-_Bingo_Español.csv" \
-  --output-dir exploratory/hister/musicbrainz \
+python3 tools/catalog-prep/csv_to_hister_musicbrainz_json.py \
+  "tools/catalog-prep/hister/HITSTER_-_Bingo_Español.csv" \
+  --output-dir tools/catalog-prep/hister/musicbrainz \
   --delay 2
 ```
 
 El resultado se crea en:
 
 ```text
-exploratory/hister/musicbrainz/<nombre>.json
+tools/catalog-prep/hister/musicbrainz/<nombre>.json
 ```
 
 ## 3. Si se interrumpe
@@ -56,7 +56,7 @@ Se puede volver a ejecutar exactamente el mismo comando. El proceso utiliza
 esta caché persistente:
 
 ```text
-exploratory/hister/.musicbrainz_cache.json
+tools/catalog-prep/hister/.musicbrainz_cache.json
 ```
 
 La caché evita repetir consultas ya realizadas y el JSON parcial se conserva.
@@ -66,9 +66,9 @@ La caché evita repetir consultas ya realizadas y el JSON parcial se conserva.
 Si hubo errores temporales de MusicBrainz (`429` o `503`), ejecutar:
 
 ```bash
-python3 exploratory/csv_to_hister_musicbrainz_json.py \
-  "exploratory/hister/<nombre>.csv" \
-  --output-dir exploratory/hister/musicbrainz \
+python3 tools/catalog-prep/csv_to_hister_musicbrainz_json.py \
+  "tools/catalog-prep/hister/<nombre>.csv" \
+  --output-dir tools/catalog-prep/hister/musicbrainz \
   --delay 2 \
   --retry-missing
 ```
@@ -111,7 +111,7 @@ corregir mediante un override manual usando el año original de la canción.
 Las correcciones confirmadas manualmente se guardan en:
 
 ```text
-exploratory/hister/musicbrainz_overrides.json
+tools/catalog-prep/hister/musicbrainz_overrides.json
 ```
 
 Se identifican por `spotify_id` y se reaplican automáticamente en futuras

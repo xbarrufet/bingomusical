@@ -55,28 +55,31 @@ server/
   game.js                       cartrons, vistes públiques (publicGame)
   games-catalog.js              jocs, configuració i límits del cartró
                                 (cada joc té `playlistLimits()`: `{min,max}` o `null` = sense límit)
-  playback.js                   rellotge de reproducció per sincronitzar lletres
-  lyrics.js                     lletres de LRCLIB amb cache i precàrrega seqüencial
-  lrclib-client.js              client de LRCLIB: ritme, pausa en un 429, prioritats i User-Agent
-  spotify.js                    API de Spotify i reproducció (sense saber on es guarden les credencials)
-  spotify-config.js             scopes i redirect URI
-  spotify-credentials*.js       selector + implementacions supabase i simple (credencials, token, state)
-  spotify-secrets.js            xifratge i signatura de l'state
+  lyrics/                       lletres i sincronització
+    lyrics.js                   lletres de LRCLIB amb cache i precàrrega seqüencial
+    lrclib-client.js            client de LRCLIB: ritme, pausa en un 429, prioritats i User-Agent
+    playback.js                 rellotge de reproducció per sincronitzar lletres
+  spotify/                      integració amb Spotify
+    client.js                   API de Spotify i reproducció (sense saber on es guarden les credencials)
+    config.js                   scopes i redirect URI
+    credentials.js              selector + implementacions credentials-supabase.js i credentials-simple.js
+    secrets.js                  xifratge i signatura de l'state
 public/                         app.js, modes/ (supabase.js, simple.js), styles.css, manifests i service workers, vendor/
 supabase/migrations/            esquema SQL, append-only
-scripts/                        tests i comprovacions
+scripts/                        tests i comprovacions (fixtures/: JSON de MusicBrainz usats pels tests)
+tools/catalog-prep/             scripts Python i CSV font per generar el catàleg Hitster (no es desplega)
 ```
 
 ### Modes de funcionament (`BINGO_MODE`)
 
 `server/mode.js` resol el mode una vegada en arrencar: `BINGO_MODE=simple|supabase` o, si no hi és, `supabase` quan hi ha `SUPABASE_URL` i `simple` si no; un valor invàlid atura l'arrencada. `GET /api/mode` el retorna.
 
-El codi compartit (jocs, cartrons, lletres, playback, rutes de joc, `spotify.js`) no consulta el mode. Només ho fan aquestes costures, que són un selector amb una implementació per mode i que carreguen únicament la del mode actiu:
+El codi compartit (jocs, cartrons, lletres, playback, rutes de joc, `spotify/client.js`) no consulta el mode. Només ho fan aquestes costures, que són un selector amb una implementació per mode i que carreguen únicament la del mode actiu:
 
 | Costura | Selector | Mode supabase | Mode simple |
 |---|---|---|---|
 | Auth | `server/auth/organizer-auth.js` | `auth/supabase-auth.js` (Bearer + Supabase Auth) | `auth/simple-auth.js` (organitzador únic `organizer`) |
-| Credencials Spotify | `server/spotify-credentials.js` | `spotify-credentials-supabase.js` (+ `spotify-secrets.js`) | `spotify-credentials-simple.js` (entorn + fitxer de token + state en memòria) |
+| Credencials Spotify | `server/spotify/credentials.js` | `spotify/credentials-supabase.js` (+ `spotify/secrets.js`) | `spotify/credentials-simple.js` (entorn + fitxer de token + state en memòria) |
 | Persistència | `server/db/supabase.js` / `repositories.js` | client de Supabase | sense client: `repositories.js` usa memòria (partides, grups i lletres) |
 | Rutes | `server/api.js` | `routes/auth.js` i `routes/spotify-credentials.js` | no es registren (404) |
 | Front d'accés | `/admin-home.js` (servit per `server/http.js`) | `public/modes/supabase.js` (login + credencials; supabase-js es carrega a demanda) | `public/modes/simple.js` (sense login) |
@@ -316,7 +319,7 @@ En local es llegeixen de `.env` o `config.env`. A Vercel, de les variables d'ent
 
 ### Límits de LRCLIB
 
-Totes les peticions a LRCLIB passen per `server/lrclib-client.js`: un sol worker (mai dues peticions alhora), un màxim per finestra mòbil d'un minut i una separació mínima. La lletra de la cançó que sona (extracció i TV) té prioritat sobre la precàrrega. Si LRCLIB respon 429, es respecta `Retry-After` (+ fins a 30 % de jitter) i es pausen totes les peticions; la lletra de la cançó que sona es reintenta fins a 2 cops, mentre que la precàrrega s'abandona i es reporta com a `rateLimited` amb `retryAfterMs`, perquè el wizard esperi i continuï. Un 429 no es desa a la cache ni es confon amb «sense lletra». La precàrrega processa 3 cançons per lot, una per una, amb un pressupost de 8 s per petició HTTP.
+Totes les peticions a LRCLIB passen per `server/lyrics/lrclib-client.js`: un sol worker (mai dues peticions alhora), un màxim per finestra mòbil d'un minut i una separació mínima. La lletra de la cançó que sona (extracció i TV) té prioritat sobre la precàrrega. Si LRCLIB respon 429, es respecta `Retry-After` (+ fins a 30 % de jitter) i es pausen totes les peticions; la lletra de la cançó que sona es reintenta fins a 2 cops, mentre que la precàrrega s'abandona i es reporta com a `rateLimited` amb `retryAfterMs`, perquè el wizard esperi i continuï. Un 429 no es desa a la cache ni es confon amb «sense lletra». La precàrrega processa 3 cançons per lot, una per una, amb un pressupost de 8 s per petició HTTP.
 
 ## 9. Seguretat: resum
 

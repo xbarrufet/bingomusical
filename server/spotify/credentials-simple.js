@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { spotifyRedirectUri } = require('./spotify-config');
+const { spotifyRedirectUri } = require('./config');
 
 const STATE_TTL_MS = 10 * 60 * 1000;
 const pendingStates = new Map();

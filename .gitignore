@@ -1,8 +1,11 @@
 .env
 config.env
 .tmdb_cache.json
-exploratory/.tmdb_cache.json
-exploratory/hister/.musicbrainz_cache.json
+tools/catalog-prep/.tmdb_cache.json
+tools/catalog-prep/hister/.musicbrainz_cache.json
 node_modules/
 .DS_Store
 data/
+__pycache__/
+*.pyc
+ux-captures/

@@ -1,7 +1,7 @@
 // COSTURA SUBSTITUÏBLE: edició de credencials de Spotify (només versions amb credencials per organitzador).
 const { body, send } = require('../response');
 const { requireOrganizer } = require('../auth/organizer-auth');
-const credentialsStore = require('../spotify-credentials');
+const credentialsStore = require('../spotify/credentials');
 const { validateSpotifyCredentials } = require('../services/spotify-service');
 
 async function handle(req, res, url) {

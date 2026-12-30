@@ -1,6 +1,6 @@
 process.env.BINGO_MODE = 'supabase'; // aquest test cobreix el mode supabase
 const assert = require('assert');
-const secrets = '../server/spotify-secrets';
+const secrets = '../server/spotify/secrets';
 
 function load() { delete require.cache[require.resolve(secrets)]; return require(secrets); }
 function throwsMissing(fn, name) { assert.throws(fn, error => error.message.includes(name), `ha de fallar demanant ${name}`); }

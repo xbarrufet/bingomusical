@@ -1,5 +1,5 @@
-const { readLyricsCache: readCache, writeLyricsCache: writeCache, lyricsMemoryCache: memoryCache } = require('./db/repositories');
-const { configForGame } = require('./games-catalog');
+const { readLyricsCache: readCache, writeLyricsCache: writeCache, lyricsMemoryCache: memoryCache } = require('../db/repositories');
+const { configForGame } = require('../games-catalog');
 const { createLrclibClient, defaultClient } = require('./lrclib-client');
 
 

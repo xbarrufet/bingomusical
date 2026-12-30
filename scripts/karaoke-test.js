@@ -8,7 +8,7 @@ const http = require('http');
 const assert = require('assert');
 
 // --- Simulacions (abans de carregar res que importi els mòduls de Spotify) ---
-const spotify = require('../server/spotify');
+const spotify = require('../server/spotify/client');
 const track = (n, title, artist = 'Artista') => ({ id: `TRACK${String(n).padStart(8, '0')}`, uri: `spotify:track:TRACK${String(n).padStart(8, '0')}`, title, artist, durationMs: 200000, image: null, year: '2000' });
 const TRACKS = new Map([1, 2, 3, 4, 5, 6, 7, 8].map(n => [track(n, `Cançó ${n}`).id, track(n, `Cançó ${n}`)]));
 const NO_LYRICS = track(7, 'Cançó 7').id; const LRCLIB_DOWN = track(8, 'Cançó 8').id;
@@ -24,7 +24,7 @@ global.fetch = (url, options) => String(url).includes('lrclib') ? (calls.lrclib+
 const { handleHttpRequest } = require('../server/http');
 const { games } = require('../server/state');
 const { lyricsMemoryCache } = require('../server/db/repositories');
-const { lyricsKey } = require('../server/lyrics');
+const { lyricsKey } = require('../server/lyrics/lyrics');
 for (const item of TRACKS.values()) {
   if (item.id === LRCLIB_DOWN) continue;
   const key = lyricsKey(item);

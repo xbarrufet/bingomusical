@@ -1,8 +1,8 @@
 // Precàrrega de 90 cançons amb rellotge accelerat: ritme, recuperació d'un 429 i prioritat de la cançó que sona.
 for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY']) process.env[key] = '';
 const assert = require('assert');
-const lyrics = require('../server/lyrics');
-const { createLrclibClient } = require('../server/lrclib-client');
+const lyrics = require('../server/lyrics/lyrics');
+const { createLrclibClient } = require('../server/lyrics/lrclib-client');
 const { runLyricsPrefetch } = require('../public/lyrics-prefetch');
 
 const BASE = Date.parse('2030-01-01T00:00:00Z');

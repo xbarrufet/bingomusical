@@ -1,4 +1,4 @@
-const { port } = require('./state');
+const { port } = require('../state');
 
 // Permisos que demanem a Spotify; compartit per totes les versions.
 const spotifyScopes = 'streaming user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private';

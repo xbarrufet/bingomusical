@@ -1,7 +1,7 @@
-const { importedPlaylists } = require('./state');
-const { spotifyRedirectUri, spotifyScopes } = require('./spotify-config');
-const credentialsStore = require('./spotify-credentials');
-const { minimumPlaylistSongs, maximumPlaylistSongs } = require('./config');
+const { importedPlaylists } = require('../state');
+const { spotifyRedirectUri, spotifyScopes } = require('./config');
+const credentialsStore = require('./credentials');
+const { minimumPlaylistSongs, maximumPlaylistSongs } = require('../config');
 // Rang del Bingo (el que s'usa si el llistat no indica joc).
 const bingoPlaylistLimits = () => ({ min: minimumPlaylistSongs(), max: maximumPlaylistSongs() });
 

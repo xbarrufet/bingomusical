@@ -6,8 +6,8 @@ const core = require('../game');
 const { saveGame, touchParticipant } = require('../db/repositories');
 const { enqueueRequest, cancelRequest, takeNextRequest, restoreRequest } = require('../db/karaoke-queue');
 const { searchSpotifyTracks, getSpotifyTrack, playSpotifySong } = require('./spotify-service');
-const { ensureLyrics } = require('../lyrics');
-const { startPlayback } = require('../playback');
+const { ensureLyrics } = require('../lyrics/lyrics');
+const { startPlayback } = require('../lyrics/playback');
 const { KARAOKE_MAX_QUEUE } = require('../config');
 const { GameError } = require('./game-service');
 

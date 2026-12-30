@@ -1,1 +1,1 @@
-module.exports = require('../spotify');
+module.exports = require('../spotify/client');
