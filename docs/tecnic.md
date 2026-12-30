@@ -47,7 +47,13 @@ server/
   http.js                       HTTP, fitxers estàtics, callback d'OAuth
   api.js                        enrutament /api/*
   routes/ auth|groups|games|tv|playlists|spotify|spotify-credentials|hitster-soundtracks|hitster-music
-  services/game-service.js      regles de joc (crear, entrar, extreure, marcar...), errors GameError
+  services/game-service.js      façana: cicle de vida compartit (entrar, extreure, pausar...) i despatx per joc
+  services/errors.js            GameError i fail()
+  services/game-support.js      helpers compartits (límits de playlist, sincronització de playback, isHitster...)
+  services/bingo-service.js     Bingo: cartró, inici i marcatge
+  services/discovery-service.js Descobriment (sense jugadors)
+  services/hitster/             game.js (crear, iniciar, marcar), rounds.js (rondes i terminis),
+                                questions.js (preguntes i correcció, pur)
   services/                     altres capes (group, playlist, spotify, karaoke, musicbrainz,
                                 hitster-soundtrack, hitster-music)
   mode.js                       resol BINGO_MODE (simple | supabase)
@@ -95,7 +101,7 @@ El codi compartit (jocs, cartrons, lletres, playback, rutes de joc, `spotify/cli
 ### Afegir un joc nou
 
 1. Definir el joc a `server/games-catalog.js`: `id`, `name`, `available`, `defaults`, `normalizeConfig`, `validate` i, si cal, `validateSetup(config, { songCount })` per a comprovacions que depenen de la playlist.
-2. Posar les regles pròpies (cartró, extracció, guanyar) en un mòdul nou, no a `routes/games.js`; les rutes només delegen a `services/game-service.js`. *Estat actual:* les regles de Hitster (BSO, musical i Custom) encara viuen dins de `game-service.js`; separar-les és una millora pendent.
+2. Posar les regles pròpies (cartró, extracció, guanyar) en un mòdul nou, no a `routes/games.js`; les rutes només delegen a `services/game-service.js`, que és una façana fina. Crea `services/<joc>-service.js` (o `services/<joc>/` si en són diversos, com `hitster/`) amb la creació, l'inici i el marcatge, i afegeix-hi només el despatx a `game-service.js`. Les dependències van en una sola direcció (`errors` ← `game-support` ← mòduls de joc ← façana) per evitar cicles de `require`.
 3. No tocar cap fitxer substituïble: així el joc arriba a l'altra versió amb un `git merge` sense conflictes.
 
 ## 2. Model de dades
@@ -281,7 +287,7 @@ play     POST /karaoke/play        organitzador o TV vinculada -> pren la primer
 
 ### 5.6 ter Hitster (BSO, musical i Custom)
 
-Tres tipus de joc (`hitster-bso`, `hitster-music`, `hitster-custom`) que comparteixen la mecànica (rondes, taulell 5×5, marcatge i playback) a `services/game-service.js`. Els gestionen la mateixa vista d'administració, pantalla i jugador al frontend (`hitsterAdminView`, `hitsterScreenView`, `renderHitsterPlayer`). Configuració: `difficulty` (`basic`|`expert`) i `songSeconds` (1–600, 25 per defecte); `hitster-music` també `blockId`. Cap dels tres té límit de cançons de playlist.
+Tres tipus de joc (`hitster-bso`, `hitster-music`, `hitster-custom`) que comparteixen la mecànica (rondes, taulell 5×5, marcatge i playback) a `services/hitster/`. Els gestionen la mateixa vista d'administració, pantalla i jugador al frontend (`hitsterAdminView`, `hitsterScreenView`, `renderHitsterPlayer`). Configuració: `difficulty` (`basic`|`expert`) i `songSeconds` (1–600, 25 per defecte); `hitster-music` també `blockId`. Cap dels tres té límit de cançons de playlist.
 
 | Tipus | Font de cançons | Creació |
 |---|---|---|
@@ -424,7 +430,7 @@ Totes les peticions a LRCLIB passen per `server/lyrics/lrclib-client.js`: un sol
 | Job | Què fa |
 |---|---|
 | `lint` | `npm run lint` i `npm run format:check` |
-| `test` | `npm run test:simple` i `npm run test:supabase-mode` (matriu), i falla si passen menys de 32 fitxers de test (evita perdre'n per error) |
+| `test` | `npm run test:simple` i `npm run test:supabase-mode` (matriu), i falla si passen menys de 33 fitxers de test (evita perdre'n per error) |
 | `deploy-check` | `npm run deploy:check` amb valors **fictius**: només valida que existeixen `vercel.json`, `api/index.js` i `public/index.html` i que la configuració té la forma esperada. **No comprova les variables reals de Vercel**; això es verifica a la Preview. |
 
 Els tests de CI no fan servir cap base de dades: el mode Supabase s'executa amb Supabase simulat i `persistence-test.js` (que necessita un Supabase real) es salta. `npm run test:supabase` i `test:persistence` són manuals.

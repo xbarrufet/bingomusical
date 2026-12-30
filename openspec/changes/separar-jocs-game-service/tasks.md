@@ -31,7 +31,7 @@
 
 - [x] 7.1 Revisar `game-service.js`: només cicle de vida compartit, despatx i `module.exports` explícit; verificar que fa menys de 400 línies (`wc -l`), que el test d'exports passa i que el graf de `require` no té cicles (`node -e` de cada mòdul nou).
 - [x] 7.2 Executar `npm run lint` i `npm run format:check` i corregir el que calgui; verificar que els errors són 0 i que els *warnings* no superen la línia base (180).
-- [ ] 7.3 Actualitzar `docs/tecnic.md` (arbre d'estructura i guia «Afegir un joc nou», que ara descriu l'estat real); verificar que els fitxers i camins esmentats existeixen.
+- [x] 7.3 Actualitzar `docs/tecnic.md` (arbre d'estructura i guia «Afegir un joc nou», que ara descriu l'estat real); verificar que els fitxers i camins esmentats existeixen.
 - [ ] 7.4 Pujar una branca i verificar que els 4 jobs de CI passen i que la Preview de Vercel respon 200 a `/api/health` i `/api/mode`.
 
 ## Workflow follow-up
