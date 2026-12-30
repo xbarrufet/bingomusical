@@ -1,0 +1,6 @@
+version: 2
+# Els tests del mode local registren usuaris amb contrasenyes generades a cada execució: no són secrets reals.
+secret:
+  ignored_paths:
+    - scripts/local-accounts-test.js
+    - scripts/local-mode-test.js
