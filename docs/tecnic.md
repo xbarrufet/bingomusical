@@ -23,7 +23,7 @@ de l'usuari, vegeu [funcional.md](funcional.md); per instal·lar-la, el [README]
 
 | Capa | Tecnologia | Responsabilitat |
 |---|---|---|
-| Frontend | JavaScript pla (`public/app.js`), sense *build* | Totes les pantalles, QR (`vendor/qrcode.js`), escàner (`vendor/jsQR.js`), PWA |
+| Frontend | JavaScript pla amb mòduls ES natius (`public/js/`), sense *build* | Totes les pantalles, QR (`vendor/qrcode.js`), escàner (`vendor/jsQR.js`), PWA |
 | API | Node.js (la imatge Docker usa la 22), mòduls CommonJS, sense framework | Rutes HTTP, regles del joc, integració amb Spotify i LRCLIB |
 | Dades i identitat | Supabase (Postgres + Auth) | Estat persistent i comptes d'organitzador |
 | Música | Spotify Web API | Playlists i control de la reproducció |
@@ -73,7 +73,7 @@ server/
     config.js                   scopes i redirect URI
     credentials.js              selector + implementacions credentials-supabase.js i credentials-simple.js
     secrets.js                  xifratge i signatura de l'state
-public/                         app.js, karaoke.js, lyrics-prefetch.js, device-selector.js, modes/ (supabase.js, simple.js),
+public/                         index.html, js/ (mòduls ES, vegeu sota), service workers,
                                 styles.css, manifests i service workers, playlists/, vendor/
 supabase/migrations/            esquema SQL, append-only
 scripts/                        tests (`*-test.js`, descoberts per `node --test`; `helpers/`) i comprovacions (fixtures/: JSON de MusicBrainz usats pels tests)
@@ -351,7 +351,7 @@ Les rutes d'API desconegudes responen 404 `Ruta no trobada`. Els errors de valid
 
 ## 7. Frontend
 
-- **Una sola aplicació** (`public/app.js`, més `karaoke.js`, `lyrics-prefetch.js` i `device-selector.js`) que decideix la pantalla a partir de la ruta i els paràmetres (`/admin`, `/admin/mobile`, `/player`, `/smarttv`, `/settings`, `/settings/music`, `?screen=`, `?admin=`, `?setup=`, `?new=1`).
+- **Una sola aplicació de mòduls ES** (`public/js/`, carregada amb `<script type="module" src="/js/main.js">`, sense *bundler*) que decideix la pantalla a partir de la ruta i els paràmetres (`/admin`, `/admin/mobile`, `/player`, `/smarttv`, `/settings`, `/settings/music`, `?screen=`, `?admin=`, `?setup=`, `?new=1`). Estructura de `public/js/`: `main.js` (arrencada i enrutament), `core/` (`env`, `api`, `auth`, `dom`, `state`, `pwa` i `format`, que és pur i es prova amb `node --test`), `admin/` (`settings`, `wizard`, `host`, `hitster-admin`, `home-links`), `screen/` (`screen`, `hitster-screen`, `smarttv`, `pairing`, `tv-controls`), `player/` (`mobile`, `card`, `hitster-player`, `scan-qr`, `song-panel`), `karaoke.js`, `device-selector.js`, `lyrics-prefetch.js` i `modes/` (el servidor serveix el del mode actiu com a `/admin-home.js`; s'hi registra a `core/auth.js`). Els imports són absoluts (`/js/...`) perquè el mode s'executa des de la URL `/admin-home.js`. Les dependències van en una sola direcció (`core` ← vistes ← `main`) i no hi pot haver cicles: ho comprova `scripts/frontend-modules-test.js`, que també verifica que cada import existeix i que els *service workers* precarreguen tots els mòduls (en afegir-ne un, cal afegir-lo a les llistes d'`admin-sw.js` i `player-sw.js`).
 - **Polling** (`setInterval`) amb intervals de 0,5 a 1,8 s segons la pantalla: control, TV, jugador i sala d'espera. Els jugadors envien un heartbeat cada 10 s.
 - **QR** de sala generat al navegador (cap codi surt cap a serveis externs). Escàner amb la càmera, només en HTTPS o `localhost`.
 - **PWA.** Dues PWA independents dins del mateix domini: Player (`/player`) i Admin mòbil (`/admin/mobile`). Cadascuna té manifest (`*.webmanifest`), service worker (`*-sw.js`) i icones (`public/icons/`). `setupPwa()` afegeix el manifest i registra el service worker només en aquestes rutes; a `/admin` els treu. Els service workers fan **xarxa primer amb caché de reserva** i **mai guarden `/api/*`**, de manera que l'estat de la partida no es serveix antic. Per forçar una neteja, s'incrementa el nom de la caché (`bingo-player-shell-vN`, `bingo-admin-shell-vN`).
@@ -413,7 +413,7 @@ Totes les peticions a LRCLIB passen per `server/lyrics/lrclib-client.js`: un sol
 | `test:tv-sessions`, `test:smarttv` | Vinculació de Smart TV i permisos limitats del token |
 | `test:hitster-soundtracks`, `test:hitster-bso` | Catàleg i partida Hitster BSO |
 | `test:hitster-music-catalog`, `test:hitster-music` | Catàleg per blocs i partida Hitster musical (fixtures a `scripts/fixtures/`) |
-| `hitster-bso-domain`, `hitster-screen`, `hitster-round-completion`, `hitster-custom`, `musicbrainz-service` (sense script `npm` propi; s'executen amb `npm test` o `node scripts/<nom>-test.js`) | Regles del domini, QR del lobby, tancament de ronda, Hitster Custom i MusicBrainz |
+| `frontend-modules` (imports, cicles i assets dels service workers), `frontend-format` (helpers purs del frontend), `hitster-bso-domain`, `hitster-screen`, `hitster-round-completion`, `hitster-custom`, `musicbrainz-service` (sense script `npm` propi; s'executen amb `npm test` o `node scripts/<nom>-test.js`) | Regles del domini, QR del lobby, tancament de ronda, Hitster Custom i MusicBrainz |
 | `test` (`test:all`), `test:simple`, `test:supabase-mode` | Executa tots els `scripts/**/*-test.js` amb `node --test` (en paral·lel, un procés per fitxer) per mode, amb les variables de Supabase buides. Els tests d'un sol mode es salten sols als altres (`scripts/helpers/only-mode.js`). Cada test fa servir un port propi: no repeteixis ports als tests nous |
 | `test:vercel-health` | Function de salut |
 | `test:supabase`, `deploy:check` | Esquema real de Supabase i variables de desplegament |
@@ -421,7 +421,7 @@ Totes les peticions a LRCLIB passen per `server/lyrics/lrclib-client.js`: un sol
 ### Qualitat de codi
 
 - `npm run lint` (ESLint, configuració plana a `eslint.config.js`): regles recomanades; `public/vendor/` i `tools/` s'ignoren. Fa fallar l'execució només amb **errors**; el que hi havia al codi existent és de nivell `warn`.
-- **Línia base de `warn`: 180** (140 `no-undef` al frontend, perquè els scripts de `public/` comparteixen globals entre fitxers; 30 `no-unused-vars`; 9 `no-useless-assignment`; 1 `no-regex-spaces`). Cal que no augmenti.
+- **Línia base de `warn`: 23** (13 `no-unused-vars`, 9 `no-useless-assignment`, 1 `no-regex-spaces`). `no-undef` és un error al frontend. Cal que la línia base no augmenti.
 
 ### Integració contínua (GitHub Actions)
 
@@ -430,7 +430,7 @@ Totes les peticions a LRCLIB passen per `server/lyrics/lrclib-client.js`: un sol
 | Job | Què fa |
 |---|---|
 | `lint` | `npm run lint` i `npm run format:check` |
-| `test` | `npm run test:simple` i `npm run test:supabase-mode` (matriu), i falla si passen menys de 33 fitxers de test (evita perdre'n per error) |
+| `test` | `npm run test:simple` i `npm run test:supabase-mode` (matriu), i falla si passen menys de 35 fitxers de test (evita perdre'n per error) |
 | `deploy-check` | `npm run deploy:check` amb valors **fictius**: només valida que existeixen `vercel.json`, `api/index.js` i `public/index.html` i que la configuració té la forma esperada. **No comprova les variables reals de Vercel**; això es verifica a la Preview. |
 
 Els tests de CI no fan servir cap base de dades: el mode Supabase s'executa amb Supabase simulat i `persistence-test.js` (que necessita un Supabase real) es salta. `npm run test:supabase` i `test:persistence` són manuals.

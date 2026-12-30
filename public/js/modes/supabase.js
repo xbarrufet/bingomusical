@@ -1,13 +1,13 @@
 // Mode supabase: accés de l'organitzador (login, credencials de Spotify) i pantalla d'inici.
 // El servidor el serveix com a /admin-home.js quan BINGO_MODE=supabase. Exposa les globals `home`, `ensureAdminReady`, `adminAuthToken` i `restoreOAuthSession`; la resta del front (app.js) només usa aquestes.
 // supabase-js només es descarrega quan hi ha un login en curs.
+import { connectSpotify, homeLinksHtml } from '/js/admin/home-links.js';
 import { api } from '/js/core/api.js';
 import { registerAuth } from '/js/core/auth.js';
 import { hideLoading, loadScript, showLoading } from '/js/core/dom.js';
 import { adminUrl, app, homeUrl, isAdminEntry, isAdminPc, params } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { startKaraoke } from '/js/karaoke.js';
-import { connectSpotify, homeLinksHtml } from '/js/legacy-views.js';
 
 const ensureSupabaseLib = () => window.supabase?.createClient ? Promise.resolve() : loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
 const authLoadingEnabled = true;

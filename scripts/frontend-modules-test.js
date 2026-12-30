@@ -53,7 +53,7 @@ for (const file of files) {
 
 // Cicles: DFS. Els mòduls del mode només s'importen des de main.js, així que cap cicle és legítim.
 const state = new Map();
-const STRICT_CYCLES = false;
+const STRICT_CYCLES = true;
 const visit = (file, trail) => {
   if (state.get(file) === 'done') return;
   if (state.get(file) === 'visiting') {

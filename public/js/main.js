@@ -1,11 +1,13 @@
 // Arrencada: tria la vista segons la ruta i els paràmetres de la URL.
 import { authLoadingEnabled, restoreOAuthSession, home } from '/admin-home.js';
+import { hostView } from '/js/admin/host.js';
+import { settingsMusicView, settingsView } from '/js/admin/settings.js';
+import { wizardView } from '/js/admin/wizard.js';
 import { hideLoading, showLoading } from '/js/core/dom.js';
 import { app, homeUrl, isAdminEntry, isAdminPc, isPlayerEntry, isSmartTvEntry, params, pathname, room } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { setupPwa } from '/js/core/pwa.js';
 import { poll } from '/js/core/state.js';
-import { hostView, settingsMusicView, settingsView, wizardView } from '/js/legacy-views.js';
 import { mobileView, playerHome } from '/js/player/mobile.js';
 import { songListView } from '/js/player/song-panel.js';
 import { screenView } from '/js/screen/screen.js';

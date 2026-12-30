@@ -26,7 +26,7 @@ module.exports = [
     },
     rules: {
       'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
-      'no-undef': 'warn',
+      'no-undef': 'error',
       'no-empty': ['error', { allowEmptyCatch: true }],
       'no-useless-assignment': 'warn',
       'no-regex-spaces': 'warn'

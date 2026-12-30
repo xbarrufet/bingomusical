@@ -260,7 +260,7 @@ Cada PWA té tres peces:
 
 1. **Manifest** (`*.webmanifest`): nom, colors (`#08090b`), `display: standalone`, `start_url`, `scope` i icones de 192 px, 512 px i una *maskable* de 512 px.
 2. **Service worker** (`*-sw.js`): guarda en caché l'esquelet de l'app (`index.html`, `app.js`, `styles.css`, imatges, icones) i el serveix si no hi ha xarxa. Mai guarda cap petició a `/api/*`: l'estat de la partida sempre és el del servidor. Per a les pàgines i els fitxers usa **xarxa primer, caché de reserva**.
-3. **Registre**: la funció `setupPwa()` de `public/app.js` decideix segons la ruta. Només a `/player` i `/admin/mobile` afegeix l'enllaç al manifest, la icona d'iOS (`apple-touch-icon`, 180 px) i registra el service worker amb el seu `scope`. A `/admin` treu el manifest i desregistra qualsevol service worker anterior.
+3. **Registre**: la funció `setupPwa()` de `public/js/core/pwa.js` decideix segons la ruta. Només a `/player` i `/admin/mobile` afegeix l'enllaç al manifest, la icona d'iOS (`apple-touch-icon`, 180 px) i registra el service worker amb el seu `scope`. A `/admin` treu el manifest i desregistra qualsevol service worker anterior.
 
 A més, `vercel.json` fa que qualsevol ruta que no sigui `/api/*` serveixi `index.html`, de manera que `/player` i `/admin/mobile` funcionen en obrir-les directament.
 

@@ -16,13 +16,13 @@
 
 ## 4. Domini admin
 
-- [ ] 4.1 Moure a `public/js/admin/` `settingsView`, `settingsMusicView`, `wizardView`, `hostView`, `hitsterAdminView` i `homeLinksHtml`; eliminar `legacyHostView` i qualsevol funció que quedi sense ús; verificar `npm test`, `wizard-config-test` i lint.
-- [ ] 4.2 Esborrar `legacy-views.js` i `app.js`; verificar amb `grep -rn "legacy-views\|/app.js" public scripts server` que no hi queden referències.
+- [x] 4.1 Moure a `public/js/admin/` `settingsView`, `settingsMusicView`, `wizardView`, `hostView`, `hitsterAdminView` i `homeLinksHtml`; eliminar `legacyHostView` i qualsevol funció que quedi sense ús; verificar `npm test`, `wizard-config-test` i lint.
+- [x] 4.2 Esborrar `legacy-views.js` i `app.js`; verificar amb `grep -rn "legacy-views\|/app.js" public scripts server` que no hi queden referències.
 
 ## 5. Documentació i verificació
 
-- [ ] 5.1 Actualitzar `docs/tecnic.md` (estructura del frontend, referències a `app.js`, línia base d'ESLint i el nombre de tests) i, si es redueix, la línia base de `warn`; verificar que els camins esmentats existeixen.
-- [ ] 5.2 Executar `npm test`, `npm run lint` (0 errors, 0 `no-undef` al frontend) i `npm run format:check`.
+- [x] 5.1 Actualitzar `docs/tecnic.md` (estructura del frontend, referències a `app.js`, línia base d'ESLint i el nombre de tests) i, si es redueix, la línia base de `warn`; verificar que els camins esmentats existeixen.
+- [x] 5.2 Executar `npm test`, `npm run lint` (0 errors, 0 `no-undef` al frontend) i `npm run format:check`.
 - [ ] 5.3 Prova manual a navegador de totes les vistes: inici, wizard, partida Bingo, Descobriment, Hitster BSO/musical/Custom, Karaoke, pantalla `?screen=`, `/smarttv` (+ «Llençar SmartTV»), player i admin mòbil, i alta/baixa de la PWA (SW actualitzat).
 - [ ] 5.4 Pujar una branca i verificar els 4 jobs de CI i la Preview de Vercel (`/api/health`, `/api/mode`, `/admin-home.js` i una càrrega completa de la SPA).
 

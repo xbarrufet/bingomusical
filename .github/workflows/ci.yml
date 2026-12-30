@@ -46,7 +46,7 @@ jobs:
         run: |
           pass=$(grep -E '^ℹ pass ' test.log | awk '{print $3}')
           echo "tests passats: $pass"
-          test "${pass:-0}" -ge 33
+          test "${pass:-0}" -ge 35
 
   # Valida només els fitxers requerits i la forma de la configuració, amb valors fictius.
   # NO comprova les variables reals de Vercel: això es verifica a la Preview.
