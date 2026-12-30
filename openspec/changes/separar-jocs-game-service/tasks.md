@@ -12,7 +12,7 @@
 
 ## 3. Hitster: preguntes i correcció (pur)
 
-- [ ] 3.1 Crear `server/services/hitster/questions.js` amb `hitsterQuestion`, `hitsterExpertQuestion`, `hitsterMusicQuestion`, `hitsterSong`, `hitsterExpected`, `hitsterMusicExpected`, `hitsterAnswerCorrect`, `hitsterMusicAnswerCorrect`, `hitsterRoundSolution` i `hitsterStartOffset`; verificar que no té cap `require` de Spotify ni de `db/` i que `test:hitster-bso-domain` i `test:hitster-music` passen via la façana.
+- [x] 3.1 Crear `server/services/hitster/questions.js` amb `hitsterQuestion`, `hitsterExpertQuestion`, `hitsterMusicQuestion`, `hitsterSong`, `hitsterExpected`, `hitsterMusicExpected`, `hitsterAnswerCorrect`, `hitsterMusicAnswerCorrect`, `hitsterRoundSolution` i `hitsterStartOffset`; verificar que no té cap `require` de Spotify ni de `db/` i que `test:hitster-bso-domain` i `test:hitster-music` passen via la façana.
 
 ## 4. Hitster: rondes
 
