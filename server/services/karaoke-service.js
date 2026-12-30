@@ -9,7 +9,7 @@ const { searchSpotifyTracks, getSpotifyTrack, playSpotifySong } = require('./spo
 const { ensureLyrics } = require('../lyrics/lyrics');
 const { startPlayback } = require('../lyrics/playback');
 const { KARAOKE_MAX_QUEUE } = require('../config');
-const { GameError } = require('./game-service');
+const { GameError } = require('./errors');
 
 const { publicGame } = core;
 const SEARCH_LIMIT_PER_MINUTE = 30;
