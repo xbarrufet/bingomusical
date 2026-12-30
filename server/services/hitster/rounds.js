@@ -107,7 +107,8 @@ async function prepareHitsterRound(game, organizer) {
   for (const candidate of shuffled) {
     color = HITSTER_COLORS[Math.floor(Math.random() * HITSTER_COLORS.length)];
     const confirmedCustom = isHitsterCustom(game)
-      ? await hitsterCustomCatalog.findTrackBySpotifyId(candidate.spotifyId, { confirmedOnly: true })
+      ? await hitsterCustomCatalog.findTrackBySpotifyId(candidate.spotifyId, { confirmedOnly: true }) ||
+        await hitsterCustomCatalog.findTrackBySpotifyId(candidate.spotifyId, { allBlocks: true, excludeBlockName: 'Custom' })
       : null;
     song = isHitsterMusic(game)
       ? {

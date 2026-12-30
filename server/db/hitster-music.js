@@ -72,14 +72,37 @@ async function activeTracks(blockId) {
   return listTracks({ blockId, active: true });
 }
 
-async function findTrackBySpotifyId(spotifyId, { blockName = 'Custom', confirmedOnly = false } = {}) {
+async function findTrackBySpotifyId(spotifyId, { blockName = 'Custom', confirmedOnly = false, allBlocks = false, excludeBlockName = '' } = {}) {
   const needle = String(spotifyId || '');
   if (!needle) return null;
   if (isMemory()) {
-    const block = [...hitsterMusicBlocks.values()].find(item => item.name === blockName && item.is_active !== false);
-    const row = block && [...hitsterMusicTracks.values()].find(item => item.block_id === block.id && item.spotify_id === needle && item.is_active !== false);
+    const blocks = [...hitsterMusicBlocks.values()].filter(item =>
+      item.is_active !== false &&
+      (allBlocks || item.name === blockName) &&
+      (!excludeBlockName || item.name !== excludeBlockName)
+    );
+    const blockIds = new Set(blocks.map(item => item.id));
+    const row = [...hitsterMusicTracks.values()].find(item =>
+      blockIds.has(item.block_id) &&
+      item.spotify_id === needle &&
+      item.is_active !== false &&
+      (!confirmedOnly || (item.manual_review === true && item.source_status === 'confirmed'))
+    );
     if (!row || (confirmedOnly && !(row.manual_review === true && row.source_status === 'confirmed'))) return null;
     return toPublicTrack(row);
+  }
+  if (allBlocks) {
+    const blocks = await supabase.from('hitster_music_blocks').select('id, name').eq('is_active', true);
+    if (blocks.error) throw dbError(blocks.error);
+    const blockIds = (blocks.data || [])
+      .filter(block => !excludeBlockName || block.name !== excludeBlockName)
+      .map(block => block.id);
+    if (!blockIds.length) return null;
+    let query = supabase.from('hitster_music_tracks').select('*').in('block_id', blockIds).eq('spotify_id', needle).eq('is_active', true);
+    if (confirmedOnly) query = query.eq('manual_review', true).eq('source_status', 'confirmed');
+    const { data, error } = await query.limit(1);
+    if (error) throw dbError(error);
+    return toPublicTrack(data?.[0] || null);
   }
   const blocks = await supabase.from('hitster_music_blocks').select('id').eq('name', blockName).eq('is_active', true).maybeSingle();
   if (blocks.error) throw dbError(blocks.error);
