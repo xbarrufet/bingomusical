@@ -1,27 +1,14 @@
 // Regles de joc compartides entre versions: sense HTTP, sense auth i sense saber on es persisteix res
 // (només es crida a repositories). Els errors de domini es llancen com a GameError.
 const crypto = require('crypto');
-const { saveGame, savePlayback, touchParticipant, tokenHash } = require('../db/repositories');
+const { saveGame, touchParticipant, tokenHash } = require('../db/repositories');
 const { allPlaylists } = require('./playlist-service');
 const core = require('../game');
 const { publicGame, createCard, syncDrawnMarks } = core;
-const {
-  loadSpotifyPlaylist,
-  playSpotifySong,
-  pauseSpotify,
-  resumeSpotify,
-  spotifyPlaybackProgress,
-  listSpotifyDevices,
-  getSpotifyTrack
-} = require('./spotify-service');
-const { sampleSongs } = require('../spotify/client');
+const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, listSpotifyDevices } = require('./spotify-service');
 const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics/lyrics');
-const { startPlayback, pausePlayback, resumePlayback, setOffset, applyProgress } = require('../lyrics/playback');
-const { getGame, usesPlayers, normalizePlaylistDisplay, isKaraoke, playlistLimitsFor } = require('../games-catalog');
-const { HITSTER_COLORS } = require('../games-catalog');
-const hitsterCatalog = require('../db/hitster-soundtracks');
-const hitsterMusicCatalog = require('../db/hitster-music');
-const musicbrainz = require('./musicbrainz-service');
+const { startPlayback, pausePlayback, resumePlayback, setOffset } = require('../lyrics/playback');
+const { getGame, normalizePlaylistDisplay, isKaraoke, playlistLimitsFor } = require('../games-catalog');
 const { GameError, fail } = require('./errors');
 const {
   assertAcceptsPlayers,
@@ -31,8 +18,6 @@ const {
   effectiveCount,
   hasStarted,
   isHitster,
-  isHitsterCustom,
-  isHitsterMusic,
   isSpotifyId,
   normalizePlaylistNumbers,
   noteFallback,
@@ -40,19 +25,11 @@ const {
   spotifyPlaylistStub,
   syncPlayback
 } = require('./game-support');
-const {
-  hitsterAnswerCorrect,
-  hitsterMusicAnswerCorrect,
-  hitsterMusicExpected,
-  hitsterMusicQuestion,
-  hitsterQuestion,
-  hitsterRoundSolution,
-  hitsterSong,
-  hitsterStartOffset
-} = require('./hitster/questions');
+const { hitsterMusicAnswerCorrect, hitsterMusicExpected, hitsterMusicQuestion, hitsterStartOffset } = require('./hitster/questions');
 const { answerHitster, confirmHitsterRound, hitsterTick, resolveHitsterAnswer, startHitsterRound } = require('./hitster/rounds');
+const { createDiscoveryGame } = require('./discovery-service');
+const { createBingoGame, markBingoCell, startBingoGame } = require('./bingo-service');
 const { createHitsterCustomGame, createHitsterGame, markHitsterCell, setHitsterCorrectColor, startHitsterGame } = require('./hitster/game');
-// @@IMPORTS@@
 const LYRICS_DRAW_WAIT_MS = 2500;
 
 async function getGameView(game, audience, options = {}) {
@@ -86,61 +63,7 @@ async function createGame(data, organizer) {
   if (display.error) fail(400, display.error.message, { field: display.error.field });
   const playlistDisplay = display.value;
   if (definition.usesPlayers === false) return createDiscoveryGame({ gameType, config, playlist, playlistDisplay, count }, organizer);
-  const players = (Array.isArray(data.players) ? data.players : [])
-    .map(name => String(name).trim())
-    .filter(Boolean)
-    .slice(0, 40);
-  const requestedFields = Array.isArray(data.cardFields) ? data.cardFields : ['number', 'title', 'artist'];
-  const cardFields = ['number', 'title', 'artist'].filter(field => requestedFields.includes(field));
-  if (!cardFields.length) fail(400, 'Selecciona com a mínim un camp del cartró');
-  const id = core.newGameId();
-  const game = {
-    id,
-    groupId: id,
-    hostId: organizer.testBypass ? null : organizer.id,
-    gameType,
-    config,
-    playlist,
-    cardFields,
-    maxSongs: count,
-    playlistDisplay,
-    status: 'lobby',
-    drawn: [],
-    paused: false,
-    revealed: false,
-    createdAt: Date.now(),
-    players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null }))
-  };
-  await saveGame(game);
-  return publicGame(game);
-}
-
-// Partida sense sala ni cartrons: neix en 'playing' i no té jugadors.
-async function createDiscoveryGame({ gameType, config, playlist, playlistDisplay, count }, organizer) {
-  if (!playlist.songs?.length)
-    playlist = normalizePlaylistNumbers(
-      await loadSpotifyPlaylist(playlist.spotifyUrl || playlist.id.replace(/^spotify-/, ''), organizer.id, playlistLimitsFor(gameType))
-    );
-  const id = core.newGameId();
-  const game = {
-    id,
-    groupId: id,
-    hostId: organizer.testBypass ? null : organizer.id,
-    gameType,
-    config,
-    playlist,
-    cardFields: ['number', 'title', 'artist'],
-    maxSongs: playlist.songs.length || count,
-    playlistDisplay,
-    status: 'playing',
-    drawn: [],
-    paused: false,
-    revealed: false,
-    createdAt: Date.now(),
-    players: []
-  };
-  await saveGame(game);
-  return publicGame(game);
+  return createBingoGame({ data, gameType, config, playlist, playlistDisplay, count }, organizer);
 }
 
 // Llista pública de la playlist (QR de Descobriment o swipe del cartró de bingo): només número, títol i intèrpret.
@@ -196,33 +119,7 @@ async function startGame(game, data, organizer) {
   assertAcceptsPlayers(game);
   if (game.status === 'playing') fail(409, 'La partida ja ha començat');
   if (isHitster(game)) return startHitsterGame(game);
-  if (data.playlistId) {
-    let selected = allPlaylists().find(item => item.id === String(data.playlistId));
-    if (isSpotifyId(data)) selected = spotifyPlaylistStub(data);
-    if (!selected) fail(400, 'Selecciona una playlist vàlida');
-    assertPlaylistSize(playlistCount(selected), playlistLimitsFor(game.gameType));
-    if (hasStarted(game)) fail(409, 'No pots canviar la playlist quan la partida ja ha començat');
-    game.playlist = normalizePlaylistNumbers(capPlaylist(selected, playlistLimitsFor(game.gameType)));
-  }
-  if (!game.playlist.songs?.length)
-    game.playlist = await loadSpotifyPlaylist(
-      game.playlist.spotifyUrl || game.playlist.id.replace(/^spotify-/, ''),
-      organizer.id,
-      playlistLimitsFor(game.gameType)
-    );
-  game.maxSongs = game.playlist.songs.length;
-  const connectedPlayers = game.players.filter(player => player.connected || (player.lastSeenAt && Date.now() - player.lastSeenAt < 30000));
-  if (!connectedPlayers.length) fail(400, 'Encara no hi ha cap jugador connectat');
-  try {
-    connectedPlayers.forEach(player => {
-      if (!player.card) player.card = createCard(game, player.id);
-    });
-  } catch (error) {
-    fail(400, error.message);
-  }
-  game.status = 'playing';
-  await saveGame(game);
-  return publicGame(game);
+  return startBingoGame(game, data, organizer);
 }
 
 async function joinGame(game, data) {
@@ -315,11 +212,7 @@ async function markCell(game, data) {
     fail(401, 'Token de jugador invàlid', { code: 'participant_auth_required' });
   const player = game.players.find(item => item.id === data.playerId);
   if (isHitster(game)) return markHitsterCell(game, data, player);
-  const cell = player?.card?.cells?.find(item => item.id === String(data.cellId || ''));
-  if (!cell || cell.empty) fail(404, 'Casella no trobada');
-  cell.marked = Boolean(data.marked);
-  await saveGame(game);
-  return { ok: true, cell: { id: cell.id, marked: cell.marked } };
+  return markBingoCell(game, data, player);
 }
 
 async function pauseGame(game, organizer) {

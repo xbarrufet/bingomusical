@@ -24,13 +24,13 @@
 
 ## 6. Bingo i Descobriment
 
-- [ ] 6.1 Crear `server/services/discovery-service.js` amb `createDiscoveryGame`; verificar que `test:discovery` passa.
-- [ ] 6.2 Crear `server/services/bingo-service.js` amb la creació del cartró (resta de `createGame` per a Bingo), la branca de cartró d'`startGame` i el marcatge del cartró; `createGame` queda com a despatxador; verificar que `smoke`, `wizard-config`, `playlist-limits`, `finished-game`, `late-join` i `lyrics` passen.
+- [x] 6.1 Crear `server/services/discovery-service.js` amb `createDiscoveryGame`; verificar que `test:discovery` passa.
+- [x] 6.2 Crear `server/services/bingo-service.js` amb la creació del cartró (resta de `createGame` per a Bingo), la branca de cartró d'`startGame` i el marcatge del cartró; `createGame` queda com a despatxador; verificar que `smoke`, `wizard-config`, `playlist-limits`, `finished-game`, `late-join` i `lyrics` passen.
 
 ## 7. Façana, documentació i desplegament
 
-- [ ] 7.1 Revisar `game-service.js`: només cicle de vida compartit, despatx i `module.exports` explícit; verificar que fa menys de 400 línies (`wc -l`), que el test d'exports passa i que el graf de `require` no té cicles (`node -e` de cada mòdul nou).
-- [ ] 7.2 Executar `npm run lint` i `npm run format:check` i corregir el que calgui; verificar que els errors són 0 i que els *warnings* no superen la línia base (180).
+- [x] 7.1 Revisar `game-service.js`: només cicle de vida compartit, despatx i `module.exports` explícit; verificar que fa menys de 400 línies (`wc -l`), que el test d'exports passa i que el graf de `require` no té cicles (`node -e` de cada mòdul nou).
+- [x] 7.2 Executar `npm run lint` i `npm run format:check` i corregir el que calgui; verificar que els errors són 0 i que els *warnings* no superen la línia base (180).
 - [ ] 7.3 Actualitzar `docs/tecnic.md` (arbre d'estructura i guia «Afegir un joc nou», que ara descriu l'estat real); verificar que els fitxers i camins esmentats existeixen.
 - [ ] 7.4 Pujar una branca i verificar que els 4 jobs de CI passen i que la Preview de Vercel respon 200 a `/api/health` i `/api/mode`.
 
