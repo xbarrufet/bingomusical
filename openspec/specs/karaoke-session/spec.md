@@ -15,7 +15,7 @@ L'organitzador SHALL poder crear una sessió de Karaoke amb el botó «Karaoke»
 
 #### Scenario: Finestra de la pantalla
 - **WHEN** es crea la sessió de Karaoke
-- **THEN** s'obre la finestra emergent de la pantalla i es pot vincular una Smart TV amb el codi de vinculació
+- **THEN** no s'obre cap finestra emergent i la consola ofereix «Llençar SmartTV» (a Admin PC) i «Vincular TV» per mostrar la pantalla
 
 #### Scenario: Sense Spotify connectat
 - **WHEN** l'organitzador no té Spotify connectat i prem «Karaoke»
