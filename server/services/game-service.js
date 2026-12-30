@@ -125,9 +125,10 @@ function hitsterMusicExpected(round) {
   return year;
 }
 function hitsterMusicAnswerCorrect(round, value) {
-  const expected = hitsterMusicExpected(round); const number = Number(value); const type = round.question?.type;
-  if (type === 'release_year_margin') { const margin = round.difficulty === 'expert' ? 3 : (round.color === 'yellow' ? 4 : 2); return Number.isInteger(number) && Math.abs(number - expected) <= margin; }
-  if (type === 'release_year') return /^\d{4}$/.test(String(value).trim()) && number === expected;
+  const expected = hitsterMusicExpected(round); const raw = String(value ?? ''); const type = round.question?.type;
+  if (type === 'release_year_margin') { if (!/^\d+$/.test(raw)) return false; const number = Number(raw); const margin = round.difficulty === 'expert' ? 3 : (round.color === 'yellow' ? 4 : 2); return Number.isInteger(number) && Math.abs(number - expected) <= margin; }
+  if (type === 'release_year') return /^\d{4}$/.test(raw) && Number(raw) === expected;
+  const number = Number(raw);
   if (type === 'decade') return number === expected;
   if (type === 'artist_type') return String(value).toLowerCase() === String(expected).toLowerCase();
   return String(value).trim().toLowerCase() === String(expected).trim().toLowerCase();
@@ -152,8 +153,8 @@ function hitsterAnswerCorrect(round, value) {
   if (round.kind === 'music') return hitsterMusicAnswerCorrect(round, value);
   const expected = hitsterExpected(round);
   if (round.difficulty === 'expert') {
-    if (round.color === 'pink') return /^\d{4}$/.test(String(value).trim()) && Number(value) === expected;
-    if (round.color === 'blue') return Number(value) === expected;
+    if (round.color === 'pink') return /^\d{4}$/.test(String(value ?? '')) && Number(value) === expected;
+    if (round.color === 'blue') return /^\d+$/.test(String(value ?? '')) && Number(value) === expected;
     return null;
   }
   if (round.color === 'yellow') return null;
@@ -183,9 +184,8 @@ function hitsterStartOffset(durationMs, songSeconds, random = Math.random) {
   const windowMs = Math.max(0, duration - Math.max(0, Number(songSeconds) || 0) * 1000);
   return windowMs > 0 ? Math.floor(Math.min(1, Math.max(0, Number(random()) || 0)) * windowMs) : 0;
 }
-async function hitsterTick(game) {
-  const round = game.hitster?.currentRound;
-  if (!round || round.status !== 'answering' || Date.now() < round.deadlineAt) return false;
+async function finishHitsterRound(game, round) {
+  if (!round || round.status !== 'answering') return false;
   round.status = 'revealed';
   round.solution = hitsterRoundSolution(round);
   round.answers = (round.answers || []).map(answer => ({ ...answer, automaticCorrect: answer.automaticCorrect ?? answer.correct ?? null, validatedCorrect: answer.validatedCorrect ?? (answer.status === 'pending' ? null : answer.correct), validationStatus: answer.validationStatus ?? (answer.status === 'pending' ? 'pending' : (answer.correct ? 'correct' : 'incorrect')) }));
@@ -195,6 +195,17 @@ async function hitsterTick(game) {
     catch (error) { round.playbackPauseError = error.message; }
   }
   return true;
+}
+async function hitsterTick(game) {
+  const round = game.hitster?.currentRound;
+  if (!round || round.status !== 'answering' || Date.now() < round.deadlineAt) return false;
+  return finishHitsterRound(game, round);
+}
+function hitsterAllPlayersAnswered(round) {
+  const required = Array.isArray(round?.requiredPlayerIds) ? round.requiredPlayerIds : [];
+  if (!required.length) return false;
+  const answered = new Set((round.answers || []).map(answer => answer.playerId));
+  return required.every(playerId => answered.has(playerId));
 }
 
 async function getGameView(game, audience, options = {}) {
@@ -449,7 +460,7 @@ async function prepareHitsterRound(game, organizer) {
   const startOffsetMs = hitsterStartOffset(playableSong.durationMs, game.config.songSeconds);
   game.hitster ||= { usedSoundtrackIds: [], currentRound: null, winners: [] };
   const difficulty = game.config.difficulty === 'expert' ? 'expert' : 'basic';
-  const round = { id: prepareRoundId, kind: (isHitsterMusic(game) || isHitsterCustom(game)) ? 'music' : 'bso', soundtrack: entry, difficulty, color, question: (isHitsterMusic(game) || isHitsterCustom(game)) ? hitsterMusicQuestion(color, entry, difficulty) : hitsterQuestion(color, { ...entry, difficulty }), startedAt, deadlineAt: startedAt + game.config.songSeconds * 1000, status: 'answering', answers: [], startOffsetMs };
+  const round = { id: prepareRoundId, kind: (isHitsterMusic(game) || isHitsterCustom(game)) ? 'music' : 'bso', soundtrack: entry, difficulty, color, question: (isHitsterMusic(game) || isHitsterCustom(game)) ? hitsterMusicQuestion(color, entry, difficulty) : hitsterQuestion(color, { ...entry, difficulty }), startedAt, deadlineAt: startedAt + game.config.songSeconds * 1000, status: 'answering', answers: [], requiredPlayerIds: game.players.map(player => player.id), startOffsetMs };
   try {
     const playback = await playSpotifySong(game, playableSong, organizer.id, { positionMs: startOffsetMs });
     noteFallback(game, playback);
@@ -475,7 +486,7 @@ async function startHitsterRound(game, organizer) {
     const result = await prepareHitsterRound(game, organizer);
     game.hitster.prepare = { status: 'ready', completedAt: Date.now() };
     await saveGame(game);
-    return result;
+    return publicGame(game);
   } catch (error) {
     game.hitster.prepare = { status: 'failed', completedAt: Date.now(), message: error.message };
     await saveGame(game);
@@ -499,6 +510,7 @@ async function answerHitster(game, data) {
   const automaticCorrect = hitsterAnswerCorrect(round, value);
   const validationStatus = automaticCorrect === null ? 'pending' : (automaticCorrect ? 'correct' : 'incorrect');
   round.answers.push({ playerId: player.id, playerName: player.name, value, submittedAt: Date.now(), automaticCorrect, validatedCorrect: automaticCorrect, validationStatus, status: validationStatus, correct: automaticCorrect });
+  if (hitsterAllPlayersAnswered(round)) await finishHitsterRound(game, round);
   await saveGame(game);
   return { ok: true, answer: round.answers.at(-1), game: publicGame(game, 'player', { playerId: player.id }) };
 }

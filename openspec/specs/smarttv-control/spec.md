@@ -155,3 +155,14 @@ En una sala de Karaoke, el token de la TV vinculada SHALL permetre, a més de le
 #### Scenario: Reprodueix en una partida de joc
 - **WHEN** una TV vinculada a una partida de Bingo o Descobriment intenta «Reprodueix» de la cua
 - **THEN** la petició es rebutja
+
+### Requirement: Smart TV can start an eligible lobby
+Una Smart TV vinculada SHALL offer an action to start the current lobby when the game accepts players; activating it SHALL use the same start validation as the organizer and update the screen to the playing state.
+
+#### Scenario: Start lobby from Smart TV
+- **WHEN** a linked Smart TV shows a player-accepting game in `lobby` state
+- **THEN** it shows `Comença la partida`, and activating it starts the game and refreshes the screen
+
+#### Scenario: Start action is unavailable for unsupported lobbies
+- **WHEN** a linked Smart TV shows a discovery, karaoke or already-playing game
+- **THEN** it does not offer the lobby start action

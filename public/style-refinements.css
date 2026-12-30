@@ -1,0 +1,227 @@
+/* Visual refinement layer: one hierarchy for home, game control and player states. */
+:root {
+  --surface: rgba(25, 23, 33, .84);
+  --surface-strong: rgba(31, 28, 42, .94);
+  --focus-ring: 0 0 0 3px rgba(216, 255, 62, .28);
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+}
+
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+  box-shadow: var(--focus-ring);
+}
+
+.button { min-height: 46px; border-radius: 999px; transition: transform .22s var(--ease-out), filter .22s ease, box-shadow .22s ease, border-color .22s ease; }
+.button:hover { transform: translateY(-3px); }
+.button:active { transform: translateY(-1px) scale(.98); }
+.button.primary { box-shadow: 0 10px 28px rgba(216, 255, 62, .14); }
+.button.primary:hover { box-shadow: 0 14px 36px rgba(216, 255, 62, .28); }
+.panel { background: linear-gradient(145deg, var(--surface-strong), var(--surface)); border-radius: 20px; box-shadow: 0 24px 70px rgba(0, 0, 0, .24); }
+
+/* Second-pass layout rhythm: one dominant column, one supporting column. */
+.admin-dashboard { grid-template-columns: minmax(0, 1fr) minmax(280px, 320px); gap: 24px; }
+.admin-main { padding: 22px; }
+.admin-main > .current-song { padding: clamp(24px, 4vw, 42px); margin-bottom: 18px; }
+.current-song .label { color: rgba(255,255,255,.62); font-weight: 800; }
+.current-number { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; margin: 0 0 8px; border: 1px solid rgba(216,255,62,.32); border-radius: 999px; background: rgba(216,255,62,.1); }
+.song-owners { border-color: rgba(255,255,255,.12); }
+.radio-controls { margin: 14px 0 22px; }
+.lyrics-sync { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; background: rgba(0,0,0,.18); color: var(--muted); font-size: .78rem; }
+.lyrics-sync > span { flex: 1; }
+.lyrics-sync b { min-width: 42px; color: var(--lime); text-align: center; }
+.lyrics-sync .button { min-height: 34px; padding: 7px 10px; font-size: .72rem; }
+.history { margin-top: 24px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.1); }
+.admin-participants { position: sticky; top: 24px; }
+.admin-participants h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.admin-participants h2 small { color: var(--lime); font-size: .75rem; }
+
+/* Hitster: make the round state readable from one glance. */
+.hitster-admin .current-song { display: grid; gap: 10px; }
+.hitster-admin #hitster-question { max-width: 780px; margin: 4px 0; font-size: clamp(1.7rem, 4vw, 3.2rem); line-height: .98; }
+.hitster-admin .hitster-color-badge { justify-self: start; }
+.hitster-countdown { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: rgba(216,255,62,.1); }
+.hitster-round-panel { border-color: rgba(216,255,62,.22); }
+.hitster-round-panel h2 { font-size: clamp(1.3rem, 4vw, 2rem); line-height: 1.05; }
+.hitster-round-panel .hitster-options label { transition: background .2s ease, border-color .2s ease, transform .2s var(--ease-out); }
+.hitster-round-panel .hitster-options label:hover { transform: translateX(4px); border-color: rgba(216,255,62,.5); background: rgba(216,255,62,.08); }
+.hitster-answer-row { border-radius: 14px; }
+
+/* TV: stronger distance reading and explicit reveal hierarchy. */
+.screen-status { min-width: 0; }
+.screen-reveal { position: relative; overflow: hidden; }
+.screen-reveal .screen-song-text { display: grid; gap: 8px; max-width: 90%; }
+.screen-reveal .screen-song-text b { font-size: clamp(2.2rem, 5vw, 5.2rem); }
+.screen-reveal .screen-song-text strong { font-size: clamp(1rem, 2vw, 1.5rem); }
+.screen-song-number { display: grid; place-items: center; min-width: 42px; min-height: 42px; padding: 6px 12px; border: 1px solid rgba(216,255,62,.5); border-radius: 999px; color: var(--lime); font-size: 1.1rem; font-weight: 900; }
+.screen-players-zone { min-width: 0; }
+.screen-players-zone > .eyebrow { margin-bottom: 10px; }
+.screen-queue-item { min-width: 0; }
+.screen-queue-item span { overflow: hidden; }
+.screen-queue-item strong, .screen-queue-item small, .screen-queue-item em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Above the fold: the QR is an entry point, so it must be visible immediately. */
+body:has(.screen-page) { overflow: hidden; }
+.screen-page { height: 100svh; min-height: 100svh; padding: clamp(8px, 1.5vw, 24px); overflow: hidden; }
+.screen-layout { height: 100%; min-height: 0; max-height: 100%; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); padding: clamp(12px, 1.8vw, 22px); }
+.screen-status, .screen-qr { min-height: 0; overflow: hidden; }
+.screen-status { display: flex; flex-direction: column; }
+.screen-status .screen-reveal { flex: 1; min-height: 0; }
+.screen-qr { display: flex; flex-direction: column; justify-content: center; }
+.screen-qr img, .screen-qr .screen-qr-code { width: min(80%, 300px, 34vh); max-height: 34vh; }
+.screen-players { min-height: 0; max-height: 30vh; overflow: auto; }
+.screen-qr .screen-players-zone { min-height: 0; }
+
+/* Settings: utility surface, visually quieter than the live game. */
+.settings-page .panel { border-radius: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.18); }
+.settings-page .settings-head { padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.1); }
+.settings-page .settings-table-wrap { border: 1px solid rgba(255,255,255,.1); border-radius: 12px; }
+.settings-page .settings-table th { background: rgba(0,0,0,.16); }
+.settings-page .settings-table tr:hover td { background: rgba(216,255,62,.035); }
+
+/* Player board: song metadata remains legible without competing with the grid. */
+.card-page .cell-number { color: rgba(255,255,255,.92); text-shadow: 0 1px 8px rgba(0,0,0,.25); }
+.card-page .song-title { letter-spacing: .01em; }
+.card-page .song-artist { opacity: .8; }
+.hitster-player-page .hitster-round-panel { margin-top: 18px; }
+.hitster-player-page .hitster-cell { box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+
+/* Home: a single focal point with the technical links kept secondary. */
+.home-page { padding-top: 12px; }
+.home-hero { position: relative; min-height: 620px; gap: 18px; padding-top: 76px; }
+.home-hero::before { content: ''; position: absolute; top: 13%; left: 50%; width: min(80vw, 680px); height: 320px; transform: translateX(-50%); background: radial-gradient(circle, rgba(216,255,62,.14), transparent 68%); pointer-events: none; }
+.home-kicker { position: relative; z-index: 1; color: var(--lime); font-size: .72rem; font-weight: 900; letter-spacing: .22em; text-transform: uppercase; }
+.home-logo { position: relative; z-index: 1; width: min(62vw, 360px); filter: drop-shadow(0 22px 40px rgba(0, 0, 0, .54)); }
+.home-tagline { position: relative; z-index: 1; max-width: 430px; margin: 0; color: rgba(255,255,255,.72); font-size: .98rem; line-height: 1.55; }
+.home-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+.home-action { min-width: 190px; }
+.home-karaoke { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.24); color: var(--ink); box-shadow: none; }
+.home-auth-status { min-height: 1.2em; position: relative; z-index: 1; color: #ffaaa4; }
+.open-games { position: relative; z-index: 1; margin-top: 26px; }
+.open-games h2 { color: rgba(255,255,255,.54); }
+.open-game { background: rgba(7, 7, 10, .58); border-color: rgba(255,255,255,.12); transition: border-color .2s ease, transform .2s var(--ease-out), background .2s ease; }
+.open-game:hover { transform: translateY(-2px); border-color: rgba(216,255,62,.42); background: rgba(13, 14, 17, .78); }
+
+/* Admin and setup: the active song leads, supporting controls recede. */
+.admin-head h1, .setup-head h1, .settings-head h1 { letter-spacing: -.075em; }
+.current-song { background: radial-gradient(circle at 85% 20%, rgba(216,255,62,.13), transparent 30%), linear-gradient(145deg, #30283d, #171620); border: 1px solid rgba(216,255,62,.18); box-shadow: inset 0 0 50px rgba(216,255,62,.035); }
+.current-song h2 { font-size: clamp(2rem, 5vw, 3.8rem); line-height: .96; }
+.radio-controls .draw-button, .admin-controls .primary { min-height: 58px; font-size: 1.05rem; }
+.history-row, .admin-player, .setup-playlist, .karaoke-result, .karaoke-queue-item { transition: border-color .2s ease, background .2s ease, transform .2s var(--ease-out); }
+.history-row:hover, .admin-player:hover, .setup-playlist:hover, .karaoke-result:hover, .karaoke-queue-item:hover { transform: translateY(-2px); border-color: rgba(216,255,62,.38); }
+
+/* TV: make the reveal state the visual event of the room. */
+.screen-layout { border-color: rgba(216,255,62,.28); background: rgba(20,18,29,.92); }
+.screen-reveal { min-height: 300px; }
+.screen-reveal b { max-width: 100%; text-wrap: balance; }
+.screen-reveal.revealed { box-shadow: 0 0 0 4px rgba(216,255,62,.12), inset 0 0 55px rgba(216,255,62,.07); }
+.screen-player.is-valid { box-shadow: 0 0 0 3px rgba(54,214,106,.12); }
+
+/* Player card: retain the game-board feel, but connect it to the dark visual system. */
+.card-page .card-sheet { border-color: rgba(141,122,255,.86); box-shadow: 0 0 0 5px rgba(216,255,62,.08), 0 24px 70px rgba(0,0,0,.55), inset 0 0 48px rgba(141,122,255,.1); }
+.card-page .cell { transition: transform .18s var(--ease-out), border-color .18s ease, box-shadow .18s ease; }
+.card-page .cell:not(.empty):hover { transform: translateY(-2px); }
+.card-page .cell.marked { animation: bingo-mark .24s var(--ease-out); }
+@keyframes bingo-mark { 0% { transform: scale(.96); } 70% { transform: scale(1.035); } 100% { transform: scale(1); } }
+
+@media (max-width: 760px) {
+  .home-page { padding-left: 18px; padding-right: 18px; }
+  .home-hero { min-height: 570px; padding-top: 48px; }
+  .home-logo { width: min(72vw, 320px); }
+  .home-tagline { font-size: .9rem; }
+  .home-actions { width: 100%; }
+  .home-action { flex: 1 1 160px; min-width: 0; }
+  .current-song h2 { font-size: clamp(1.8rem, 10vw, 2.8rem); }
+  .admin-dashboard { grid-template-columns: 1fr; }
+  .admin-participants { position: static; order: -1; }
+  .admin-main { padding: 14px; }
+  .lyrics-sync { flex-wrap: wrap; }
+  .lyrics-sync > span { flex-basis: 100%; }
+  .screen-reveal { min-height: 220px; }
+  .screen-reveal .screen-song-text b { font-size: clamp(1.8rem, 10vw, 3rem); }
+  body:has(.screen-page) { overflow: hidden; }
+  .screen-layout { grid-template-columns: 1fr; grid-template-rows: minmax(220px, .9fr) minmax(0, 1.1fr); gap: 10px; }
+  .screen-qr { order: -1; padding: 8px; justify-content: flex-start; }
+  .screen-qr img, .screen-qr .screen-qr-code { width: min(48vw, 180px); max-height: 24vh; margin: 4px auto 8px; padding: 8px; }
+  .screen-qr > strong { font-size: .68rem; }
+  .screen-qr .join-url { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .screen-players { max-height: 18vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+/* UX system: shared states, focus and touch targets. */
+:root {
+  --surface-strong: rgba(18, 17, 25, .94);
+  --surface-soft: rgba(255,255,255,.055);
+  --focus-ring: 0 0 0 3px rgba(216,255,62,.42);
+  --space-page: clamp(18px, 4vw, 56px);
+}
+button, input, select, textarea, a { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.button { min-height: 44px; }
+.button:disabled { transform: none; filter: none; opacity: .58; cursor: wait; }
+.button.feedback-loading::after { content: ' ·'; animation: feedback-dots 1s steps(3, end) infinite; }
+.live-message { min-height: 1.25rem; margin: 0; color: var(--muted); }
+.live-message.is-success { color: #9af0a7; }
+.live-message.is-error { color: #ffaaa4; }
+.notice-error { border: 1px solid rgba(255,107,95,.45); color: #ffd2ce; background: rgba(255,107,95,.1); }
+@keyframes feedback-dots { 0%, 20% { content: ' ·'; } 40%, 60% { content: ' ··'; } 80%, 100% { content: ' ···'; } }
+
+/* Player join: short, sequential flow with the primary action at the bottom. */
+.mobile-join-page { width: min(100%, 560px); padding: 22px var(--space-page) 56px; }
+.mobile-join-page .brand { margin-bottom: 36px; }
+.join-progress { display: flex; gap: 7px; margin-bottom: 28px; color: rgba(255,255,255,.46); font-size: .68rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+.join-progress span { flex: 1; padding: 9px 10px; border-bottom: 2px solid rgba(255,255,255,.13); }
+.join-progress span.is-current { color: var(--lime); border-color: var(--lime); }
+.join-kicker { margin-bottom: 4px; }
+.join-lead { color: var(--muted); line-height: 1.55; margin: 0 0 26px; }
+.join-form { gap: 11px; }
+.join-form label { margin-top: 6px; }
+.join-form input { min-height: 52px; border-radius: 14px; background: rgba(8,9,11,.72); }
+.join-form .room-field { gap: 9px; }
+.join-form .room-field input { min-width: 0; }
+.join-form .room-field .button { white-space: nowrap; }
+.join-form > .button[type="submit"] { min-height: 52px; margin-top: 10px; border-radius: 15px; font-size: 1rem; }
+.mobile-waiting { padding-top: 48px; }
+.waiting-state { display: inline-flex; align-items: center; gap: 8px; padding: 11px 14px; border: 1px solid rgba(102,217,120,.28); border-radius: 999px; color: #b9efc3; background: rgba(102,217,120,.08); font-size: .82rem; }
+
+/* Player board: song context and explicit legend. */
+.card-page .mobile-current { color: var(--ink); background: rgba(216,255,62,.1); border-color: rgba(216,255,62,.42); }
+.mobile-current .current-label { display: block; margin-bottom: 5px; color: var(--lime); font-size: .68rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+.mobile-current b { line-height: 1.18; }
+.card-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 16px; margin: 13px 0 0; color: #5f6470; font-size: .68rem; font-weight: 750; }
+.card-page .cell { min-width: 44px; min-height: 44px; }
+.card-page .cell.marked::before { content: '✓'; width: 23px; height: 23px; top: 5px; left: 5px; z-index: 2; display: grid; place-items: center; color: #171616; background: var(--lime); border-radius: 50%; font-size: .85rem; font-weight: 950; transform: none; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.card-page .cell.marked::after { display: none; }
+
+/* Admin and TV hierarchy. */
+.admin-page, .setup-page { padding-left: var(--space-page); padding-right: var(--space-page); }
+.admin-head, .setup-head { align-items: center; }
+.admin-head h1, .setup-head h1 { margin-bottom: 5px; }
+.admin-head::after { content: 'Control en directe'; display: inline-flex; order: -1; align-items: center; padding: 7px 11px; border: 1px solid rgba(102,217,120,.28); border-radius: 999px; color: #b9efc3; background: rgba(102,217,120,.08); font-size: .7rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
+.wizard-steps { position: sticky; top: 12px; z-index: 4; padding: 8px; border: 1px solid rgba(255,255,255,.1); border-radius: 16px; background: rgba(12,11,17,.88); backdrop-filter: blur(14px); }
+.wizard-steps li { min-height: 48px; }
+.wizard-actions { position: sticky; bottom: 12px; z-index: 3; padding: 12px 0 0; background: linear-gradient(180deg, transparent, rgba(18,17,25,.94) 28%); }
+.screen-layout { position: relative; overflow: hidden; }
+.screen-layout::before { content: 'BINGO MUSICAL · EN DIRECTE'; position: absolute; top: 14px; left: 28px; color: rgba(23,59,89,.58); font-size: .65rem; font-weight: 900; letter-spacing: .16em; }
+.screen-qr { min-width: 0; }
+.screen-qr .join-url { max-width: 100%; }
+.screen-qr-head { width: 100%; }
+.screen-players-zone { width: 100%; }
+.screen-room-code { margin-top: 12px; font-size: 1.1rem; }
+.screen-room-code b { display: inline-block; margin-left: 5px; color: #173b59; letter-spacing: .16em; }
+.screen-state-label { align-self: flex-start; margin: 0 0 12px; color: #547184; font-size: .72rem; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; }
+
+@media (max-width: 760px) {
+  .mobile-join-page { padding-left: 18px; padding-right: 18px; }
+  .join-progress { margin-bottom: 20px; }
+  .join-form .room-field { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+  .join-form .room-field .button { padding-left: 12px; padding-right: 12px; }
+  .card-legend { font-size: .6rem; gap: 7px 10px; }
+  .admin-head::after { order: 0; }
+  .screen-layout::before { top: 8px; left: 14px; font-size: .56rem; }
+}

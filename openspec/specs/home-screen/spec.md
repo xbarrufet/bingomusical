@@ -98,3 +98,14 @@ La portada principal del organizador SHALL mostrar un icono de engranaje que abr
 #### Scenario: Usuario no autenticado
 - **WHEN** un usuario sin sesión pulsa el acceso directo de mantenimiento o navega a su pantalla
 - **THEN** se muestra el flujo de login existente y no se exponen datos del catálogo
+
+### Requirement: Accessos de xarxa visibles sense scroll
+La portada d’administració d’escriptori SHALL mostrar els QR d’accés en una columna lateral dreta, separada del bloc principal de la portada, perquè siguin visibles sense haver de desplaçar la pàgina en una pantalla d’escriptori habitual.
+
+#### Scenario: Portada d’escriptori amb accessos
+- **WHEN** l’organitzador obre la portada des d’un ordinador o una pantalla ampla
+- **THEN** els QR d’Admin mòbil i Jugadors apareixen a la columna dreta i els seus enllaços continuen disponibles
+
+#### Scenario: Portada estreta
+- **WHEN** la portada es visualitza en una pantalla estreta
+- **THEN** el bloc d’accessos s’apila sota el contingut principal sense desbordament horitzontal

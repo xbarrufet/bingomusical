@@ -66,8 +66,11 @@ async function main() {
     assert.strictEqual((await call(base, `/api/games/${game.id}/lyrics/offset`, { offsetMs: 0 }, 'POST', tvHeaders(tv))).data.offsetMs, 0);
     assert.strictEqual((await call(base, `/api/games/${other.id}/lyrics/offset`, { deltaMs: 500 }, 'POST', tvHeaders(tv))).status, 403);
 
+    // L'inici ja està autoritzat per a la TV; Descobriment el rebutja per regla de domini, no per permisos.
+    assert.strictEqual((await call(base, `/api/games/${game.id}/start`, {}, 'POST', tvHeaders(tv))).status, 400);
+
     // Accions no permeses i altres partides.
-    for (const action of ['close', 'start', 'playlist', 'join', 'lyrics/prefetch', 'tv/pair']) {
+    for (const action of ['close', 'playlist', 'join', 'lyrics/prefetch', 'tv/pair']) {
       assert.strictEqual((await call(base, `/api/games/${game.id}/${action}`, { code: 'ZZZZZZ' }, 'POST', tvHeaders(tv))).status, 403, action);
     }
     assert.strictEqual(games.get(game.id).status, 'playing', 'la TV no ha pogut tancar la partida');

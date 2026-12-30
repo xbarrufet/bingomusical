@@ -16,7 +16,7 @@ const organizerActions = {
 };
 
 // Una TV vinculada només pot executar aquestes accions, i només sobre la seva partida.
-const TV_ACTIONS = new Set(['pause', 'resume', 'reveal', 'draw', 'lyrics/offset', 'karaoke/play', 'hitster/resolve', 'hitster/validate', 'hitster/confirm', 'hitster/round']);
+const TV_ACTIONS = new Set(['start', 'pause', 'resume', 'reveal', 'draw', 'lyrics/offset', 'karaoke/play', 'hitster/resolve', 'hitster/validate', 'hitster/confirm', 'hitster/round']);
 
 async function handle(req, res, url) {
   try { return await route(req, res, url); }

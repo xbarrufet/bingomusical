@@ -115,3 +115,21 @@ Un jugador que entra a una sala de Karaoke SHALL veure la pantalla de Karaoke en
 #### Scenario: Sessió finalitzada
 - **WHEN** l'organitzador finalitza la sessió
 - **THEN** el jugador veu que la sessió ha acabat
+
+### Requirement: Player entry uses two clear stages
+La pantalla d’entrada del Player SHALL present the flow as two stages: `Sala` before submission and `Dins` after a successful registration; the player name SHALL remain a field within the first stage.
+
+#### Scenario: Player opens the join form
+- **WHEN** the player opens `/player` before joining
+- **THEN** the progress indicator shows `1 Sala` and `2 Dins`, and the form asks for both room code and player name
+
+#### Scenario: Player enters the lobby
+- **WHEN** the player submits valid room and name data
+- **THEN** the waiting screen shows the player as inside the room and keeps the existing connected/waiting status
+
+### Requirement: Waiting screen starts near the top
+The waiting screen SHALL place the Bingo Musical brand and confirmed-entry content near the top of the mobile viewport without unnecessary vertical centering space.
+
+#### Scenario: Player waits for the game
+- **WHEN** a player has joined a lobby that has not started
+- **THEN** the screen shows the brand, room confirmation, player-inside message, explanatory text and connected waiting badge in a compact top-aligned layout

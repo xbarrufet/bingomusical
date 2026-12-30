@@ -1,38 +1,38 @@
 # hitster-bso-round-validation Specification
 
 ## Purpose
-Permet a l’administrador revisar, corregir i confirmar les respostes d’una ronda Hitster BSO abans que els jugadors puguin marcar caselles.
+Permet a l’administrador revisar i corregir les respostes d’una ronda Hitster BSO des que acaba la música fins que avança a la pregunta següent.
 
 ## Requirements
 
 ### Requirement: Estat de validació per resposta
-Cada resposta d’una ronda SHALL conservar un resultat de validació separat del resultat automàtic i SHALL poder estar pendent, correcta o incorrecta.
+Cada resposta SHALL conservar el resultat automàtic i el resultat de validació actual, que pot ser pendent, correcta o incorrecta.
 
-#### Scenario: Resposta automàtica correcta
-- **WHEN** una resposta numèrica o sí/no és correcta segons el servidor
-- **THEN** apareix amb validació correcta per defecte
+#### Scenario: Resposta automàtica
+- **WHEN** una resposta es pot corregir automàticament
+- **THEN** apareix amb el resultat automàtic correcte o incorrecte per defecte
 
 #### Scenario: Resposta de text pendent
 - **WHEN** acaba el temps i hi ha una resposta de títol
 - **THEN** apareix com a pendent de validació administrativa
 
 ### Requirement: Revisió administrativa de respostes
-Quan acaba el temps, administració i TV vinculada SHALL veure totes les respostes amb un control OK editable i SHALL poder modificar tant els resultats automàtics com els pendents.
+Quan acaba la música, administració i TV vinculada SHALL mostrar els controls `Correcta` i `Incorrecta` per a totes les respostes i SHALL permetre canviar-ne el resultat fins que s’avanci a la pregunta següent.
 
-#### Scenario: Correcció manual d’un automàtic
-- **WHEN** l’administrador desmarca una resposta automàticament correcta
-- **THEN** la resposta passa a incorrecta i el jugador perd el dret a marcar
+#### Scenario: Canviar una resposta automàtica
+- **WHEN** l’administrador o la TV prem `Incorrecta` sobre una resposta automàticament correcta, o `Correcta` sobre una resposta automàticament incorrecta
+- **THEN** la resposta adopta el nou resultat de validació
 
-#### Scenario: Validació manual d’un títol
-- **WHEN** l’administrador marca OK en una resposta de text pendent
-- **THEN** la resposta passa a correcta i queda preparada per al marcatge
+#### Scenario: Validar una resposta de text
+- **WHEN** l’administrador o la TV prem `Correcta` o `Incorrecta` sobre una resposta de text pendent
+- **THEN** la resposta deixa l’estat pendent i adopta el resultat premut
 
 #### Scenario: Feedback visual
 - **WHEN** una resposta està validada com a correcta
 - **THEN** la targeta de resposta del jugador es mostra en verd tant a administració com a TV
 
 #### Scenario: Validació des de TV
-- **WHEN** una TV vinculada marca o desmarca el control OK d’un jugador
+- **WHEN** una TV vinculada prem `Correcta` o `Incorrecta` sobre qualsevol resposta després que acabi la música
 - **THEN** el resultat validat s’actualitza per a Admin, TV i jugador
 
 ### Requirement: Estat de respostes a administració i TV
@@ -46,41 +46,33 @@ Administració i TV SHALL diferenciar els jugadors que ja han contestat dels que
 - **WHEN** encara no ha contestat cap jugador
 - **THEN** tots els jugadors connectats apareixen com a pendents
 
-### Requirement: Confirmació de ronda
-L’administrador o una TV vinculada SHALL confirmar explícitament la validació de la ronda abans que qualsevol jugador pugui marcar una casella.
+### Requirement: Finalització de la revisió i avanç de ronda
+La revisió SHALL romandre editable fins que l’administrador o la TV prem `Continua`; aquesta acció SHALL tancar la revisió actual i iniciar la pregunta següent.
 
-#### Scenario: Confirmació incompleta
-- **WHEN** encara hi ha respostes pendents de validació
-- **THEN** el botó de confirmació roman desactivat o exigeix resoldre-les abans
+#### Scenario: Resposta pendent durant la revisió
+- **WHEN** acaba la música i una resposta de text encara no s’ha marcat com correcta o incorrecta
+- **THEN** continua visible com a pendent i els controls `Correcta` i `Incorrecta` continuen disponibles
 
-#### Scenario: Confirmació correcta
-- **WHEN** l’administrador confirma la ronda amb totes les respostes resoltes
-- **THEN** la ronda queda confirmada i els jugadors amb resposta OK poden marcar una casella del color de la pregunta
-
-#### Scenario: Confirmació des de TV
-- **WHEN** una TV vinculada confirma la ronda amb totes les respostes resoltes
-- **THEN** la ronda queda confirmada amb el mateix resultat que si ho fes l’administrador
-
-#### Scenario: Intent abans de confirmar
-- **WHEN** un jugador amb resposta correcta intenta marcar abans de la confirmació
-- **THEN** el servidor rebutja el marcatge
+#### Scenario: Continuar a la següent pregunta
+- **WHEN** l’administrador o la TV prem `Continua` després de revisar les respostes
+- **THEN** s’inicia la següent ronda i les respostes de la ronda anterior ja no es poden modificar des de la pantalla actual
 
 ### Requirement: Persistència de la correcció administrativa
-Els canvis de validació i la confirmació de ronda SHALL quedar desats i SHALL sobreviure a una consulta posterior o reconnexió.
+Els canvis de validació SHALL quedar desats i SHALL sobreviure a una consulta posterior o reconnexió mentre la ronda actual encara és visible.
 
 #### Scenario: Recarregar administració
 - **WHEN** l’administrador recarrega la partida després de modificar una resposta
 - **THEN** veu el resultat manual conservat
 
-#### Scenario: Reconnexió del jugador
-- **WHEN** un jugador torna després de confirmar la ronda
-- **THEN** veu que pot marcar només si la seva resposta està validada com a correcta
+#### Scenario: Reconnexió durant la revisió
+- **WHEN** un client torna a consultar la partida abans de prémer `Continua`
+- **THEN** veu el resultat de validació més recent de cada resposta
 
 ### Requirement: Comandament remot de TV
-Una TV vinculada SHALL poder validar respostes, confirmar la ronda i iniciar la següent pregunta, però SHALL quedar limitada a la partida Hitster BSO vinculada.
+Una TV vinculada SHALL poder modificar qualsevol resposta revelada i iniciar la següent pregunta, però SHALL quedar limitada a la partida Hitster BSO vinculada.
 
 #### Scenario: Avançar des de TV
-- **WHEN** la TV vinculada prem «Nova pregunta» després de confirmar la ronda
+- **WHEN** la TV vinculada prem `Continua` després de revisar la ronda
 - **THEN** s’inicia la següent ronda de la mateixa partida
 
 #### Scenario: Acció no permesa

@@ -39,7 +39,7 @@ Les caselles de colors SHALL utilitzar colors saturats i prou contrastats per di
 - **THEN** la casella conserva la seva identitat de color i mostra un estat marcat clar
 
 ### Requirement: Resum de respostes a TV
-La pantalla TV SHALL mostrar l’estat de cada jugador, separar contestats i pendents, i permetre validar respostes i confirmar la ronda quan està vinculada com a comandament remot.
+La pantalla TV SHALL mostrar l’estat de cada jugador, separar contestats i pendents, i permetre revisar qualsevol resposta des que acaba la música fins que s’avança a la pregunta següent.
 
 #### Scenario: Abans del final
 - **WHEN** la ronda està activa
@@ -55,8 +55,8 @@ La pantalla TV SHALL mostrar l’estat de cada jugador, separar contestats i pen
 
 #### Scenario: Validació interactiva a TV
 - **WHEN** la TV està vinculada a la partida
-- **THEN** cada resposta mostra un control OK que el grup pot activar o desactivar
+- **THEN** cada resposta mostra els controls `Correcta` i `Incorrecta`, independentment de si el resultat actual és correcte, incorrecte o pendent
 
 #### Scenario: Avanç del joc a TV
-- **WHEN** totes les respostes estan resoltes i la ronda està confirmada
-- **THEN** la TV mostra el control per iniciar la següent pregunta
+- **WHEN** la música ha acabat i el grup prem `Continua`
+- **THEN** la revisió de la ronda es tanca i la TV inicia la següent pregunta; els controls de la ronda anterior deixen d’estar disponibles
