@@ -10,12 +10,13 @@ export function adminConsoleSongHtml() {
   return '<div class="current-song screen-reveal admin-screen-song admin-console-current-song"><img class="admin-song-cover" id="admin-current-song-cover" alt="" hidden><div class="admin-console-song-meta"><div class="label">Cançó actual</div><h2 id="admin-current-song-title">Esperant la cançó...</h2><p class="current-song-meta"><span id="admin-current-song-artist"></span></p><span class="admin-console-song-year" id="admin-current-song-year"></span></div><span class="admin-console-song-number" id="admin-current-song-number"></span></div>';
 }
 
-export function adminConsoleNextHtml() {
-  return '<div class="admin-console-actions"><button class="button secondary admin-console-pause" id="admin-pause" type="button">⏸ Pausa</button><button class="button primary draw-button" id="admin-next" type="button">Següent</button></div>';
+export function adminConsoleNextHtml({ reveal = false } = {}) {
+  const revealButton = reveal ? '<button class="button secondary admin-console-reveal" id="admin-reveal" type="button" disabled>Revela</button>' : '';
+  return `<div class="admin-console-actions ${reveal ? 'has-reveal' : ''}"><button class="button secondary admin-console-pause" id="admin-pause" type="button">⏸ Pausa</button>${revealButton}<button class="button primary draw-button" id="admin-next" type="button">Següent</button></div>`;
 }
 
-export function adminConsoleDashboard({ specificHtml = '', asideHtml = '', dashboardClass = 'is-solo', mainClass = '' }) {
-  return `<div class="admin-dashboard ${dashboardClass}"><section class="panel admin-main ${mainClass}">${adminConsoleSongHtml()}${adminConsoleNextHtml()}${specificHtml}</section>${asideHtml}</div>`;
+export function adminConsoleDashboard({ specificHtml = '', asideHtml = '', dashboardClass = 'is-solo', mainClass = '', reveal = false }) {
+  return `<div class="admin-dashboard ${dashboardClass}"><section class="panel admin-main ${mainClass}">${adminConsoleSongHtml()}${adminConsoleNextHtml({ reveal })}${specificHtml}</section>${asideHtml}</div>`;
 }
 
 export function renderAdminConsoleSong({ title = '', artist = '', year = '', image = '', number = '' } = {}) {
@@ -41,6 +42,17 @@ export function setAdminConsolePause({ paused = false, disabled = false } = {}) 
   button.textContent = paused ? '▶ Play' : '⏸ Pausa';
   button.disabled = Boolean(disabled);
   button.setAttribute('aria-label', paused ? 'Reprendre la cançó' : 'Pausar la cançó');
+}
+
+export function setAdminConsoleReveal({ revealed = false, disabled = false } = {}) {
+  const button = document.querySelector('#admin-reveal');
+  if (!button) return;
+  button.disabled = Boolean(disabled || revealed);
+  button.textContent = revealed ? 'Revelada ✓' : 'Revela';
+}
+
+export function mountAdminConsoleReveal(handler) {
+  document.querySelector('#admin-reveal')?.addEventListener('click', event => handler(event.currentTarget, event));
 }
 
 export function mountAdminConsoleNext(handler) {

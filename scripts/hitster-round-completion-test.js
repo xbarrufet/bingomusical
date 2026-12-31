@@ -5,7 +5,7 @@ for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE
   process.env[key] = '';
 
 const assert = require('assert');
-const { answerHitster, getGameView } = require('../server/services/game-service');
+const { answerHitster, getGameView, resolveHitsterAnswer, revealHitsterRound, startHitsterRound } = require('../server/services/game-service');
 
 const soundtrack = { mediaType: 'movie', title: 'Pel·lícula', releaseYear: 2020, directors: [], cast: [] };
 const game = (id, players, deadlineAt = Date.now() + 60000) => ({
@@ -44,21 +44,35 @@ async function main() {
     { id: 'p2', name: 'Berta' }
   ];
   const active = game('UNIT01', players);
-  active.players.push({ id: 'late', name: 'Tardà' });
   await answerHitster(active, { playerId: 'p1', value: 'Resposta 1' });
-  assert.strictEqual(active.hitster.currentRound.status, 'answering');
   await answerHitster(active, { playerId: 'p2', value: 'Resposta 2' });
-  assert.strictEqual(active.hitster.currentRound.status, 'revealed');
-  assert.deepStrictEqual(
-    active.hitster.currentRound.answers.map(answer => answer.validationStatus),
-    ['pending', 'pending']
-  );
-  await assert.rejects(() => answerHitster(active, { playerId: 'late', value: 'Resposta tardana' }), /temps de resposta|ronda/);
+  // Tots han respost: la ronda continua oberta fins que es revela.
+  assert.strictEqual(active.hitster.currentRound.status, 'answering');
+  await assert.rejects(() => resolveHitsterAnswer(active, { playerId: 'p1', correct: true }), /revelar/);
 
-  const noPlayers = game('UNIT02', [], Date.now() - 1);
-  const view = await getGameView(noPlayers, 'admin');
-  assert.strictEqual(view.hitster.round.status, 'revealed');
-  console.log('Hitster round completion test OK · totes respostes, pending, late join i deadline');
+  // Deadline: només es pausa (una vegada) i la ronda segueix oberta.
+  const expired = game('UNIT02', players, Date.now() - 1);
+  const view = await getGameView(expired, 'admin');
+  assert.strictEqual(view.hitster.round.status, 'answering');
+  assert.ok(expired.hitster.currentRound.pauseRequestedAt);
+  const firstPause = expired.hitster.currentRound.pauseRequestedAt;
+  await getGameView(expired, 'admin');
+  assert.strictEqual(expired.hitster.currentRound.pauseRequestedAt, firstPause);
+  assert.strictEqual(view.hitster.round.startOffsetMs, undefined);
+  // Es pot respondre després de la pausa fins que es revela.
+  await answerHitster(expired, { playerId: 'p1', value: 'Tard' });
+
+  // Revela: tanca respostes, mostra solució, idempotent.
+  await revealHitsterRound(expired);
+  assert.strictEqual(expired.hitster.currentRound.status, 'revealed');
+  assert.ok(expired.hitster.currentRound.solution);
+  await revealHitsterRound(expired);
+  assert.strictEqual(expired.hitster.currentRound.status, 'revealed');
+  await assert.rejects(() => answerHitster(expired, { playerId: 'p2', value: 'Molt tard' }), /temps de resposta|ronda/);
+
+  // La cançó següent queda bloquejada fins revelar.
+  await assert.rejects(() => startHitsterRound(active, { id: 'org' }), /pregunta activa|encara no|Ja hi ha/);
+  console.log('Hitster round completion test OK · deadline pausa, tots han respost no tanca, revela i bloqueig');
 }
 
 main().catch(error => {

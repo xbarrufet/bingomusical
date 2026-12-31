@@ -27,6 +27,7 @@ const TV_ACTIONS = new Set([
   'hitster/resolve',
   'hitster/validate',
   'hitster/confirm',
+  'hitster/reveal',
   'hitster/data/edit',
   'hitster/data/confirm',
   'hitster/round'
@@ -148,6 +149,7 @@ async function route(req, res, url) {
   if (action === 'hitster/round') return send(res, 200, await service.startHitsterRound(game, organizer));
   if (action === 'hitster/resolve' || action === 'hitster/validate')
     return send(res, 200, await service.resolveHitsterAnswer(game, await body(req)));
+  if (action === 'hitster/reveal') return send(res, 200, await service.revealHitsterRound(game));
   if (action === 'hitster/confirm') return send(res, 200, await service.confirmHitsterRound(game));
   if (action === 'hitster/data/edit') return send(res, 200, await service.editHitsterCustomData(game, await body(req)));
   if (action === 'hitster/data/confirm') return send(res, 200, await service.confirmHitsterCustomData(game, await body(req)));
