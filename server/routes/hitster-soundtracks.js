@@ -1,6 +1,8 @@
 const { body, send } = require('../response');
 const { requireOrganizer } = require('../auth/organizer-auth');
 const store = require('../db/hitster-soundtracks');
+const { getSpotifyTrackDetails, spotifyTrackId } = require('../spotify/client');
+const { cleanAlbumQuery, searchTmdb, tmdbDraft } = require('../services/tmdb-service');
 const { normalizeInput, toRow, validationError } = require('../services/hitster-soundtrack-service');
 
 function errorResponse(res, error, index = null) {
@@ -18,6 +20,10 @@ function errorResponse(res, error, index = null) {
       code: 'spotify_id_conflict',
       ...(index === null ? {} : { index })
     });
+  if (error?.code === 'spotify_not_connected')
+    return send(res, 409, { error: 'Connecta primer Spotify per consultar cançons', code: 'spotify_not_connected' });
+  if (error?.code === 'tmdb_not_configured' || error?.code === 'tmdb_unavailable')
+    return send(res, error.status || 502, { error: error.message, code: error.code });
   return send(res, 500, { error: error?.message || 'No s’ha pogut actualitzar el catàleg Hitster', code: 'hitster_catalog_error' });
 }
 
@@ -32,6 +38,29 @@ async function handle(req, res, url) {
   const organizer = await requireOrganizer(req, res);
   if (!organizer) return true;
   try {
+    // Alta guiada: cançó de Spotify (i entrada existent), cerca a TMDB i esborrany de detalls.
+    if (req.method === 'GET' && id === 'lookup') {
+      const spotifyId = spotifyTrackId(url.searchParams.get('spotify'));
+      if (!spotifyId) throw validationError('spotify', 'No és un codi, URI o URL de cançó de Spotify');
+      const track = await getSpotifyTrackDetails(spotifyId, organizer.id);
+      if (!track) return send(res, 404, { error: 'Spotify no troba aquesta cançó', code: 'spotify_track_not_found' });
+      return send(res, 200, {
+        track: {
+          spotifyId: track.id,
+          trackTitle: track.title,
+          artist: track.artist,
+          albumTitle: track.albumTitle,
+          popularity: track.popularity,
+          image: track.image
+        },
+        query: cleanAlbumQuery(track.albumTitle, track.title),
+        existing: await store.findBySpotifyId(track.id)
+      });
+    }
+    if (req.method === 'GET' && id === 'tmdb' && parts[4] === 'search')
+      return send(res, 200, await searchTmdb(url.searchParams.get('query')));
+    if (req.method === 'GET' && id === 'tmdb' && parts[4] === 'details')
+      return send(res, 200, await tmdbDraft(url.searchParams.get('type'), url.searchParams.get('id')));
     if (req.method === 'GET' && !id) {
       return send(
         res,

@@ -51,6 +51,43 @@ function normalizeDocument(input) {
   return { tracks };
 }
 
+// Edició parcial: valida només els camps presents. `spotify_id` és immutable.
+function normalizePatch(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw validationError('track', 'Ha de ser un objecte JSON');
+  if ('spotify_id' in input || 'spotifyId' in input) throw validationError('spotify_id', 'No es pot modificar');
+  const pick = (...keys) => keys.find(key => input[key] !== undefined);
+  const patch = {};
+  const fields = [
+    ['track_title', ['track_title', 'trackTitle']],
+    ['artist_name', ['artist_name', 'artistName']],
+    ['artist_type', ['artist_type', 'artistType']],
+    ['release_year', ['release_year', 'releaseYear']]
+  ];
+  for (const [field, keys] of fields) {
+    const key = pick(...keys);
+    if (key === undefined) continue;
+    const value = text(input[key]);
+    if (!value) throw validationError(field, 'És obligatori');
+    patch[field] = value;
+  }
+  if (patch.artist_type !== undefined) {
+    patch.artist_type = patch.artist_type.toLowerCase();
+    if (!ARTIST_TYPES.has(patch.artist_type)) throw validationError('artist_type', 'Ha de ser artista, grupo o desconocido');
+  }
+  if (patch.release_year !== undefined) {
+    const year = Number(patch.release_year);
+    if (!Number.isInteger(year) || year < 1800 || year > 2200) throw validationError('release_year', 'Ha de ser un any vàlid');
+    patch.release_year = year;
+  }
+  const activeKey = pick('is_active', 'isActive');
+  if (activeKey !== undefined) {
+    if (typeof input[activeKey] !== 'boolean') throw validationError('isActive', 'Ha de ser booleà');
+    patch.is_active = input[activeKey];
+  }
+  if (!Object.keys(patch).length) throw validationError('track', 'No hi ha cap camp a modificar');
+  return patch;
+}
+
 function normalizeReview(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw validationError('review', 'Ha de ser un objecte');
   const spotifyId = text(input.spotify_id || input.spotifyId);
@@ -90,4 +127,4 @@ function toPublicTrack(row) {
     updatedAt: row.updated_at
   };
 }
-module.exports = { normalizeTrack, normalizeDocument, normalizeReview, toPublicTrack, validationError };
+module.exports = { normalizeTrack, normalizePatch, normalizeDocument, normalizeReview, toPublicTrack, validationError };

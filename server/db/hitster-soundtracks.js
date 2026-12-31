@@ -58,6 +58,15 @@ async function getById(id) {
   return toPublic(data);
 }
 
+async function findBySpotifyId(spotifyId) {
+  const needle = String(spotifyId || '');
+  if (!needle) return null;
+  if (isMemory()) return toPublic([...hitsterSoundtracks.values()].find(row => row.spotify_id === needle) || null);
+  const { data, error } = await supabase.from('hitster_soundtracks').select('*').eq('spotify_id', needle).maybeSingle();
+  if (error) throw dbError(error);
+  return toPublic(data);
+}
+
 async function create(row) {
   if (isMemory()) {
     if ([...hitsterSoundtracks.values()].some(item => item.spotify_id === row.spotify_id)) {
@@ -115,4 +124,4 @@ async function importRows(rows) {
   return (data || []).map(toPublic);
 }
 
-module.exports = { list, getById, create, update, importRows, isDuplicate };
+module.exports = { list, getById, findBySpotifyId, create, update, importRows, isDuplicate };

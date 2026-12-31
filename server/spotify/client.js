@@ -16,6 +16,16 @@ function spotifyPlaylistId(url) {
     null
   );
 }
+// ID de cançó a partir d'un ID net, una URI (spotify:track:...) o una URL d'open.spotify.com.
+function spotifyTrackId(input) {
+  const value = String(input || '').trim();
+  return (
+    value.match(/open\.spotify\.com\/(?:intl-[^/]+\/)?track\/([A-Za-z0-9]+)/)?.[1] ||
+    value.match(/^spotify:track:([A-Za-z0-9]+)$/)?.[1] ||
+    value.match(/^([A-Za-z0-9]{10,30})$/)?.[1] ||
+    null
+  );
+}
 function normalizeText(value) {
   return String(value || '')
     .normalize('NFD')
@@ -67,7 +77,7 @@ async function spotifyAccessToken(organizerId) {
   const cached = accessTokens.get(organizerId);
   if (cached && Date.now() < cached.expiresAt - 60000) return cached.accessToken;
   const credentials = await credentialsStore.getCredentials(organizerId);
-  if (!credentials) throw new Error('Configura primer les credencials de Spotify');
+  if (!credentials) throw Object.assign(new Error('Configura primer les credencials de Spotify'), { code: 'spotify_not_connected' });
   const refreshToken = await credentialsStore.getRefreshToken(organizerId);
   const token = await spotifyTokenRequest({ grant_type: 'refresh_token', refresh_token: refreshToken }, credentials);
   accessTokens.set(organizerId, { accessToken: token.access_token, expiresAt: Date.now() + Number(token.expires_in || 3600) * 1000 });
@@ -347,6 +357,19 @@ async function playSpotifySong(game, song, organizerId, { positionMs = 0 } = {})
     year: String(track.album?.release_date || song.year || '').slice(0, 4) || null
   };
 }
+// Fa sonar una cançó per ID, URI o URL sense partida (previsualització a Settings); null si el codi no és vàlid.
+async function playSpotifyTrackById(input, organizerId) {
+  const id = spotifyTrackId(input);
+  if (!id) return null;
+  const device = await findDevice(organizerId, 3);
+  if (!device)
+    throw Object.assign(
+      new Error('Obre Spotify en un mòbil, ordinador o altaveu i inicia una cançó perquè aparegui com a dispositiu disponible'),
+      { code: 'spotify_no_device', status: 409 }
+    );
+  await playOnDevice(device, [`spotify:track:${id}`], organizerId, 0);
+  return { spotifyId: id, deviceName: device.name || null };
+}
 async function syncSpotifyPlaylist(playlist, organizerId) {
   const playlistId = spotifyPlaylistId(playlist.spotifyUrl);
   if (!playlistId) throw new Error('La playlist no té una URL de Spotify vàlida');
@@ -410,9 +433,28 @@ async function getSpotifyTrack(trackId, organizerId) {
   }
 }
 
+// Dades completes d'una cançó per al catàleg BSO (àlbum i popularitat inclosos); null si no existeix.
+async function getSpotifyTrackDetails(trackId, organizerId) {
+  const id = spotifyTrackId(trackId);
+  if (!id) return null;
+  try {
+    const track = await spotifyRequest(`https://api.spotify.com/v1/tracks/${id}`, {}, organizerId);
+    if (!track?.id) return null;
+    return {
+      ...karaokeTrack(track),
+      albumTitle: String(track.album?.name || '').trim() || null,
+      popularity: Number.isInteger(track.popularity) ? track.popularity : null
+    };
+  } catch (error) {
+    if (error.status === 404 || error.status === 400) return null;
+    throw error;
+  }
+}
+
 async function playerCommand(path, organizerId, attempts = 1, preferredId = null) {
   const device = await findDevice(organizerId, attempts, preferredId);
-  if (!device) throw new Error('Obre Spotify en un dispositiu actiu abans de continuar');
+  if (!device)
+    throw Object.assign(new Error('Obre Spotify en un dispositiu actiu abans de continuar'), { code: 'spotify_no_device', status: 409 });
   await spotifyRequest(
     `https://api.spotify.com/v1/me/player/${path}?device_id=${encodeURIComponent(device.id)}`,
     { method: 'PUT' },
@@ -482,6 +524,9 @@ module.exports = {
   listSpotifyDevices,
   searchSpotifyTracks,
   getSpotifyTrack,
+  getSpotifyTrackDetails,
+  playSpotifyTrackById,
+  spotifyTrackId,
   syncSpotifyPlaylist,
   pauseSpotify,
   resumeSpotify,

@@ -1,7 +1,7 @@
 const { body, send } = require('../response');
 const { requireOrganizer } = require('../auth/organizer-auth');
 const store = require('../db/hitster-music');
-const { normalizeDocument, validationError } = require('../services/hitster-music-service');
+const { normalizeDocument, normalizePatch } = require('../services/hitster-music-service');
 function errorResponse(res, error) {
   if (error?.code === 'validation_error') return send(res, 400, { error: error.message, code: error.code, field: error.field });
   if (store.isDuplicate(error) || error?.code === '23505')
@@ -34,8 +34,7 @@ async function handle(req, res, url) {
     }
     if (req.method === 'PATCH' && action === 'tracks' && id) {
       const payload = await body(req);
-      if (typeof payload.isActive !== 'boolean') throw validationError('isActive', 'Ha de ser booleà');
-      const result = await store.toggleTrack(id, payload.isActive);
+      const result = await store.updateTrack(id, normalizePatch(payload));
       return result ? send(res, 200, result) : send(res, 404, { error: 'Cançó no trobada' });
     }
     return false;

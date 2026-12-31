@@ -2,7 +2,13 @@ const { authenticateOrganizer, requireOrganizer } = require('../auth/organizer-a
 const { spotifyScopes, spotifyRedirectUri } = require('../spotify/config');
 const credentialsStore = require('../spotify/credentials');
 const { allPlaylists } = require('../services/playlist-service');
-const { syncSpotifyPlaylist, listSpotifyPlaylists, listSpotifyDevices } = require('../services/spotify-service');
+const {
+  syncSpotifyPlaylist,
+  listSpotifyPlaylists,
+  listSpotifyDevices,
+  playSpotifyTrackById,
+  pauseSpotify
+} = require('../services/spotify-service');
 const { body, send } = require('../response');
 const { getGame, playlistLimitsFor } = require('../games-catalog');
 
@@ -63,6 +69,27 @@ async function handle(req, res, url) {
     const playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
     if (!playlist) return send(res, 400, { error: 'Playlist no trobada' });
     return send(res, 200, await syncSpotifyPlaylist(playlist, organizer.id));
+  }
+  if (req.method === 'POST' && (parts[2] === 'play-track' || parts[2] === 'pause')) {
+    const organizer = await requireOrganizer(req, res);
+    if (!organizer) return true;
+    const testToken = process.env.NODE_ENV === 'test' && process.env.SPOTIFY_TEST_ACCESS_TOKEN;
+    if (!testToken && !(await credentialsStore.status(organizer.id)).authenticated)
+      return send(res, 401, { error: 'Connecta primer el compte de Spotify', code: 'spotify_auth_required' });
+    try {
+      if (parts[2] === 'pause') {
+        await pauseSpotify(organizer.id);
+        return send(res, 200, { playing: false });
+      }
+      const result = await playSpotifyTrackById((await body(req)).spotifyId, organizer.id);
+      return result
+        ? send(res, 200, { playing: true, ...result })
+        : send(res, 400, { error: 'No és una cançó de Spotify vàlida', code: 'validation_error' });
+    } catch (error) {
+      if (error.code === 'spotify_not_connected')
+        return send(res, 401, { error: 'Connecta primer el compte de Spotify', code: 'spotify_auth_required' });
+      return send(res, error.status || 500, { error: error.message, code: error.code || 'spotify_error' });
+    }
   }
   return false;
 }

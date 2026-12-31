@@ -580,3 +580,38 @@ button.hitster-state-badge.is-toggle:hover, button.hitster-state-badge.is-toggle
 button.hitster-state-badge.is-toggle:disabled { opacity:.5; }
 .state-pending .hitster-state-badge.is-toggle { background:var(--state); color:#10121c; }
 .hitster-answer-row .hitster-state-badge { margin-left:auto; font-size:1.1em; }
+
+/* Settings: taula de catàleg compacta, accions sempre visibles i edició en línia */
+.settings-grid { grid-template-columns: minmax(260px, .6fr) minmax(0, 1.6fr); }
+.settings-page .settings-table { min-width: 640px; }
+.settings-page .settings-table td:last-child { white-space: nowrap; }
+.settings-page .catalog-actions { flex-wrap: nowrap; }
+.settings-page .settings-table tr.is-editing td { background: rgba(216,255,62,.05); }
+.settings-page .settings-table tr.is-editing input:not([type="checkbox"]),
+.settings-page .settings-table tr.is-editing select { width: 100%; min-width: 0; margin-bottom: 6px; }
+.settings-page .settings-table tr.is-editing input[type="number"] { width: 90px; }
+@media (max-width: 900px) { .settings-grid { grid-template-columns: 1fr; } }
+/* Settings: la columna d'accions queda fixa a la dreta perquè els botons es vegin sempre, encara que la taula faci scroll */
+.settings-page .settings-table th:last-child,
+.settings-page .settings-table td:last-child { position: sticky; right: 0; background: var(--panel, #14121c); box-shadow: -8px 0 8px -8px rgba(0,0,0,.5); }
+.settings-page .settings-table tr.is-editing td:last-child { background: #1b1a14; }
+.settings-page .settings-table { min-width: 560px; }
+.settings-page .settings-table tr:hover td:last-child { background: #201f28; }
+/* Settings BSO: botó «+» i modal d'alta guiada */
+.settings-page .settings-list-tools { grid-template-columns: minmax(0, 1fr) 150px 140px 44px; }
+.settings-list-tools #add-from-spotify { padding: 0; font-size: 1.4rem; line-height: 1; }
+.bso-import-dialog { width: min(94vw, 560px); }
+.bso-import-dialog small { display: block; color: var(--muted); }
+.bso-import-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
+.bso-results { display: grid; gap: 8px; margin-top: 12px; max-height: 46vh; overflow: auto; }
+.bso-result { display: flex; gap: 12px; align-items: center; text-align: left; padding: 8px; color: var(--ink); background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.bso-result:hover { border-color: var(--lime); }
+.bso-result img, .bso-no-poster { width: 46px; height: 69px; flex: none; object-fit: cover; border-radius: 6px; background: rgba(255,255,255,.08); }
+.bso-cast { display: grid; gap: 6px; margin-bottom: 8px; }
+.bso-cast div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bso-cast input { margin-top: 0; }
+@media (max-width: 760px) { .settings-page .settings-list-tools { grid-template-columns: 1fr 1fr 44px; } .settings-list-tools #catalog-search { grid-column: 1 / -1; } }
+/* Settings: botó Play/Pausa per fila */
+.play-button { min-width: 38px; }
+.play-button.is-playing { background: var(--lime); color: #171616; }
+.play-error { display: block; max-width: 220px; margin-top: 4px; white-space: normal; color: #ffb4b4; }
