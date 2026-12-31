@@ -13,15 +13,13 @@ export function renderCard(id) {
   const renderCell = c => {
     if (c.empty) return '<div class="cell empty" aria-label="Casella comodí" role="img"></div>';
     const content = [
-      cardFields.includes('number') ? `<span class="cell-number">${esc(c.number)}</span>` : '',
+      `<span class="cell-number">${esc(c.number)}</span>`,
       cardFields.includes('title') ? `<span class="song-title">${esc(c.title)}</span>` : '',
       cardFields.includes('artist') ? `<span class="song-artist">${esc(c.artist)}</span>` : ''
     ].join('');
     return `<button class="cell ${c.marked ? 'marked' : ''}" type="button" data-cell="${c.id}" aria-pressed="${Boolean(c.marked)}">${content}</button>`;
   };
-  const last = state.game.drawn?.at(-1);
-  const currentHtml = `<section class="mobile-current" aria-live="polite"><span class="current-label">Cançó actual</span><b>${last ? esc(last.title || `Número ${last.playlistNumber || last.number}`) : 'Preparats?'}</b><span>${last ? esc(last.artist || 'Marca-la si és al teu cartró') : 'Quan comenci la partida, apareixerà aquí.'}</span></section>`;
-  const cardHtml = `${currentHtml}<section class="card-sheet"><div class="bingo-grid" id="bingo-grid" style="--bingo-columns:${esc(state.card.columns)};--bingo-rows:${esc(state.card.rows)}">${state.card.cells.map(renderCell).join('')}</div><p class="card-legend" aria-label="Llegenda"><span>○ Disponible</span><span>✓ Marcada</span><span>★ Comodí</span></p></section>`;
+  const cardHtml = `<section class="card-sheet"><div class="bingo-grid" id="bingo-grid" style="--bingo-columns:${esc(state.card.columns)};--bingo-rows:${esc(state.card.rows)}">${state.card.cells.map(renderCell).join('')}</div><p class="card-legend" aria-label="Llegenda"><span>○ Disponible</span><span>✓ Marcada</span><span>★ Comodí</span></p></section>`;
   const hasSongs = Boolean(state.game.playlistDisplay?.show);
   // Amb la llista activada, el cartró té un botó a dalt a la dreta que obre la llista de cançons com a capa a sobre.
   app.innerHTML = `<main class="mobile-page card-page">${hasSongs ? '<button class="pane-toggle" type="button" id="to-list" aria-label="Veure la llista de cançons" title="Veure la llista de cançons">\u2630</button><section class="song-overlay" id="song-overlay" hidden><button class="pane-toggle" type="button" id="to-card" aria-label="Tornar al cartró" title="Tornar al cartró">\u25A6</button></section>' : ''}${cardHtml}</main>`;
