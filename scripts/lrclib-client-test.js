@@ -1,4 +1,5 @@
 // Client LRCLIB: ritme, 429, reintents, prioritats i User-Agent, amb un rellotge fals (sense esperes reals).
+process.env.NODE_ENV = 'test'; // logger en silenci
 const assert = require('assert');
 const { createLrclibClient, RateLimitedError, userAgent } = require('../server/lyrics/lrclib-client');
 

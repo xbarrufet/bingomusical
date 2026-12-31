@@ -9,7 +9,7 @@ const {
   playSpotifyTrackById,
   pauseSpotify
 } = require('../services/spotify-service');
-const { body, send } = require('../response');
+const { body, send, logRouteError } = require('../response');
 const { getGame, playlistLimitsFor } = require('../games-catalog');
 
 async function handle(req, res, url) {
@@ -88,6 +88,7 @@ async function handle(req, res, url) {
     } catch (error) {
       if (error.code === 'spotify_not_connected')
         return send(res, 401, { error: 'Connecta primer el compte de Spotify', code: 'spotify_auth_required' });
+      logRouteError(error, error.status || 500);
       return send(res, error.status || 500, { error: error.message, code: error.code || 'spotify_error' });
     }
   }

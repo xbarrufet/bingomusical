@@ -3,6 +3,7 @@
 const crypto = require('crypto');
 const store = require('../db/sqlite');
 const { send } = require('../response');
+const log = require('../logger');
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MIN_PASSWORD = 8;
@@ -77,6 +78,7 @@ function register({ username, password } = {}) {
   if (store.findUserByName(name)) throw authError(409, 'Aquest nom d’usuari ja existeix');
   const user = { id: crypto.randomUUID(), username: name, passwordHash: hashPassword(secret) };
   store.createUser(user);
+  log.info('auth.register', { userId: user.id, username: name });
   return startSession(user);
 }
 
@@ -86,23 +88,30 @@ function login({ username, password } = {}, ip) {
     .toLowerCase()}|${ip || ''}`;
   const now = Date.now();
   const entry = attempts.get(key);
-  if (entry && entry.resetAt > now && entry.count >= MAX_ATTEMPTS)
+  if (entry && entry.resetAt > now && entry.count >= MAX_ATTEMPTS) {
+    log.warn('auth.login_blocked', { username: String(username || '').trim(), ip });
     throw authError(429, 'Massa intents fallits. Torna-ho a provar d’aquí una estona.');
+  }
   const user = store.findUserByName(String(username || '').trim());
   const passwordOk = verifyPassword(String(password || ''), user ? user.passwordHash : DUMMY_HASH);
   if (!user || !passwordOk) {
     const current = entry && entry.resetAt > now ? entry : { count: 0, resetAt: now + ATTEMPT_WINDOW_MS };
     current.count += 1;
     attempts.set(key, current);
+    log.warn('auth.login_failed', { username: String(username || '').trim(), ip, attempts: current.count });
     throw authError(401, 'Nom d’usuari o contrasenya incorrectes');
   }
   attempts.delete(key);
+  log.info('auth.login', { userId: user.id, username: user.username, ip });
   return startSession(user);
 }
 
 function logout(req) {
   const token = bearerToken(req);
-  if (token) store.deleteSession(hashToken(token));
+  if (!token) return;
+  const user = store.findSessionUser(hashToken(token));
+  store.deleteSession(hashToken(token));
+  if (user) log.info('auth.logout', { userId: user.id, username: user.username });
 }
 
 async function authenticateOrganizer(req) {
@@ -117,10 +126,12 @@ async function authenticateOrganizer(req) {
 async function requireOrganizer(req, res, game) {
   const user = await authenticateOrganizer(req);
   if (!user) {
+    log.warn('auth.unauthorized', { ...(game ? { gameId: game.id } : {}) });
     send(res, 401, { error: 'Cal iniciar sessió com a organitzador', code: 'organizer_auth_required' });
     return null;
   }
   if (!user.testBypass && game && game.hostId !== user.id) {
+    log.warn('auth.forbidden', { gameId: game.id, organizerId: user.id });
     send(res, 403, { error: 'No tens permisos sobre aquesta partida' });
     return null;
   }

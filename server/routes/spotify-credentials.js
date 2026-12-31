@@ -1,5 +1,5 @@
 // COSTURA SUBSTITUÏBLE: edició de credencials de Spotify (només versions amb credencials per organitzador).
-const { body, send } = require('../response');
+const { body, send, logRouteError } = require('../response');
 const { requireOrganizer } = require('../auth/organizer-auth');
 const credentialsStore = require('../spotify/credentials');
 const { validateSpotifyCredentials } = require('../services/spotify-service');
@@ -13,6 +13,7 @@ async function handle(req, res, url) {
     if (req.method === 'DELETE') return send(res, 200, await credentialsStore.deleteCredentials(organizer.id));
     return send(res, 200, await credentialsStore.saveCredentials(organizer.id, await body(req), validateSpotifyCredentials));
   } catch (error) {
+    logRouteError(error, error.status || 400);
     return send(res, error.status || 400, { error: error.message });
   }
 }

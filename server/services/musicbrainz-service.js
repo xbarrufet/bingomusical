@@ -1,4 +1,4 @@
-const crypto = require('crypto');
+const log = require('../logger');
 
 const API = 'https://musicbrainz.org/ws/2';
 const cache = new Map();
@@ -9,7 +9,9 @@ const MAX_ATTEMPTS = 3;
 const VERSION_MARKERS = /\b(remix|live|acoustic|edit|remaster(?:ed)?|radio edit|demo|instrumental|karaoke|re-record(?:ing)?|version)\b/i;
 
 const redactContact = email => (email ? `${String(email).slice(0, 2)}***@${String(email).split('@')[1] || 'redacted'}` : null);
-const log = (event, fields = {}) => console.info('[musicbrainz]', JSON.stringify({ event, ...fields }));
+// El detall de cada petició és només per a depuració; reintents i errors surten com a esdeveniments `external.*`.
+const trace = (event, fields = {}) => log.debug(`musicbrainz.${event}`, fields);
+const SERVICE = 'musicbrainz';
 const shellQuote = value => `'${String(value).replace(/'/g, `'\\''`)}'`;
 const responseHeader = (response, name) => response.headers?.get?.(name) || null;
 const rateLimitInfo = response => {
@@ -84,7 +86,7 @@ async function request(path, params, contact, context) {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     await waitTurn();
     const started = Date.now();
-    log('request', {
+    trace('request', {
       ...context,
       attempt,
       method: 'GET',
@@ -100,7 +102,7 @@ async function request(path, params, contact, context) {
       const responseHeaders = typeof response.headers?.entries === 'function' ? Object.fromEntries(response.headers.entries()) : null;
       const rateLimit = rateLimitInfo(response);
       if (response.ok) {
-        log('response', {
+        trace('response', {
           ...context,
           attempt,
           status: response.status,
@@ -113,38 +115,46 @@ async function request(path, params, contact, context) {
         return JSON.parse(responseBody);
       }
       if (![429, 500, 502, 503, 504].includes(response.status)) {
-        log('response', {
+        log.warn('external.error', {
+          service: SERVICE,
           ...context,
           attempt,
           status: response.status,
           statusText: response.statusText || null,
-          responseHeaders,
           rateLimit,
           durationMs,
-          body: responseBody,
+          body: responseBody.slice(0, 500),
           result: 'permanent_error'
         });
         return null;
       }
       const retryAfter = Number(response.headers.get('retry-after'));
       const delay = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : Math.min(15000, 1000 * 2 ** (attempt - 1));
-      log('retry', {
+      log.warn(response.status === 429 ? 'external.rate_limited' : 'external.error', {
+        service: SERVICE,
         ...context,
         attempt,
         status: response.status,
         statusText: response.statusText || null,
-        responseHeaders,
         rateLimit,
         durationMs,
-        body: responseBody,
-        delayMs: delay,
+        body: responseBody.slice(0, 500),
+        retryAfterMs: delay,
+        willRetry: attempt < MAX_ATTEMPTS,
         result: 'temporary_error'
       });
       if (attempt === MAX_ATTEMPTS) throw errorResult(response.status, `MusicBrainz HTTP ${response.status}`);
       await new Promise(resolve => setTimeout(resolve, delay));
     } catch (error) {
       if (error.status) throw error;
-      log('error', { ...context, attempt, durationMs: Date.now() - started, result: 'network_error', message: error.message });
+      log.warn('external.error', {
+        service: SERVICE,
+        ...context,
+        attempt,
+        durationMs: Date.now() - started,
+        result: 'network_error',
+        message: error.message
+      });
       if (attempt === MAX_ATTEMPTS) throw error;
       await new Promise(resolve => setTimeout(resolve, Math.min(15000, 1000 * 2 ** (attempt - 1))));
     }
@@ -176,19 +186,19 @@ async function resolve(song, { contact, gameId = null, roundId = null } = {}) {
   const spotifyId = String(song.spotifyId || '').trim();
   const context = { gameId, roundId, spotifyId };
   if (!spotifyId) {
-    log('skip', { ...context, result: 'missing_spotify_id', reason: 'missing_spotify_id' });
+    trace('skip', { ...context, result: 'missing_spotify_id', reason: 'missing_spotify_id' });
     return { status: 'skipped', reason: 'missing_spotify_id' };
   }
   if (!contact) {
-    log('skip', { ...context, result: 'missing_contact', reason: 'missing_contact' });
+    trace('skip', { ...context, result: 'missing_contact', reason: 'missing_contact' });
     return { status: 'skipped', reason: 'missing_contact' };
   }
   const cached = cache.get(spotifyId);
   if (cached && cached.status !== 'temporary_error') {
-    log('cache', { ...context, result: 'cache_hit', status: cached.status });
+    trace('cache', { ...context, result: 'cache_hit', status: cached.status });
     return cached;
   }
-  log('cache', { ...context, result: 'cache_miss' });
+  trace('cache', { ...context, result: 'cache_miss' });
   const started = Date.now();
   try {
     let data;
@@ -217,7 +227,7 @@ async function resolve(song, { contact, gameId = null, roundId = null } = {}) {
     }
     const stored = { ...result, spotifyId, checkedAt: new Date().toISOString() };
     cache.set(spotifyId, stored);
-    log('resolved', {
+    trace('resolved', {
       ...context,
       result: stored.status || stored.sourceStatus,
       confidence: stored.confidence || null,
@@ -234,7 +244,7 @@ async function resolve(song, { contact, gameId = null, roundId = null } = {}) {
       checkedAt: new Date().toISOString()
     };
     cache.set(spotifyId, result);
-    log('resolved', {
+    trace('resolved', {
       ...context,
       result: result.status,
       reason: result.reason,

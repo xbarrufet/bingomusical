@@ -16,6 +16,7 @@ const {
 } = require('./game-support');
 const { allPlaylists } = require('./playlist-service');
 const { loadSpotifyPlaylist } = require('./spotify-service');
+const { logGameCreated, logCardGenerated } = require('./game-log');
 
 // Rep la playlist i la configuració ja validades per createGame.
 async function createBingoGame({ data, gameType, config, playlist, playlistDisplay, count }, organizer) {
@@ -45,6 +46,7 @@ async function createBingoGame({ data, gameType, config, playlist, playlistDispl
     players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null }))
   };
   await saveGame(game);
+  logGameCreated(game, organizer);
   return publicGame(game);
 }
 
@@ -68,7 +70,10 @@ async function startBingoGame(game, data, organizer) {
   if (!connectedPlayers.length) fail(400, 'Encara no hi ha cap jugador connectat');
   try {
     connectedPlayers.forEach(player => {
-      if (!player.card) player.card = createCard(game, player.id);
+      if (!player.card) {
+        player.card = createCard(game, player.id);
+        logCardGenerated(game, player, 'start');
+      }
     });
   } catch (error) {
     fail(400, error.message);

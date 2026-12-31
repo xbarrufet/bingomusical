@@ -1,4 +1,4 @@
-const { send, body } = require('../response');
+const { send, body, logRouteError } = require('../response');
 const { isLocal } = require('../mode');
 const { authConfig, authenticateOrganizer } = require('../auth/organizer-auth');
 // register/login/logout només existeixen en mode local (en supabase els gestiona Supabase Auth).
@@ -23,6 +23,7 @@ async function handle(req, res, url) {
       const result = parts[2] === 'register' ? localAuth.register(data) : localAuth.login(data, req.socket?.remoteAddress);
       return send(res, 200, { token: result.token, user: publicUser(result.user) }, { 'Cache-Control': 'no-store' });
     } catch (error) {
+      logRouteError(error, error.status || 400);
       return send(res, error.status || 400, { error: error.message });
     }
   }

@@ -6,6 +6,7 @@ const { playlistLimitsFor } = require('../games-catalog');
 const { normalizePlaylistNumbers } = require('./game-support');
 const { loadSpotifyPlaylist } = require('./spotify-service');
 const { sampleSongs } = require('../spotify/client');
+const { logGameCreated } = require('./game-log');
 
 function limitDiscoveryPlaylist(playlist, config) {
   if (config?.songLimitEnabled !== true || !playlist?.songs?.length) return playlist;
@@ -39,6 +40,7 @@ async function createDiscoveryGame({ gameType, config, playlist, playlistDisplay
     players: []
   };
   await saveGame(game);
+  logGameCreated(game, organizer);
   return publicGame(game);
 }
 

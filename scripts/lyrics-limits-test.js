@@ -1,4 +1,5 @@
 // Lletres i límits de LRCLIB: un 429 no es desa a la cache i la precàrrega és seqüencial, amb pressupost i pausa.
+process.env.NODE_ENV = 'test'; // logger en silenci
 for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY']) process.env[key] = '';
 const assert = require('assert');
 const lyrics = require('../server/lyrics/lyrics');

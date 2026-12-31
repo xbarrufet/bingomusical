@@ -1,5 +1,6 @@
 const { supabase, supabaseConfigured, supabasePublishableKey } = require('../db/supabase');
 const { send } = require('../response');
+const log = require('../logger');
 
 function bearerToken(req) {
   const value = req.headers?.authorization || '';
@@ -11,7 +12,10 @@ async function authenticateOrganizer(req) {
   const token = bearerToken(req);
   if (!token || !supabaseConfigured) return null;
   const result = await supabase.auth.getUser(token);
-  if (result.error || !result.data?.user) return null;
+  if (result.error || !result.data?.user) {
+    log.warn('auth.token_rejected', { reason: result.error?.message || 'no_user' });
+    return null;
+  }
   const user = result.data.user;
   const profile = await supabase
     .from('organizers')
@@ -24,10 +28,12 @@ async function authenticateOrganizer(req) {
 async function requireOrganizer(req, res, game) {
   const user = await authenticateOrganizer(req);
   if (!user) {
+    log.warn('auth.unauthorized', { ...(game ? { gameId: game.id } : {}) });
     send(res, 401, { error: 'Cal iniciar sessió com a organitzador', code: 'organizer_auth_required' });
     return null;
   }
   if (!user.testBypass && game && game.hostId !== user.id) {
+    log.warn('auth.forbidden', { gameId: game.id, organizerId: user.id });
     send(res, 403, { error: 'No tens permisos sobre aquesta partida' });
     return null;
   }

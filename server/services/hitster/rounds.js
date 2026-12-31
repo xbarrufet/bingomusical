@@ -9,6 +9,7 @@ const { publicGame } = require('../../game');
 const { HITSTER_COLORS } = require('../../games-catalog');
 const { startPlayback, pausePlayback } = require('../../lyrics/playback');
 const { fail } = require('../errors');
+const { gameLog } = require('../game-log');
 const { isHitster, isHitsterCustom, noteFallback } = require('../game-support');
 const { hitsterAnswerCorrect, hitsterMusicQuestion, hitsterQuestion, hitsterRoundSolution, hitsterSong } = require('./questions');
 const { getSpotifyTrack, pauseSpotify, playSpotifySong } = require('../spotify-service');
@@ -20,14 +21,18 @@ const hitsterPrepareLocks = new Set();
 
 const hitsterWait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function loadHitsterTrackMetadata(spotifyId, organizerId) {
+async function loadHitsterTrackMetadata(game, spotifyId, organizerId) {
+  let lastError = null;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const metadata = await getSpotifyTrack(spotifyId, organizerId);
       if (metadata?.durationMs) return metadata;
-    } catch (error) {}
+    } catch (error) {
+      lastError = error;
+    }
     if (attempt < 2) await hitsterWait(250);
   }
+  gameLog(game).warn('hitster.metadata_unavailable', { spotifyId, ...(lastError ? { reason: lastError.message } : {}) });
   return null;
 }
 
@@ -53,8 +58,16 @@ async function pauseHitsterAtDeadline(game, round) {
     round.playbackPausedAt = Date.now();
     pausePlayback(game.playback);
     game.paused = true;
+    gameLog(game).info('hitster.round_deadline', { roundId: round.id, color: round.color, answers: round.answers.length });
   } catch (error) {
     round.playbackPauseError = error.message;
+    gameLog(game).warn('hitster.round_deadline', {
+      roundId: round.id,
+      color: round.color,
+      answers: round.answers.length,
+      pauseFailed: true,
+      reason: error.message
+    });
   }
   return true;
 }
@@ -187,7 +200,7 @@ async function prepareHitsterRound(game, organizer) {
   const startedAt = Date.now();
   let playableSong = song;
   if (song.spotifyId) {
-    const metadata = await loadHitsterTrackMetadata(song.spotifyId, organizer.id);
+    const metadata = await loadHitsterTrackMetadata(game, song.spotifyId, organizer.id);
     if (metadata) playableSong = { ...song, uri: metadata.uri || song.uri, durationMs: metadata.durationMs, image: metadata.image || null };
   }
   game.hitster ||= { usedSoundtrackIds: [], currentRound: null };
@@ -230,6 +243,7 @@ async function prepareHitsterRound(game, organizer) {
     round.image ||= playback.image || null;
   } catch (error) {
     round.playbackError = error.message;
+    gameLog(game).warn('song.play_failed', { roundId: round.id, title: playableSong.title, reason: error.message, code: error.code });
   }
   game.hitster.usedSoundtrackIds.push(entry.id);
   game.hitster.currentRound = round;
@@ -241,16 +255,25 @@ async function startHitsterRound(game, organizer) {
   if (hitsterPrepareLocks.has(game.id)) fail(409, 'La cançó encara s’està preparant', { code: 'hitster_prepare_in_progress' });
   hitsterPrepareLocks.add(game.id);
   game.hitster ||= { usedSoundtrackIds: [], skippedTrackIds: [], currentRound: null };
-  game.hitster.prepare = { status: 'preparing', startedAt: Date.now() };
+  const preparingSince = Date.now();
+  game.hitster.prepare = { status: 'preparing', startedAt: preparingSince };
   await saveGame(game);
   try {
-    const result = await prepareHitsterRound(game, organizer);
+    await prepareHitsterRound(game, organizer);
     game.hitster.prepare = { status: 'ready', completedAt: Date.now() };
     await saveGame(game);
+    const round = game.hitster.currentRound;
+    gameLog(game).info('hitster.round_prepared', {
+      roundId: round?.id,
+      color: round?.color,
+      questionType: round?.question?.type,
+      durationMs: game.hitster.prepare.completedAt - preparingSince
+    });
     return publicGame(game);
   } catch (error) {
     game.hitster.prepare = { status: 'failed', completedAt: Date.now(), message: error.message };
     await saveGame(game);
+    gameLog(game).warn('hitster.round_failed', { reason: error.message, ...(error.extra?.code ? { code: error.extra.code } : {}) });
     throw error;
   } finally {
     hitsterPrepareLocks.delete(game.id);
@@ -286,6 +309,14 @@ async function answerHitster(game, data) {
   });
   if (automaticCorrect !== null) setCorrectColor(game, player.id, round.color, automaticCorrect);
   await saveGame(game);
+  gameLog(game).info('hitster.answer', {
+    roundId: round.id,
+    color: round.color,
+    questionType: round.question?.type,
+    playerId: player.id,
+    playerName: player.name,
+    automaticCorrect
+  });
   return { ok: true, answer: round.answers.at(-1), game: publicGame(game, 'player', { playerId: player.id }) };
 }
 
@@ -301,6 +332,13 @@ async function resolveHitsterAnswer(game, data) {
   answer.correct = answer.validatedCorrect;
   setCorrectColor(game, answer.playerId, round.color, answer.validatedCorrect);
   await saveGame(game);
+  gameLog(game).info('hitster.answer_validated', {
+    roundId: round.id,
+    color: round.color,
+    playerId: answer.playerId,
+    playerName: answer.playerName,
+    correct: answer.validatedCorrect
+  });
   return publicGame(game);
 }
 
@@ -321,6 +359,7 @@ async function confirmHitsterRound(game) {
   round.validationConfirmedAt ||= Date.now();
   round.status = 'confirmed';
   await saveGame(game);
+  gameLog(game).info('hitster.round_confirmed', { roundId: round.id, color: round.color, answers: round.answers.length });
   return publicGame(game);
 }
 
@@ -328,7 +367,10 @@ async function revealHitsterRound(game) {
   if (!isHitster(game)) fail(400, 'Aquesta acció només està disponible a Hitster');
   const round = game.hitster?.currentRound;
   if (!round) fail(409, 'No hi ha cap pregunta activa');
-  if (await finishHitsterRound(game, round)) await saveGame(game);
+  if (await finishHitsterRound(game, round)) {
+    await saveGame(game);
+    gameLog(game).info('hitster.round_revealed', { roundId: round.id, color: round.color, answers: round.answers.length });
+  }
   return publicGame(game);
 }
 

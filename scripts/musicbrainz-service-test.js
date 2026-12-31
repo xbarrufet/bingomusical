@@ -1,14 +1,14 @@
 require('./helpers/only-mode')('local');
 const assert = require('assert');
 const musicbrainz = require('../server/services/musicbrainz-service');
+const { captureLogs } = require('./helpers/log-capture');
 
 async function main() {
   const originalFetch = global.fetch;
-  const originalInfo = console.info;
   const calls = [];
   const requestOptions = [];
-  const logs = [];
-  console.info = (...args) => logs.push(args.join(' '));
+  const capture = captureLogs();
+  const logs = capture.lines;
   global.fetch = async (url, options) => {
     calls.push(String(url));
     requestOptions.push(options);
@@ -60,8 +60,9 @@ async function main() {
     assert.strictEqual(first.artistType, 'grupo');
     assert.strictEqual(calls.length, 1);
     assert.strictEqual(requestOptions[0].headers['User-Agent'], 'perosnal songs data capture/1.0 (xbarrufetm@gmail.com)');
-    assert.ok(logs.some(log => log.includes('"event":"request"') && log.includes('curl') && log.includes('isrc%3AISRC-1')));
-    assert.ok(logs.some(log => log.includes('"event":"response"') && log.includes('"body":"{\\"recordings\\"')));
+    assert.ok(logs.some(log => log.includes('"event":"musicbrainz.request"') && log.includes('curl') && log.includes('isrc%3AISRC-1')));
+    assert.ok(logs.some(log => log.includes('"event":"musicbrainz.response"') && log.includes('"body":"{\\"recordings\\"')));
+    assert.ok(!logs.join('\n').includes('@gmail.com') && !logs.join('\n').includes('admin@example.com'), 'cap correu als logs');
     const second = await musicbrainz.resolve(song, { contact: 'admin@example.com' });
     assert.strictEqual(second.status, 'matched');
     assert.strictEqual(calls.length, 1, 'La segona resolució ha de sortir de la cache');
@@ -115,18 +116,18 @@ async function main() {
     assert.ok(
       logs.some(
         log =>
-          log.includes('"event":"retry"') &&
+          log.includes('"event":"external.error"') &&
           log.includes('MusicBrainz unavailable: overloaded') &&
           log.includes('"zone":"global"') &&
           log.includes('"remaining":"0"')
       )
     );
     global.fetch = originalFetch;
-    console.info = originalInfo;
+    capture.restore();
     console.log('MusicBrainz service test OK · matching, any més antic, cache i contacte');
   } catch (error) {
     global.fetch = originalFetch;
-    console.info = originalInfo;
+    capture.restore();
     throw error;
   }
 }

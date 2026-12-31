@@ -9,6 +9,7 @@ const { fail } = require('../errors');
 const { assertPlaylistSize, isHitster, isSpotifyId, normalizePlaylistNumbers, spotifyPlaylistStub } = require('../game-support');
 const { allPlaylists } = require('../playlist-service');
 const { loadSpotifyPlaylist } = require('../spotify-service');
+const { logGameCreated, logCardGenerated } = require('../game-log');
 
 async function createHitsterGame({ data, config, gameType = 'hitster-bso' }, organizer) {
   const entries = await hitsterCatalog.list({ active: true });
@@ -44,6 +45,7 @@ async function createHitsterGame({ data, config, gameType = 'hitster-bso' }, org
     hitster: { usedSoundtrackIds: [], currentRound: null }
   };
   await saveGame(game);
+  logGameCreated(game, organizer);
   return publicGame(game);
 }
 
@@ -79,6 +81,7 @@ async function createHitsterCustomGame({ data, config }, organizer) {
     hitster: { usedSoundtrackIds: [], skippedTrackIds: [], currentRound: null }
   };
   await saveGame(game);
+  logGameCreated(game, organizer);
   return publicGame(game);
 }
 
@@ -87,7 +90,10 @@ async function startHitsterGame(game) {
   const connectedPlayers = game.players.filter(player => player.connected || (player.lastSeenAt && Date.now() - player.lastSeenAt < 30000));
   if (!connectedPlayers.length) fail(400, 'Encara no hi ha cap jugador connectat');
   connectedPlayers.forEach(player => {
-    if (!player.card) player.card = createCard(game, player.id);
+    if (!player.card) {
+      player.card = createCard(game, player.id);
+      logCardGenerated(game, player, 'start');
+    }
   });
   game.status = 'playing';
   await saveGame(game);
