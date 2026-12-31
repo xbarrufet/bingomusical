@@ -5,7 +5,7 @@ const { normalizeDocument, validationError } = require('../services/hitster-musi
 function errorResponse(res, error) {
   if (error?.code === 'validation_error') return send(res, 400, { error: error.message, code: error.code, field: error.field });
   if (store.isDuplicate(error) || error?.code === '23505')
-    return send(res, 409, { error: 'La cançó ja existeix dins del bloc', code: 'spotify_id_conflict' });
+    return send(res, 409, { error: 'La cançó ja existeix al catàleg', code: 'spotify_id_conflict' });
   return send(res, 500, { error: error?.message || 'No s’ha pogut actualitzar el catàleg musical', code: 'hitster_music_catalog_error' });
 }
 const activeFilter = url => {
@@ -19,26 +19,18 @@ async function handle(req, res, url) {
   const organizer = await requireOrganizer(req, res);
   if (!organizer) return true;
   try {
-    if (req.method === 'GET' && action === 'blocks') return send(res, 200, await store.listBlocks({ active: activeFilter(url) }));
     if (req.method === 'GET' && action === 'tracks')
       return send(
         res,
         200,
         await store.listTracks({
-          blockId: url.searchParams.get('blockId') || '',
           active: activeFilter(url),
           search: url.searchParams.get('search') || ''
         })
       );
     if (req.method === 'POST' && action === 'import') {
-      const result = await store.importDocument(normalizeDocument(await body(req)));
+      const result = await store.importTracks(normalizeDocument(await body(req)).tracks);
       return send(res, 201, { ...result, imported: result.tracks.length });
-    }
-    if (req.method === 'PATCH' && action === 'blocks' && id) {
-      const payload = await body(req);
-      if (typeof payload.isActive !== 'boolean') throw validationError('isActive', 'Ha de ser booleà');
-      const result = await store.toggleBlock(id, payload.isActive);
-      return result ? send(res, 200, result) : send(res, 404, { error: 'Bloc no trobat' });
     }
     if (req.method === 'PATCH' && action === 'tracks' && id) {
       const payload = await body(req);

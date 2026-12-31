@@ -50,8 +50,8 @@ function hydrateGame(gameRow, participantRows, cardRows, drawRows) {
       card: cards.has(row.id)
         ? {
             playerId: row.id,
-            rows: ['hitster-bso', 'hitster-music', 'hitster-custom'].includes(gameType) ? 5 : config.rows,
-            columns: ['hitster-bso', 'hitster-music', 'hitster-custom'].includes(gameType) ? 5 : config.columns,
+            rows: ['hitster-bso', 'hitster-custom'].includes(gameType) ? 5 : config.rows,
+            columns: ['hitster-bso', 'hitster-custom'].includes(gameType) ? 5 : config.columns,
             cells: cards.get(row.id)
           }
         : null

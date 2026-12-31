@@ -99,9 +99,7 @@ const assertAcceptsPlayers = game => {
 
 const hasStarted = game => game.drawn.length || game.players.some(player => player.card);
 
-const isHitster = game => ['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game?.gameType);
-
-const isHitsterMusic = game => game?.gameType === 'hitster-music';
+const isHitster = game => ['hitster-bso', 'hitster-custom'].includes(game?.gameType);
 
 const isHitsterCustom = game => game?.gameType === 'hitster-custom';
 
@@ -119,6 +117,5 @@ module.exports = {
   assertAcceptsPlayers,
   hasStarted,
   isHitster,
-  isHitsterMusic,
   isHitsterCustom
 };

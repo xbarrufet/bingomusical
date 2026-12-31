@@ -85,7 +85,38 @@ const MIGRATIONS = [
      updated_at TEXT NOT NULL,
      UNIQUE(block_id, spotify_id),
      FOREIGN KEY(block_id) REFERENCES hitster_music_blocks(id)
-   );`
+   );`,
+  // Catàleg pla de Hits: s'elimina el concepte de bloc. Les taules originals es conserven com a `_legacy` (rollback).
+  // Per cada spotify_id guanya la cançó confirmada manualment; si no, la més recent; desempat: la més antiga creada.
+  `ALTER TABLE hitster_music_blocks RENAME TO hitster_music_blocks_legacy;
+   ALTER TABLE hitster_music_tracks RENAME TO hitster_music_tracks_legacy;
+   CREATE TABLE hitster_music_tracks (
+     id TEXT PRIMARY KEY,
+     spotify_id TEXT NOT NULL UNIQUE,
+     track_title TEXT NOT NULL,
+     artist_name TEXT NOT NULL,
+     artist_type TEXT NOT NULL,
+     release_year INTEGER NOT NULL,
+     musicbrainz_id TEXT,
+     source_status TEXT,
+     manual_review INTEGER,
+     confidence REAL,
+     source TEXT,
+     is_active INTEGER NOT NULL DEFAULT 1,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+   INSERT INTO hitster_music_tracks
+     (id, spotify_id, track_title, artist_name, artist_type, release_year, musicbrainz_id, source_status, manual_review, confidence, source, is_active, created_at, updated_at)
+   SELECT id, spotify_id, track_title, artist_name, artist_type, release_year, musicbrainz_id, source_status, manual_review, confidence, source, is_active, created_at, updated_at
+   FROM (
+     SELECT *, ROW_NUMBER() OVER (
+       PARTITION BY spotify_id
+       ORDER BY (manual_review = 1 AND source_status = 'confirmed') DESC, updated_at DESC, created_at ASC, id ASC
+     ) AS rn
+     FROM hitster_music_tracks_legacy
+   )
+   WHERE rn = 1;`
 ];
 
 function migrate(database) {
@@ -228,30 +259,19 @@ function loadTvSessions() {
   return open().prepare('SELECT data FROM tv_sessions').all().map(parse);
 }
 
-function loadHitsterMusicBlocks() {
-  return open().prepare('SELECT * FROM hitster_music_blocks').all();
-}
-
 function loadHitsterMusicTracks() {
   return open().prepare('SELECT * FROM hitster_music_tracks').all();
-}
-
-function saveHitsterMusicBlock(row) {
-  open()
-    .prepare('INSERT OR REPLACE INTO hitster_music_blocks (id, name, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
-    .run(row.id, row.name, row.is_active === false ? 0 : 1, row.created_at, row.updated_at);
 }
 
 function saveHitsterMusicTrack(row) {
   open()
     .prepare(
       `INSERT OR REPLACE INTO hitster_music_tracks
-       (id, block_id, spotify_id, track_title, artist_name, artist_type, release_year, musicbrainz_id, source_status, manual_review, confidence, source, is_active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       (id, spotify_id, track_title, artist_name, artist_type, release_year, musicbrainz_id, source_status, manual_review, confidence, source, is_active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       row.id,
-      row.block_id,
       row.spotify_id,
       row.track_title,
       row.artist_name,
@@ -291,8 +311,6 @@ module.exports = {
   findSessionUser,
   deleteSession,
   purgeSessions,
-  loadHitsterMusicBlocks,
   loadHitsterMusicTracks,
-  saveHitsterMusicBlock,
   saveHitsterMusicTrack
 };

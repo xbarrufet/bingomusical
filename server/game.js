@@ -56,8 +56,7 @@ function publicGame(game, audience = 'admin', { playerId = null, tv = false } = 
     ...(audience === 'player' ? {} : { playback: publicPlayback(game) }),
     ...(audience === 'admin' ? { deviceId: game.deviceId || null, playbackWarning: game.playbackWarning || null } : {})
   };
-  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game.gameType))
-    result.hitster = hitsterView(game, audience, playerId, tv);
+  if (['hitster-bso', 'hitster-custom'].includes(game.gameType)) result.hitster = hitsterView(game, audience, playerId, tv);
   return result;
 }
 
@@ -201,7 +200,7 @@ function cardPattern(capacities, rowCount, numbersPerRow) {
 }
 
 function createCard(game, playerId) {
-  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game.gameType)) return createHitsterCard(playerId);
+  if (['hitster-bso', 'hitster-custom'].includes(game.gameType)) return createHitsterCard(playerId);
   const { columns, rows: rowCount, numbersPerRow } = configForGame(game);
   const songs = (game.playlist.songs || []).map((song, index) => ({ ...song, number: index + 1 }));
   if (songs.length < columns) throw new Error(`La playlist necessita almenys ${columns} cançons per omplir les columnes`);

@@ -107,7 +107,7 @@ async function route(req, res, url) {
     if (
       !TV_ACTIONS.has(action) ||
       (action === 'karaoke/play' && game.gameType !== 'karaoke') ||
-      (action.startsWith('hitster/') && !['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game.gameType))
+      (action.startsWith('hitster/') && !['hitster-bso', 'hitster-custom'].includes(game.gameType))
     )
       return send(res, 403, { error: 'Aquesta acció no està permesa des de la TV' });
     const session = await getTvSession(req.headers['x-tv-session'], req.headers['x-tv-secret']);

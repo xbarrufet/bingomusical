@@ -133,26 +133,6 @@ function hitsterValidate(config) {
   return errors;
 }
 
-function hitsterMusicDefaults() {
-  return { difficulty: 'basic', songSeconds: HITSTER_DEFAULT_SONG_SECONDS, blockId: '' };
-}
-function hitsterMusicNormalize(input) {
-  const source = input && typeof input === 'object' ? input : {};
-  return {
-    difficulty:
-      source.difficulty === undefined || source.difficulty === null || source.difficulty === '' ? 'basic' : String(source.difficulty),
-    songSeconds:
-      source.songSeconds === undefined || source.songSeconds === null || source.songSeconds === ''
-        ? HITSTER_DEFAULT_SONG_SECONDS
-        : toInteger(source.songSeconds),
-    blockId: source.blockId === undefined || source.blockId === null ? '' : String(source.blockId)
-  };
-}
-function hitsterMusicValidate(config) {
-  const errors = hitsterValidate(config);
-  if (!config.blockId.trim()) errors.push({ field: 'blockId', message: 'Selecciona un bloc musical' });
-  return errors;
-}
 function hitsterCustomDefaults() {
   return { difficulty: 'basic', songSeconds: HITSTER_DEFAULT_SONG_SECONDS };
 }
@@ -230,17 +210,6 @@ const games = {
     normalizeConfig: hitsterNormalize,
     validate: hitsterValidate
   },
-  'hitster-music': {
-    id: 'hitster-music',
-    name: 'Hitster musical',
-    playlistLimits: () => null,
-    description: 'Endevina cançons, artistes i anys a partir de blocs musicals.',
-    available: true,
-    usesPlayers: true,
-    defaults: hitsterMusicDefaults,
-    normalizeConfig: hitsterMusicNormalize,
-    validate: hitsterMusicValidate
-  },
   'hitster-custom': {
     id: 'hitster-custom',
     name: 'Hitster Custom',
@@ -303,7 +272,5 @@ module.exports = {
   bingoDefaults,
   hitsterDefaults,
   hitsterValidate,
-  hitsterMusicDefaults,
-  hitsterMusicValidate,
   HITSTER_COLORS
 };

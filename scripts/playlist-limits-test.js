@@ -77,8 +77,7 @@ async function main() {
     const limitsOf = id => catalog.games.find(item => item.id === id).playlistLimits;
     assert.deepStrictEqual(limitsOf('bingo'), { min: 25, max: 90 });
     assert.strictEqual(limitsOf('discovery'), null);
-    for (const id of ['hitster-bso', 'hitster-music', 'hitster-custom'])
-      assert.strictEqual(limitsOf(id), null, `${id} no té límit de cançons`);
+    for (const id of ['hitster-bso', 'hitster-custom']) assert.strictEqual(limitsOf(id), null, `${id} no té límit de cançons`);
     assert.ok(!catalog.games.some(item => item.id === 'hitster'), 'el placeholder hitster no es publica');
     assert.ok(!('playlistSongs' in catalog), 'ja no hi ha un rang global');
 

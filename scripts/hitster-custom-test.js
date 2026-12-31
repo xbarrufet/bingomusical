@@ -138,11 +138,11 @@ async function main() {
     assert.strictEqual(edited.hitster.round.review.artistName, 'The Group');
     const confirmed = await call(`/api/games/${game.id}/hitster/data/confirm`, {});
     assert.strictEqual(confirmed.hitster.round.review.confirmed, true);
-    const blocks = await call('/api/hitster/music/blocks');
-    const customBlock = blocks.find(block => block.name === 'Custom');
-    assert.ok(customBlock);
-    const customTracks = await call(`/api/hitster/music/tracks?blockId=${customBlock.id}`);
-    assert.strictEqual(customTracks.find(track => track.spotifyId === 'good-track').releaseYear, 1985);
+    const customTracks = await call('/api/hitster/music/tracks');
+    const stored = customTracks.find(track => track.spotifyId === 'good-track');
+    assert.strictEqual(stored.releaseYear, 1985);
+    assert.strictEqual(stored.manualReview, true);
+    assert.strictEqual(stored.sourceStatus, 'confirmed');
     const tvSession = await call('/api/tv/sessions', {}, 'POST');
     await call(`/api/games/${game.id}/tv/pair`, { code: tvSession.code });
     const tvView = await call(`/api/games/${game.id}?view=screen`, null, 'GET', {

@@ -22,7 +22,7 @@ res (funciona des del navegador) i amb cost inicial zero.
 | **Organitzador (mòbil)** | `/admin/mobile` | Crea i controla la partida només amb el mòbil. No té pantalla TV ni QR: mostra el codi de sala en gran. Instal·lable com a app (PWA). |
 | **Pantalla TV** | `/?screen=<codi>` | Pantalla pública per projectar: codi de sala, QR per entrar, cançó que sona i, si s'activa, la lletra. |
 | **Smart TV** | `/smarttv` | Pantalla per a una televisió amb navegador: mostra un codi de vinculació que l'organitzador escriu al seu panell; un cop vinculada, mostra la partida i, amb el comandament, en pot controlar la reproducció (vegeu l'apartat 12). |
-| **Ajustos (PC)** | `/settings`, `/settings/music` | Manteniment dels catàlegs de Hitster BSO i de Hitster musical (consulta, importació de JSON, activar i desactivar entrades). Requereix sessió d'organitzador. |
+| **Ajustos (PC)** | `/settings`, `/settings/music` | Manteniment dels catàlegs de Hitster BSO i de Hits (consulta, importació i exportació de JSON, activar i desactivar entrades). Requereix sessió d'organitzador. |
 | **Jugador** | `/player` | Entra amb el nom i el codi de sala o escaneja el QR de la pantalla TV, rep un cartró i el marca. Instal·lable com a app (PWA). |
 
 Cada rol només veu el que li correspon:
@@ -63,14 +63,13 @@ En tots dos modes (local i Supabase) les credencials són **per organitzador**:
 **Nova Partida** obre un assistent de tres passos:
 
 1. **Joc i configuració.**
-   - Joc: **Bingo**, **Descobriment**, **Hitster BSO**, **Hitster musical** o **Hitster Custom** (el Karaoke té el seu propi botó, vegeu l'apartat 11).
+   - Joc: **Bingo**, **Descobriment**, **Hitster BSO** o **Hitster Custom** (el Karaoke té el seu propi botó, vegeu l'apartat 11).
    - Bingo: **files** (1–6), **columnes** (3–15) i **cançons per fila** (entre 1 i el nombre de columnes). Per defecte 3 files, 9 columnes i 5 cançons per fila (15 cançons per cartró).
-   - Hitster (els tres): **dificultat** (Basic o Expert) i **segons de reproducció** de cada cançó (1–600; 25 per defecte).
+   - Hitster (els dos): **dificultat** (Basic o Expert) i **segons de reproducció** de cada cançó (1–600; 25 per defecte).
    - **Lletres a la TV** (Bingo i Descobriment): activades o no (vegeu l'apartat 8).
 2. **Música.** Depèn del joc:
    - **Bingo, Descobriment i Hitster Custom:** l'organitzador tria una de les seves playlists de Spotify, o en carrega una per URL, amb un camp de cerca. A Hitster Custom l'assistent avisa que cada cançó es verificarà amb MusicBrainz (servei gratuït) i que s'hi enviarà el correu de l'organitzador com a contacte tècnic.
    - **Hitster BSO:** no cal triar playlist; s'utilitzen totes les entrades actives del catàleg de pel·lícules i sèries.
-   - **Hitster musical:** es tria un **bloc musical** del catàleg (per exemple «Bingo Español» o «Temazos»).
    - Al **Bingo** només es mostren per defecte les playlists de **25 a 90 cançons**; les massa curtes per a la graella també apareixen desactivades amb el motiu, i el checkbox «Filtre 25–90» (activat per defecte) permet veure també les de fora de rang. Si una playlist del Bingo té més cançons que el màxim, el sistema en tria el màxim a l'atzar (i l'assistent ho avisa); si en té menys que el mínim, no es pot triar. Als altres jocs no hi ha límit.
 3. **Inici del joc.** Es crea la sala, es mostra el **codi** (6 caràcters) i els jugadors connectats, i es pot iniciar. La configuració ja no es pot canviar un cop creada la sala; sí es pot canviar la playlist mentre la partida no ha començat. El **Descobriment** no té sala ni jugadors: només es van descobrint les cançons (per a cartrons físics de bingo o Hitster), i pot mostrar a la TV la llista de cançons.
 
@@ -124,8 +123,7 @@ Tres jocs amb la mateixa mecànica, que només canvien d'on surten les cançons 
 | Joc | Cançons | Preguntes |
 |---|---|---|
 | **Hitster BSO** | Catàleg de bandes sonores de pel·lícules i sèries | Sèrie o pel·lícula, any, títol, director, actor... |
-| **Hitster musical** | Un bloc musical del catàleg | Artista, any, dècada, títol... |
-| **Hitster Custom** | Qualsevol playlist de Spotify, verificada cançó a cançó amb MusicBrainz | Les mateixes que Hitster musical |
+| **Hitster Custom** | Qualsevol playlist de Spotify, verificada cançó a cançó amb MusicBrainz | Artista, any, dècada, títol... |
 
 - **Taulell.** Cada jugador rep un taulell de **5×5** amb cinc caselles de cada color (verd, rosa, morat, groc i blau), repartides a l'atzar i diferents per a cada jugador.
 - **Ronda.** L'organitzador prem «Nova pregunta»: el servidor tria una cançó que encara no ha sonat i un color, la fa sonar a Spotify (començant en un punt aleatori) i obre un temps per respondre (els segons configurats). Només hi pot haver una ronda activa. Si el catàleg s'esgota, no s'inicia cap ronda.
