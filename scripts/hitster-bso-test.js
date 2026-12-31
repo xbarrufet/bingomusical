@@ -88,7 +88,11 @@ async function main() {
     const playerView = await call(`/api/games/${game.id}?view=player&playerId=${encodeURIComponent(ana.player.id)}`);
     assert.strictEqual(playerView.hitster.round.myAnswer.status, ['yellow', 'blue'].includes(color) ? 'pending' : 'correct');
     let score = await call(`/api/games/${game.id}`);
-    assert.strictEqual((score.hitster.correctColors[ana.player.id] || []).includes(color), playerView.hitster.round.myAnswer.automaticCorrect === true, 'La resposta automàtica correcta apunta el color');
+    assert.strictEqual(
+      (score.hitster.correctColors[ana.player.id] || []).includes(color),
+      playerView.hitster.round.myAnswer.automaticCorrect === true,
+      'La resposta automàtica correcta apunta el color'
+    );
     await call(`/api/games/${game.id}/hitster/resolve`, json({ playerId: ana.player.id, correct: false }));
     score = await call(`/api/games/${game.id}`);
     assert.ok(!(score.hitster.correctColors[ana.player.id] || []).includes(color), 'Marcar la resposta incorrecta treu el color');

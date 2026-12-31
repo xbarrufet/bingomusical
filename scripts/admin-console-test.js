@@ -26,11 +26,23 @@ assert.ok(css.includes('@media (max-width:760px) {\n  .admin-console .admin-cons
 
 const gameService = read('server/services/game-service.js');
 const hitsterRounds = read('server/services/hitster/rounds.js');
-assert.ok(gameService.includes('round.deadlineAt += Date.now() - round.timerPausedAt'), 'Hitster resume preserves the remaining round time');
+assert.ok(
+  gameService.includes('round.deadlineAt += Date.now() - round.timerPausedAt'),
+  'Hitster resume preserves the remaining round time'
+);
 assert.ok(hitsterRounds.includes('game.paused || round.timerPausedAt'), 'Hitster timer does not expire while paused');
-assert.ok(read('public/js/admin/hitster-admin.js').includes('visibleRound.deadlineAt - (visibleRound.timerPausedAt || Date.now())'), 'Hitster Admin freezes the visible countdown at pause time');
-assert.ok(read('public/js/player/hitster-player.js').includes('round.deadlineAt - (round.timerPausedAt || Date.now())'), 'Hitster player freezes the visible countdown at pause time');
-assert.ok(read('public/js/screen/hitster-screen.js').includes('visibleRound.deadlineAt - timerNow'), 'Hitster TV freezes the visible countdown at pause time');
+assert.ok(
+  read('public/js/admin/hitster-admin.js').includes('visibleRound.deadlineAt - (visibleRound.timerPausedAt || Date.now())'),
+  'Hitster Admin freezes the visible countdown at pause time'
+);
+assert.ok(
+  read('public/js/player/hitster-player.js').includes('round.deadlineAt - (round.timerPausedAt || Date.now())'),
+  'Hitster player freezes the visible countdown at pause time'
+);
+assert.ok(
+  read('public/js/screen/hitster-screen.js').includes('visibleRound.deadlineAt - timerNow'),
+  'Hitster TV freezes the visible countdown at pause time'
+);
 const bingoAdmin = read('public/js/admin/host.js');
 assert.ok(bingoAdmin.includes('>Revela la cançó</button>'));
 assert.ok(!bingoAdmin.includes('id="current-number"'), 'Bingo does not duplicate the number from the shared song card');

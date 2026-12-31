@@ -105,7 +105,10 @@ function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
   base.prepare = hitster.prepare || null;
   if (audience === 'admin') base.number = (hitster.usedSoundtrackIds || []).length;
   base.question = round.question;
-  if (audience === 'admin') { base.soundtrack = round.soundtrack; base.cover = round.image || round.playback?.image || round.soundtrack?.image || round.soundtrack?.cover || null; }
+  if (audience === 'admin') {
+    base.soundtrack = round.soundtrack;
+    base.cover = round.image || round.playback?.image || round.soundtrack?.image || round.soundtrack?.cover || null;
+  }
   if (round.status !== 'answering') {
     if (game.gameType === 'hitster-custom' && (audience === 'admin' || isLinkedTv)) base.review = hitster.review || null;
     base.solution = round.solution;
