@@ -20,5 +20,15 @@ export function renderFinished(mode = 'player') {
   if (poll.timer) clearInterval(poll.timer);
   app.innerHTML = mode === 'screen'
     ? '<main class="screen-page"><section class="finished-box"><div class="eyebrow">Bingo Musical</div><h1>Partida finalitzada</h1><p>Gràcies per jugar!</p></section></main>'
-    : `<main class="mobile-page"><section class="finished-box">${brand()}<h1 class="mobile-title">Partida<br><span>finalitzada.</span></h1><p>Gràcies per jugar! L’organitzador ha tancat la sala.</p></section></main>`;
+    : `<main class="mobile-page"><section class="finished-box"><a class="finished-logo" href="${homeUrl}"><img class="join-logo" src="/imgs/bingo_logo_icon.png" alt="Bingo Musical" /></a><h1 class="mobile-title">Partida<br><span>finalitzada.</span></h1><p>Gràcies per jugar! L’organitzador ha tancat la sala.</p></section></main>`;
 }
+
+// Botó «Exit» del jugador: oblida la sala (sessionStorage) i torna a l'entrada, per poder sortir d'una partida penjada.
+export const exitButton = () => '<button class="button secondary exit-room" type="button" data-exit-room>Exit</button>';
+document.addEventListener('click', event => {
+  if (!event.target.closest?.('[data-exit-room]')) return;
+  if (!confirm('Vols sortir de la partida?')) return;
+  if (poll.timer) clearInterval(poll.timer);
+  Object.keys(sessionStorage).filter(key => key.startsWith('bingo-player-') || key.startsWith('bingo-token-') || key === 'bingo-active-room').forEach(key => sessionStorage.removeItem(key));
+  location.href = homeUrl;
+});

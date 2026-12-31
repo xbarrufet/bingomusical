@@ -161,7 +161,7 @@ Una Smart TV vinculada SHALL offer an action to start the current lobby when the
 
 #### Scenario: Start lobby from Smart TV
 - **WHEN** a linked Smart TV shows a player-accepting game in `lobby` state
-- **THEN** it shows `Comença la partida`, and activating it starts the game and refreshes the screen
+- **THEN** it shows `Començar partida`, and activating it starts the game and refreshes the screen
 
 #### Scenario: Start action is unavailable for unsupported lobbies
 - **WHEN** a linked Smart TV shows a discovery, karaoke or already-playing game

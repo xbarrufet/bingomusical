@@ -1,7 +1,7 @@
 // Mode Karaoke: consola d'administració, pantalla del jugador i cerca compartida.
 // Fitxer clàssic que comparteix els globals d'app.js (api, app, esc, state, ...); només té funcions, així que es pot carregar abans.
 import { api } from '/js/core/api.js';
-import { brand, hideLoading, renderFinished, showLoading } from '/js/core/dom.js';
+import { brand, exitButton, hideLoading, renderFinished, showLoading } from '/js/core/dom.js';
 import { adminUrl, app, isAdminPc } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
@@ -123,7 +123,7 @@ export function karaokePlayerView(id) {
   const player = state.player; const token = sessionStorage.getItem(`bingo-token-${id}`);
   const playerHeaders = { 'X-Player-Id': player.id, 'X-Join-Token': token };
   document.title = 'Karaoke · Bingo Musical Player';
-  app.innerHTML = `<main class="mobile-page karaoke-player">${brand()}<div class="eyebrow">Karaoke · Sala ${esc(id)}</div><h1 class="mobile-title">Hola,<br><span>${esc(player.name)}.</span></h1><section class="panel karaoke-now"><div class="label">Ara sona</div><strong id="karaoke-title">—</strong><small id="karaoke-artist"></small></section><div id="karaoke-search-box"></div><section class="panel"><div class="eyebrow">Cua <span id="karaoke-count"></span></div><ul class="karaoke-queue" id="karaoke-queue"></ul></section></main>`;
+  app.innerHTML = `<main class="mobile-page karaoke-player">${brand()}<div class="eyebrow">Karaoke · Sala ${esc(id)}</div><h1 class="mobile-title">Hola,<br><span>${esc(player.name)}.</span></h1><section class="panel karaoke-now"><div class="label">Ara sona</div><strong id="karaoke-title">—</strong><small id="karaoke-artist"></small></section><div id="karaoke-search-box"></div><section class="panel"><div class="eyebrow">Cua <span id="karaoke-count"></span></div><ul class="karaoke-queue" id="karaoke-queue"></ul></section>${exitButton()}</main>`;
   const post = (path, payload) => api(`/api/games/${id}/${path}`, { method: 'POST', headers: KARAOKE_JSON, body: JSON.stringify({ playerId: player.id, joinToken: token, ...payload }) });
   let data = state.game;
   const render = next => {
