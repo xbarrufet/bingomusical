@@ -38,8 +38,11 @@ async function call(base, path, payload, auth = true) {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
-    assert.strictEqual((await call(base, '/api/spotify/play-track', { spotifyId: ID }, false)).status, 401, 'sense sessió');
-    assert.strictEqual((await call(base, '/api/spotify/pause', {}, false)).status, 401, 'sense sessió');
+    // Amb BINGO_TEST_AUTH_BYPASS (CI) tota petició compta com a organitzador de prova
+    if (!process.env.BINGO_TEST_AUTH_BYPASS) {
+      assert.strictEqual((await call(base, '/api/spotify/play-track', { spotifyId: ID }, false)).status, 401, 'sense sessió');
+      assert.strictEqual((await call(base, '/api/spotify/pause', {}, false)).status, 401, 'sense sessió');
+    }
 
     let response = await call(base, '/api/spotify/play-track', { spotifyId: 'no és un id' });
     assert.strictEqual(response.status, 400);

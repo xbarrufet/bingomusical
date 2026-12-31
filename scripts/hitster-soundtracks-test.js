@@ -111,7 +111,9 @@ async function main() {
       return new Response('{}', { status: 404 });
     };
     try {
-      assert.strictEqual((await fetch(`${base}/api/hitster/soundtracks/lookup?spotify=x`)).status, 401, 'sense sessió');
+      // Amb BINGO_TEST_AUTH_BYPASS (CI) tota petició compta com a organitzador de prova
+      if (!process.env.BINGO_TEST_AUTH_BYPASS)
+        assert.strictEqual((await fetch(`${base}/api/hitster/soundtracks/lookup?spotify=x`)).status, 401, 'sense sessió');
       response = await call(base, '/api/hitster/soundtracks/lookup?spotify=no%20es%20un%20id');
       assert.strictEqual(response.status, 400);
       response = await call(
