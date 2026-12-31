@@ -13,7 +13,7 @@ export async function hostView(id) {
   document.title = 'Control · Bingo Musical';
   let game = await api(`/api/games/${id}`); state.game = game;
   if (game.gameType === 'karaoke') return karaokeAdminView(id, game);
-  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game.gameType)) return hitsterAdminView(id, game);
+  if (['hitster-bso', 'hitster-custom'].includes(game.gameType)) return hitsterAdminView(id, game);
   const spotify = await api('/api/spotify/status');
   const noPlayers = game.gameType === 'discovery';
   const gameTitle = noPlayers ? 'Bingo · Sense cartrons' : 'Bingo · Cartró digital';

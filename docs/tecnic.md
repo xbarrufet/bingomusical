@@ -119,7 +119,7 @@ song_lyrics                            (cache compartida entre partides)
 games      1──N karaoke_requests       (cua del mode Karaoke)
 tv_sessions N──1 games                 (vinculació de Smart TV)
 hitster_soundtracks                    (catàleg de BSO, independent de les partides)
-hitster_music_blocks 1──N hitster_music_tracks   (catàleg musical per blocs)
+hitster_music_tracks                   (catàleg pla de Hits, un registre per spotify_id)
 ```
 
 `organizers.id` és el `auth.users.id` de Supabase Auth; el backend el crea o actualitza a cada petició autenticada.
@@ -136,7 +136,7 @@ hitster_music_blocks 1──N hitster_music_tracks   (catàleg musical per blocs
 | `karaoke_requests` | Cua de Karaoke (`pending` → `playing` o `cancelled`). |
 | `tv_sessions` | Sessions de Smart TV: codi de vinculació, `secret_hash` (només el hash) i `game_id`. |
 | `hitster_soundtracks` | Catàleg de Hitster BSO: `spotify_id` únic, pel·lícula o sèrie, any, directors i repartiment; `is_active` per desactivar sense esborrar. |
-| `hitster_music_blocks`, `hitster_music_tracks` | Catàleg de Hitster musical: blocs i cançons (títol, artista i tipus, any, dades de MusicBrainz); `is_active`. |
+| `hitster_music_tracks` | Catàleg pla de Hits: una cançó per `spotify_id` (títol, artista i tipus, any, dades de MusicBrainz); `is_active`. Les confirmades manualment (`manual_review` i `source_status = 'confirmed'`) tenen prioritat a Hitster Custom. Les taules `hitster_music_blocks_legacy` i `hitster_music_tracks_legacy` són còpies de seguretat de la migració cap al model pla. |
 
 L'estat de les rondes de Hitster (ronda activa, cançons usades i descartades, colors correctes) viu a la partida (`game.hitster`) i es desa amb ella; la configuració del joc, a `game_config`.
 
@@ -287,14 +287,13 @@ play     POST /karaoke/play        organitzador o TV vinculada -> pren la primer
 - **Límit de cerques** de 30 per minut i jugador (finestra en memòria, *best-effort* a Vercel; el límit real és el de Spotify).
 - **Frontend**: `public/karaoke.js` (consola, vista del jugador i cerca); la pantalla reutilitza `screenView` (cua, codi de sala, scroll de la lletra sense temps) i la barra de la TV mostra «Reprodueix».
 
-### 5.6 ter Hitster (BSO, musical i Custom)
+### 5.6 ter Hitster (BSO i Custom)
 
-Tres tipus de joc (`hitster-bso`, `hitster-music`, `hitster-custom`) que comparteixen la mecànica (rondes, taulell 5×5, marcatge i playback) a `services/hitster/`. Els gestionen la mateixa vista d'administració, pantalla i jugador al frontend (`hitsterAdminView`, `hitsterScreenView`, `renderHitsterPlayer`). Configuració: `difficulty` (`basic`|`expert`) i `songSeconds` (1–600, 25 per defecte); `hitster-music` també `blockId`. Cap dels tres té límit de cançons de playlist.
+Dos tipus de joc (`hitster-bso`, `hitster-custom`) que comparteixen la mecànica (rondes, taulell 5×5, marcatge i playback) a `services/hitster/`. Els gestionen la mateixa vista d'administració, pantalla i jugador al frontend (`hitsterAdminView`, `hitsterScreenView`, `renderHitsterPlayer`). Configuració: `difficulty` (`basic`|`expert`) i `songSeconds` (1–600, 25 per defecte); cap dels dos té límit de cançons de playlist.
 
 | Tipus | Font de cançons | Creació |
 |---|---|---|
 | `hitster-bso` | `hitster_soundtracks` actives (totes) | `createHitsterGame` |
-| `hitster-music` | `hitster_music_tracks` actives del bloc `blockId` | `createHitsterGame` (valida que el bloc existeix i és actiu) |
 | `hitster-custom` | playlist de Spotify de l'organitzador | `createHitsterCustomGame` |
 
 ```text
@@ -318,7 +317,7 @@ POST /mark {cellId, marked} : marcatge lliure (flux per confiança): només exig
 - **Preguntes** (`hitsterQuestion`, `hitsterMusicQuestion`, `hitsterExpertQuestion`): a BSO, tipus/sèrie, abans/després del 2000, dècada, títol i any (a Basic, títol i any queden `pending`); a musical i Custom, tipus d'artista, abans/després del 2000, any amb marge (±4/±2 a Basic, ±3 a Expert), dècada i, a Expert, títol exacte, any exacte i artista. Les respostes sí/no i numèriques es validen al servidor; les de text queden `pending`.
 - **Guanyadors.** El sistema no els detecta ni els desa: l'organitzador compara el taulell del jugador amb el resum de colors encertats (`game.hitster.correctColors`, visible només a administració i TV) i tanca la partida amb `POST /close`.
 - **MusicBrainz** (`services/musicbrainz-service.js`): cua d'una sola petició amb separació mínima d'1 s (`MUSICBRAINZ_MIN_INTERVAL_MS`, mai per sota d'1000), 3 intents amb *backoff*, descarta versions alternatives (remix, live, acústic...) i tria l'any més antic. El `User-Agent` porta el correu de l'organitzador (ofuscat als logs). **La cache és un `Map` en memòria del procés**: a Vercel és per instància i es perd en un fred, amb el cost d'unes consultes addicionals.
-- **Catàlegs.** `routes/hitster-soundtracks.js` (`GET`, `GET :id`, `POST`, `POST import`, `PATCH :id`) i `routes/hitster-music.js` (`GET blocks|tracks`, `POST import`, `PATCH blocks|tracks/:id`) exigeixen organitzador. La importació és atòmica (tot o res) i les entrades es desactiven en lloc d'esborrar-se. Es mantenen des de `/settings` i `/settings/music`.
+- **Catàlegs.** `routes/hitster-soundtracks.js` (`GET`, `GET :id`, `POST`, `POST import`, `PATCH :id`) i `routes/hitster-music.js` (`GET tracks`, `POST import` amb un array pla de cançons, `PATCH tracks/:id`) exigeixen organitzador. La importació és atòmica (tot o res) i les entrades es desactiven en lloc d'esborrar-se. Es mantenen des de `/settings` i `/settings/music`.
 
 ### 5.7 Finalitzar i recuperar
 
@@ -341,7 +340,7 @@ GET  /api/games : llista les partides `playing` de l'organitzador (per recuperar
 | Cançons | `GET /api/games/:id/songs` | públic |
 | Jugador | `POST /api/games/:id/` `join`, `heartbeat`, `mark` | públic / token de jugador |
 | Hitster | `POST /api/games/:id/hitster/` `round`, `resolve` (`validate`), `confirm`, `ledger` · `POST .../hitster/answer` | amfitrió o TV · jugador (token) |
-| Catàlegs Hitster | `/api/hitster/soundtracks` i `/api/hitster/music/blocks\|tracks\|import` | organitzador |
+| Catàlegs Hitster | `/api/hitster/soundtracks` i `/api/hitster/music/tracks\|import` | organitzador |
 | Smart TV | `POST /api/tv/sessions`, `GET /api/tv/sessions/:id` · `POST /api/games/:id/tv/pair` | públic (secret de TV) · amfitrió |
 | Karaoke | `GET /api/games/:id/karaoke/search`, `POST .../karaoke/request`, `.../karaoke/cancel`, `.../karaoke/play` | organitzador o jugador (`play`: també TV) |
 | Lletres | `GET /api/games/:id/lyrics`, `POST .../lyrics/prefetch`, `POST .../lyrics/offset` | públic / amfitrió |
@@ -415,7 +414,7 @@ Totes les peticions a LRCLIB passen per `server/lyrics/lrclib-client.js`: un sol
 | `test:discovery` | Joc Descobriment |
 | `test:tv-sessions`, `test:smarttv` | Vinculació de Smart TV i permisos limitats del token |
 | `test:hitster-soundtracks`, `test:hitster-bso` | Catàleg i partida Hitster BSO |
-| `test:hitster-music-catalog`, `test:hitster-music` | Catàleg per blocs i partida Hitster musical (fixtures a `scripts/fixtures/`) |
+| `test:hitster-music-catalog`, `test:hitster-music` | Catàleg pla de Hits i preguntes de Hitster Custom (fixtures a `scripts/fixtures/`) |
 | `frontend-modules` (imports, cicles i assets dels service workers), `frontend-format` (helpers purs del frontend), `hitster-bso-domain`, `hitster-screen`, `hitster-round-completion`, `hitster-custom`, `musicbrainz-service` (sense script `npm` propi; s'executen amb `npm test` o `node scripts/<nom>-test.js`) | Regles del domini, QR del lobby, tancament de ronda, Hitster Custom i MusicBrainz |
 | `test` (`test:all`), `test:local`, `test:supabase-mode` | Executa tots els `scripts/**/*-test.js` amb `node --test` (en paral·lel, un procés per fitxer) per mode, amb les variables de Supabase buides. Els tests d'un sol mode es salten sols als altres (`scripts/helpers/only-mode.js`). Cada test fa servir un port propi: no repeteixis ports als tests nous |
 | `test:vercel-health` | Function de salut |
@@ -465,3 +464,13 @@ Les migracions són *append-only*: si un desplegament falla, es torna al *deploy
 ### Límits de playlist per joc
 
 `GET /api/spotify/playlists?gameType=` filtra el llistat amb el rang del joc (sense paràmetre = Bingo; joc desconegut = 400). El catàleg públic exposa `playlistLimits` a cada joc i l'assistent de creació mostra l'avís del rang al pas 2. `limits=off` retorna el llistat complet (és el que usa l'assistent, que filtra al navegador). Al Bingo el mínim rebutja i el màxim retalla: si la playlist té més cançons que `BINGO_MAX_PLAYLIST_SONGS`, `sampleSongs` (`server/spotify/client.js`) en tria el màxim a l'atzar en carregar les cançons a la partida (en crear si ja en té, en iniciar si és de Spotify), una sola vegada, i es desa amb la partida. La importació per URL no aplica cap rang; el validen la creació i l'inici de la partida.
+
+
+## Migració del catàleg de Hits a taula plana
+
+La migració elimina `hitster_music_blocks` i la columna `block_id`; `hitster_music_tracks` passa a tenir `spotify_id` únic. Per cada `spotify_id` es conserva la cançó confirmada manualment; si cap ho està, la d'actualització més recent. Les taules originals es renomenen a `*_legacy` (no s'esborren).
+
+- **SQLite (mode local):** s'aplica sola en obrir la base (migració numerada a `server/db/sqlite.js`). Abans, copia `data/bingo.sqlite`. Rollback: tancar el servidor, restaurar la còpia i tornar al codi anterior.
+- **Supabase:** aplicar `supabase/migrations/202612310001_hitster_hits_flat.sql` i desplegar el codi nou immediatament (el codi vell espera `block_id` i fallaria). Si el recompte de cançons no coincideix amb els `spotify_id` distints, la migració avorta i no canvia res. És idempotent. Rollback manual: eliminar `hitster_music_tracks` i renombrar les `_legacy` al nom original (recreant els índexs i triggers originals).
+- Les taules `_legacy` s'eliminaran en una migració posterior, un cop validat.
+- Les partides `hitster-music` ja desades es conserven però no es poden jugar; no es poden crear de noves.

@@ -1,6 +1,5 @@
-// Partides de Hitster (BSO, musical i Custom): creació, inici, marcatge lliure del taulell i resum de colors encertats.
+// Partides de Hitster (BSO i Custom): creació, inici, marcatge lliure del taulell i resum de colors encertats.
 const crypto = require('crypto');
-const hitsterMusicCatalog = require('../../db/hitster-music');
 const hitsterCatalog = require('../../db/hitster-soundtracks');
 const core = require('../../game');
 const { saveGame } = require('../../db/repositories');
@@ -12,26 +11,15 @@ const { allPlaylists } = require('../playlist-service');
 const { loadSpotifyPlaylist } = require('../spotify-service');
 
 async function createHitsterGame({ data, config, gameType = 'hitster-bso' }, organizer) {
-  const music = gameType === 'hitster-music';
-  let entries;
-  let source;
-  if (music) {
-    const block = await hitsterMusicCatalog.getBlock(config.blockId);
-    if (!block || !block.isActive) fail(400, 'El bloc musical no existeix o està inactiu');
-    entries = await hitsterMusicCatalog.activeTracks(config.blockId);
-    if (!entries.length) fail(400, 'El bloc musical no té cap cançó activa');
-    source = { id: block.id, name: block.name, description: 'Bloc musical Hitster', songCount: entries.length, songs: [] };
-  } else {
-    entries = await hitsterCatalog.list({ active: true });
-    if (!entries.length) fail(400, 'El catàleg Hitster no té cap entrada activa');
-    source = {
-      id: 'hitster-catalog',
-      name: 'Catàleg Hitster',
-      description: 'Entrades actives del catàleg Hitster',
-      songCount: entries.length,
-      songs: []
-    };
-  }
+  const entries = await hitsterCatalog.list({ active: true });
+  if (!entries.length) fail(400, 'El catàleg Hitster no té cap entrada activa');
+  const source = {
+    id: 'hitster-catalog',
+    name: 'Catàleg Hitster',
+    description: 'Entrades actives del catàleg Hitster',
+    songCount: entries.length,
+    songs: []
+  };
   const players = (Array.isArray(data.players) ? data.players : [])
     .map(name => String(name).trim())
     .filter(Boolean)

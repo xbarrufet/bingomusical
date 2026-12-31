@@ -7,9 +7,8 @@ import { deviceSelectorHtml, mountDeviceSelector } from '/js/device-selector.js'
 import { adminConsoleDashboard, adminConsoleFrame, mountAdminConsoleNext, mountAdminConsolePause, mountAdminConsoleTvControls, renderAdminConsoleSong, setAdminConsoleNextDisabled, setAdminConsolePause } from '/js/admin/console.js';
 
 export async function hitsterAdminView(id, first) {
-  const music = first.gameType === 'hitster-music';
   const custom = first.gameType === 'hitster-custom';
-  const gameTitle = custom ? 'Hitster · Hits' : music ? 'Hitster · Musical' : 'Hitster · BSO';
+  const gameTitle = custom ? 'Hitster · Hits' : 'Hitster · BSO';
   document.title = `${gameTitle} · Administració`;
   state.game = first;
   let reviewEditing = false;

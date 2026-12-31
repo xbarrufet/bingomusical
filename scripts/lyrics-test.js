@@ -150,8 +150,8 @@ async function unit() {
   assert.strictEqual(playback.setOffset(clock, 500), 500);
   assert.strictEqual(playback.elapsedMs(clock, 10000), 4500);
   assert.strictEqual(playback.setOffset(clock, 999999), playback.MAX_OFFSET_MS);
-  assert.strictEqual(playback.startPlayback(clock, 20000).offsetMs, playback.MAX_OFFSET_MS, 'el decalatge es conserva');
-  assert.strictEqual(playback.elapsedMs(playback.startPlayback(clock, 20000), 20000), playback.MAX_OFFSET_MS);
+  assert.strictEqual(playback.startPlayback(null, 20000).offsetMs, 0, 'una cançó nova comença amb el decalatge a zero');
+  assert.strictEqual(playback.elapsedMs(playback.startPlayback(null, 20000), 20000), 0);
   const drift = playback.startPlayback(null, 10000);
   assert.strictEqual(playback.applyProgress(drift, 5100, 15000), false, 'deriva petita: no es corregeix');
   assert.strictEqual(playback.applyProgress(drift, 3000, 15000), true);

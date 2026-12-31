@@ -11,7 +11,7 @@ import { mountTvControls } from '/js/screen/tv-controls.js';
 export async function screenView(id, tv = null) {
   document.title = 'Screen · Bingo Musical';
   const initial = await api(`/api/games/${id}?view=screen`);
-  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(initial.gameType)) return hitsterScreenView(id, tv);
+  if (['hitster-bso', 'hitster-custom'].includes(initial.gameType)) return hitsterScreenView(id, tv);
   const discovery = initial.gameType === 'discovery';
   const karaoke = initial.gameType === 'karaoke';
   const showList = discovery && initial.playlistDisplay?.show;

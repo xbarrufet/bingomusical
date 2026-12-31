@@ -26,50 +26,50 @@ async function main() {
   const files = ['HITSTER_-_Bingo_Español.json', 'HITSTER_TEMAZOS.json'].map(name =>
     JSON.parse(fs.readFileSync(`scripts/fixtures/${name}`))
   );
-  assert.strictEqual(normalizeDocument(files[0]).name, 'Bingo Español');
-  assert.strictEqual(normalizeDocument(files[1]).tracks.length, 306);
-  assert.throws(
-    () => normalizeDocument({ Hitster_bloque: 'X', canciones: [{ ...files[0].canciones[0], spotify_id: 'bad' }] }),
-    /spotify_id/
-  );
+  // Els fixtures conserven el format antic per blocs: s'aplanen i es dedupliquen per spotify_id.
+  const flat = [...new Map(files.flatMap(file => file.canciones).map(item => [item.spotify_id, item])).values()];
+  assert.strictEqual(normalizeDocument(flat).tracks.length, flat.length);
+  assert.throws(() => normalizeDocument({ Hitster_bloque: 'X', canciones: [] }), /array/);
+  assert.throws(() => normalizeDocument([]), /array/);
+  assert.throws(() => normalizeDocument([{ ...flat[0], spotify_id: 'bad' }]), /spotify_id/);
+  assert.throws(() => normalizeDocument([flat[0], flat[0]]), /Duplicat/);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
-    let response = await call(base, '/api/hitster/music/import', files[0], 'POST');
+    let response = await call(base, '/api/hitster/music/import', flat, 'POST');
     assert.strictEqual(response.status, 201);
-    assert.strictEqual(response.data.imported, 225);
-    response = await call(base, '/api/hitster/music/import', files[1], 'POST');
-    assert.strictEqual(response.status, 201);
-    assert.strictEqual(response.data.imported, 306);
-    response = await call(base, '/api/hitster/music/blocks');
-    assert.deepStrictEqual(response.data.map(item => item.name).sort(), ['Bingo Español', 'Temazos']);
-    assert.deepStrictEqual(
-      response.data.map(item => item.trackCount).sort((a, b) => a - b),
-      [225, 306]
-    );
-    response = await call(base, '/api/hitster/music/import', { ...files[0], canciones: files[0].canciones.slice(0, 1) }, 'POST');
+    assert.strictEqual(response.data.imported, flat.length);
+    response = await call(base, '/api/hitster/music/import', flat.slice(0, 1), 'POST');
     assert.strictEqual(response.status, 409);
-    const block = (response = await call(base, '/api/hitster/music/blocks'));
-    const created = await call(
+    response = await call(base, '/api/hitster/music/import', [{ ...flat[0], spotify_id: 'bad' }], 'POST');
+    assert.strictEqual(response.status, 400);
+    response = await call(base, '/api/hitster/music/tracks');
+    assert.strictEqual(response.data.length, flat.length);
+    assert.ok(!('blockId' in response.data[0]), 'les cançons ja no tenen bloc');
+    const first = response.data[0];
+    response = await call(base, `/api/hitster/music/tracks?search=${encodeURIComponent(first.trackTitle)}`);
+    assert.ok(response.data.some(item => item.id === first.id));
+    response = await call(base, `/api/hitster/music/tracks/${first.id}`, { isActive: false }, 'PATCH');
+    assert.strictEqual(response.data.isActive, false);
+    response = await call(base, '/api/hitster/music/tracks?active=false');
+    assert.deepStrictEqual(
+      response.data.map(item => item.id),
+      [first.id]
+    );
+    // Sense blocs a l'API ni joc Hitster musical
+    response = await call(base, '/api/hitster/music/blocks');
+    assert.notStrictEqual(response.status, 200);
+    response = await call(
       base,
       '/api/games',
-      {
-        gameType: 'hitster-music',
-        config: { difficulty: 'expert', songSeconds: 20, blockId: createdBlockId(response.data, 'Bingo Español') },
-        players: []
-      },
+      { gameType: 'hitster-music', config: { difficulty: 'basic', songSeconds: 20 }, players: [] },
       'POST'
     );
-    assert.strictEqual(created.status, 201);
-    assert.strictEqual(created.data.gameType, 'hitster-music');
-    assert.strictEqual(created.data.config.difficulty, 'expert');
-    console.log('Hitster music catalog test OK · JSON, blocs, imports i conflictes');
+    assert.strictEqual(response.status, 400);
+    console.log('Hitster hits catalog test OK · import pla, conflictes, cerca i sense blocs');
   } finally {
     server.close();
   }
-}
-function createdBlockId(blocks, name) {
-  return blocks.find(item => item.name === name).id;
 }
 main().catch(error => {
   console.error(`Hitster music catalog test ERROR: ${error.stack}`);

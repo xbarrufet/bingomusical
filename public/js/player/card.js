@@ -8,7 +8,7 @@ import { renderHitsterPlayer } from '/js/player/hitster-player.js';
 import { createSongPanel } from '/js/player/song-panel.js';
 
 export function renderCard(id) {
-  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(state.game.gameType)) return renderHitsterPlayer(id);
+  if (['hitster-bso', 'hitster-custom'].includes(state.game.gameType)) return renderHitsterPlayer(id);
   const cardFields = state.game.cardFields || ['number', 'title', 'artist'];
   const renderCell = c => {
     if (c.empty) return '<div class="cell empty" aria-label="Casella comodí" role="img"></div>';

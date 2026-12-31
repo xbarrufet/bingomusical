@@ -22,7 +22,6 @@ const groups = new Map();
 const importedPlaylists = new Map();
 const tvSessions = new Map();
 const hitsterSoundtracks = new Map();
-const hitsterMusicBlocks = new Map();
 const hitsterMusicTracks = new Map();
 
 module.exports = {
@@ -34,6 +33,5 @@ module.exports = {
   importedPlaylists,
   tvSessions,
   hitsterSoundtracks,
-  hitsterMusicBlocks,
   hitsterMusicTracks
 };

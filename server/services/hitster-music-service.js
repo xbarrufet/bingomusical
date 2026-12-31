@@ -39,19 +39,16 @@ function normalizeTrack(input) {
     throw validationError('confidence', 'Ha de ser entre 0 i 1');
   return track;
 }
+// Importació: array pla de cançons, validat sencer abans d'escriure (sense blocs).
 function normalizeDocument(input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input))
-    throw validationError('document', 'Ha de ser un objecte amb Hitster_bloque i canciones');
-  const name = text(input.Hitster_bloque || input.hitster_bloque || input.block || input.blockName);
-  if (!name) throw validationError('Hitster_bloque', 'És obligatori');
-  if (!Array.isArray(input.canciones) || !input.canciones.length) throw validationError('canciones', 'Ha de ser un array no buit');
-  const tracks = input.canciones.map(normalizeTrack);
+  if (!Array.isArray(input) || !input.length) throw validationError('document', 'Ha de ser un array de cançons no buit');
+  const tracks = input.map(normalizeTrack);
   const ids = new Set();
   tracks.forEach((track, index) => {
-    if (ids.has(track.spotify_id)) throw validationError(`canciones[${index}].spotify_id`, 'Duplicat dins del bloc');
+    if (ids.has(track.spotify_id)) throw validationError(`[${index}].spotify_id`, 'Duplicat dins del document');
     ids.add(track.spotify_id);
   });
-  return { name, tracks };
+  return { tracks };
 }
 
 function normalizeReview(input) {
@@ -74,22 +71,10 @@ function normalizeReview(input) {
     release_year: Number(releaseYear)
   };
 }
-function toPublicBlock(row) {
-  if (!row) return null;
-  return {
-    id: row.id,
-    name: row.name,
-    isActive: row.is_active !== false,
-    trackCount: row.track_count ?? row.trackCount ?? 0,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at
-  };
-}
 function toPublicTrack(row) {
   if (!row) return null;
   return {
     id: row.id,
-    blockId: row.block_id,
     spotifyId: row.spotify_id,
     trackTitle: row.track_title,
     artistName: row.artist_name,
@@ -105,4 +90,4 @@ function toPublicTrack(row) {
     updatedAt: row.updated_at
   };
 }
-module.exports = { normalizeTrack, normalizeDocument, normalizeReview, toPublicBlock, toPublicTrack, validationError };
+module.exports = { normalizeTrack, normalizeDocument, normalizeReview, toPublicTrack, validationError };

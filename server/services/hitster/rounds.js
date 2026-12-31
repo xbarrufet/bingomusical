@@ -1,7 +1,6 @@
 // Rondes de Hitster (BSO, musical i Custom): preparar la cançó, respondre, resoldre, confirmar i tancar per temps
 // o quan han respost tots. És l'únic mòdul que toca MusicBrainz, els catàlegs de Hitster i la reproducció de Spotify.
 const crypto = require('crypto');
-const hitsterMusicCatalog = require('../../db/hitster-music');
 const hitsterCatalog = require('../../db/hitster-soundtracks');
 const hitsterCustomCatalog = require('../../db/hitster-music');
 const musicbrainz = require('../musicbrainz-service');
@@ -10,7 +9,7 @@ const { publicGame } = require('../../game');
 const { HITSTER_COLORS } = require('../../games-catalog');
 const { startPlayback } = require('../../lyrics/playback');
 const { fail } = require('../errors');
-const { isHitster, isHitsterCustom, isHitsterMusic, noteFallback } = require('../game-support');
+const { isHitster, isHitsterCustom, noteFallback } = require('../game-support');
 const {
   hitsterAnswerCorrect,
   hitsterMusicQuestion,
@@ -20,6 +19,9 @@ const {
   hitsterStartOffset
 } = require('./questions');
 const { getSpotifyTrack, pauseSpotify, playSpotifySong } = require('../spotify-service');
+
+// Una dada del catàleg només compta com a confirmada si ho ha validat l'organitzador.
+const isConfirmedTrack = track => track?.manualReview === true && track?.sourceStatus === 'confirmed';
 
 const hitsterPrepareLocks = new Set();
 
@@ -86,20 +88,18 @@ async function prepareHitsterRound(game, organizer) {
   if (game.status !== 'playing') fail(409, 'La partida encara no està iniciada');
   const previous = game.hitster?.currentRound;
   if (previous?.status === 'answering') fail(409, 'Ja hi ha una pregunta activa');
-  const entries = isHitsterMusic(game)
-    ? await hitsterMusicCatalog.activeTracks(game.config.blockId)
-    : isHitsterCustom(game)
-      ? (game.playlist.songs || []).map(song => ({
-          id: song.spotifyId || song.uri || song.number,
-          spotifyId: song.spotifyId,
-          trackTitle: song.title,
-          artistName: song.artist,
-          artistType: null,
-          releaseYear: song.year || null,
-          isrc: song.isrc || null,
-          sourceSong: song
-        }))
-      : await hitsterCatalog.list({ active: true });
+  const entries = isHitsterCustom(game)
+    ? (game.playlist.songs || []).map(song => ({
+        id: song.spotifyId || song.uri || song.number,
+        spotifyId: song.spotifyId,
+        trackTitle: song.title,
+        artistName: song.artist,
+        artistType: null,
+        releaseYear: song.year || null,
+        isrc: song.isrc || null,
+        sourceSong: song
+      }))
+    : await hitsterCatalog.list({ active: true });
   const used = new Set(game.hitster?.usedSoundtrackIds || []);
   const skipped = new Set(game.hitster?.skippedTrackIds || []);
   const remaining = entries.filter(entry => !used.has(entry.id) && !skipped.has(entry.id));
@@ -115,28 +115,17 @@ async function prepareHitsterRound(game, organizer) {
   let selectedConfirmedCustom = null;
   for (const candidate of shuffled) {
     color = HITSTER_COLORS[Math.floor(Math.random() * HITSTER_COLORS.length)];
-    const confirmedCustom = isHitsterCustom(game)
-      ? (await hitsterCustomCatalog.findTrackBySpotifyId(candidate.spotifyId, { confirmedOnly: true })) ||
-        (await hitsterCustomCatalog.findTrackBySpotifyId(candidate.spotifyId, { allBlocks: true, excludeBlockName: 'Custom' }))
-      : null;
-    song = isHitsterMusic(game)
+    const confirmedCustom = isHitsterCustom(game) ? await hitsterCustomCatalog.findTrackBySpotifyId(candidate.spotifyId) : null;
+    song = isHitsterCustom(game)
       ? {
-          title: candidate.trackTitle,
-          artist: candidate.artistName,
-          year: candidate.releaseYear,
+          ...(candidate.sourceSong || {}),
+          title: confirmedCustom?.trackTitle || candidate.trackTitle,
+          artist: confirmedCustom?.artistName || candidate.artistName,
+          year: confirmedCustom?.releaseYear || candidate.releaseYear,
           spotifyId: candidate.spotifyId,
-          uri: `spotify:track:${candidate.spotifyId}`
+          uri: candidate.sourceSong?.uri || `spotify:track:${candidate.spotifyId}`
         }
-      : isHitsterCustom(game)
-        ? {
-            ...(candidate.sourceSong || {}),
-            title: confirmedCustom?.trackTitle || candidate.trackTitle,
-            artist: confirmedCustom?.artistName || candidate.artistName,
-            year: confirmedCustom?.releaseYear || candidate.releaseYear,
-            spotifyId: candidate.spotifyId,
-            uri: candidate.sourceSong?.uri || `spotify:track:${candidate.spotifyId}`
-          }
-        : hitsterSong(candidate);
+      : hitsterSong(candidate);
     if (isHitsterCustom(game)) {
       const resolved = confirmedCustom
         ? {
@@ -147,7 +136,7 @@ async function prepareHitsterRound(game, organizer) {
             releaseYear: confirmedCustom.releaseYear,
             musicbrainzId: confirmedCustom.musicbrainzId,
             confidence: confirmedCustom.confidence,
-            sourceStatus: 'confirmed'
+            sourceStatus: isConfirmedTrack(confirmedCustom) ? 'confirmed' : 'catalog'
           }
         : await musicbrainz.resolve(song, {
             contact: organizer.email || game.musicbrainzContact,
@@ -215,14 +204,11 @@ async function prepareHitsterRound(game, organizer) {
   const difficulty = game.config.difficulty === 'expert' ? 'expert' : 'basic';
   const round = {
     id: prepareRoundId,
-    kind: isHitsterMusic(game) || isHitsterCustom(game) ? 'music' : 'bso',
+    kind: isHitsterCustom(game) ? 'music' : 'bso',
     soundtrack: entry,
     difficulty,
     color,
-    question:
-      isHitsterMusic(game) || isHitsterCustom(game)
-        ? hitsterMusicQuestion(color, entry, difficulty)
-        : hitsterQuestion(color, { ...entry, difficulty }),
+    question: isHitsterCustom(game) ? hitsterMusicQuestion(color, entry, difficulty) : hitsterQuestion(color, { ...entry, difficulty }),
     startedAt,
     deadlineAt: startedAt + game.config.songSeconds * 1000,
     status: 'answering',
@@ -241,15 +227,15 @@ async function prepareHitsterRound(game, organizer) {
       releaseYear: entry.releaseYear,
       musicbrainzId: entry.musicbrainzId || null,
       confidence: entry.confidence || null,
-      confirmed: Boolean(selectedConfirmedCustom),
-      confirmedAt: selectedConfirmedCustom?.updatedAt || null,
-      sourceStatus: selectedConfirmedCustom ? 'confirmed' : entry.sourceStatus || 'matched'
+      confirmed: isConfirmedTrack(selectedConfirmedCustom),
+      confirmedAt: isConfirmedTrack(selectedConfirmedCustom) ? selectedConfirmedCustom.updatedAt : null,
+      sourceStatus: isConfirmedTrack(selectedConfirmedCustom) ? 'confirmed' : entry.sourceStatus || 'matched'
     };
   }
   try {
     const playback = await playSpotifySong(game, playableSong, organizer.id, { positionMs: startOffsetMs });
     noteFallback(game, playback);
-    game.playback = startPlayback(game.playback, startedAt);
+    game.playback = startPlayback(null, startedAt); // cada cançó comença amb la sincronització a zero
     game.paused = false;
     round.playback = { uri: playback.uri, image: playback.image, durationMs: playback.durationMs };
     round.image ||= playback.image || null;

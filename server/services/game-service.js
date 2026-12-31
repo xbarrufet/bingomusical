@@ -48,7 +48,7 @@ async function createGame(data, organizer) {
   if (!definition.available) fail(400, `El joc ${definition.name} encara no està disponible`, { field: 'gameType' });
   const configInput = gameType === 'discovery' ? { ...definition.defaults(), ...(data.config || {}) } : data.config;
   const config = definition.normalizeConfig(configInput);
-  if (gameType === 'hitster-bso' || gameType === 'hitster-music') return createHitsterGame({ data, config, gameType }, organizer);
+  if (gameType === 'hitster-bso') return createHitsterGame({ data, config, gameType }, organizer);
   if (gameType === 'hitster-custom') return createHitsterCustomGame({ data, config }, organizer);
   let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
   if (!playlist && isSpotifyId(data)) playlist = spotifyPlaylistStub(data);
@@ -279,7 +279,7 @@ async function drawSong(game, organizer) {
   noteFallback(game, playback);
   game.paused = false;
   game.revealed = false;
-  game.playback = startPlayback(game.playback, Date.now());
+  game.playback = startPlayback(null, Date.now()); // cada cançó comença amb la sincronització a zero
   game.drawn.push({
     number: game.drawn.length + 1,
     playlistNumber: selected.number,
