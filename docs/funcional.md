@@ -70,7 +70,7 @@ En tots dos modes (local i Supabase) les credencials són **per organitzador**:
 2. **Música.** Depèn del joc:
    - **Bingo, Descobriment i Hitster Custom:** l'organitzador tria una de les seves playlists de Spotify, o en carrega una per URL, amb un camp de cerca. A Hitster Custom l'assistent avisa que cada cançó es verificarà amb MusicBrainz (servei gratuït) i que s'hi enviarà el correu de l'organitzador com a contacte tècnic.
    - **Hitster BSO:** no cal triar playlist; s'utilitzen totes les entrades actives del catàleg de pel·lícules i sèries.
-   - Al **Bingo** només es mostren per defecte les playlists de **25 a 90 cançons**; les massa curtes per a la graella també apareixen desactivades amb el motiu, i el checkbox «Filtre 25–90» (activat per defecte) permet veure també les de fora de rang. Si una playlist del Bingo té més cançons que el màxim, el sistema en tria el màxim a l'atzar (i l'assistent ho avisa); si en té menys que el mínim, no es pot triar. Als altres jocs no hi ha límit.
+   - Es mostren totes les playlists amb almenys una cançó; les massa curtes per a la graella del Bingo apareixen desactivades amb el motiu. Si una playlist del Bingo té més cançons que el màxim (90), el sistema en tria el màxim a l'atzar (i l'assistent ho avisa). Als altres jocs no hi ha límit.
 3. **Inici del joc.** Es crea la sala, es mostra el **codi** (6 caràcters) i els jugadors connectats, i es pot iniciar. La configuració ja no es pot canviar un cop creada la sala; sí es pot canviar la playlist mentre la partida no ha començat. El **Descobriment** no té sala ni jugadors: només es van descobrint les cançons (per a cartrons físics de bingo o Hitster), i pot mostrar a la TV la llista de cançons.
 
 El botó d'inici **només s'activa quan hi ha almenys un jugador connectat**, i mostra quants n'hi ha.
@@ -187,7 +187,7 @@ Sense Smart TV, el panell de l'organitzador (PC) té el botó **Llençar SmartTV
 | Aspecte | Valor |
 |---|---|
 | Jugadors per sala | 40 |
-| Cançons per playlist (Bingo) | 25–90 (configurable pel servidor); la resta de jocs, sense límit |
+| Cançons per playlist (Bingo) | Es capa a 90 a l'atzar (configurable pel servidor); la resta de jocs, sense límit |
 | Codi de sala | 6 caràcters |
 | Jugador connectat | senyal fa menys de 30 s |
 | Files / columnes del cartró | 1–6 / 3–15 |

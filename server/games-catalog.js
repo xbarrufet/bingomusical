@@ -1,4 +1,4 @@
-const { bingoNumColumns, bingoNumRows, bingoNumbersPerRow, bingoLimits, minimumPlaylistSongs, maximumPlaylistSongs } = require('./config');
+const { bingoNumColumns, bingoNumRows, bingoNumbersPerRow, bingoLimits, maximumPlaylistSongs } = require('./config');
 
 const LYRICS_MODES = ['off', 'after-reveal', 'always'];
 const DEFAULT_LYRICS_MODE = 'after-reveal';
@@ -155,7 +155,7 @@ const games = {
   bingo: {
     id: 'bingo',
     name: 'Bingo',
-    playlistLimits: () => ({ min: minimumPlaylistSongs(), max: maximumPlaylistSongs() }),
+    playlistLimits: () => ({ max: maximumPlaylistSongs() }),
     description: 'Cartrons amb cançons: marca les que van sonant.',
     available: true,
     defaults: bingoDefaults,
