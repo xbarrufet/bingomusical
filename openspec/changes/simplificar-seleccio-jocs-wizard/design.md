@@ -10,11 +10,14 @@ El wizard construeix el pas 1 a `public/js/admin/wizard.js` amb `wizard.gameType
 - Separar la tria del joc principal de la tria de variant.
 - Mantenir les validacions i els fluxos dels tipus de partida existents.
 - Fer que la capçalera i els selectors segueixin el prototip també en mòbil.
+- Fer que la configuració del Bingo sigui ràpida d'escollir, amb opcions finites i errors visibles.
+- Permetre escollir quan es mostra la lletra amb controls ràdio condicionals.
 
 **Non-Goals:**
 - Canviar les regles de Bingo, Descobriment, Hitster BSO o Hitster Custom.
 - Crear o modificar Hitster Musical.
 - Canviar els passos de selecció de música i creació de sala.
+- Canviar la validació del servidor o els modes de lletra acceptats per l'API.
 
 ## Decisions
 
@@ -22,6 +25,11 @@ El wizard construeix el pas 1 a `public/js/admin/wizard.js` amb `wizard.gameType
 - Anomenar la variant de Hitster Custom «Hits» únicament al wizard. Això conserva playlist i verificació existents sense crear un mode backend addicional.
 - Renderitzar les opcions principals amb els assets `bola_bingo_small.png` i `grid_hitster_small.png`; mantenir variants com a controls secundaris rosa. La capçalera usa el logo de marca existent i la tipografia Momo Trust Display ja carregada al projecte.
 - Treure la top bar només del wizard i no alterar les capçaleres d'altres pantalles.
+- Renderitzar Files (2–5), Columnes (5–9) i Caselles (5–9) com a `<select>`; conservar els valors per defecte retornats pel catàleg quan siguin dins dels rangs i mantenir la validació existent de Caselles ≤ Columnes.
+- Deixar el resum textual del total de cançons i eliminar només la graella de previsualització.
+- Mantenir els valors interns `always` i `after-reveal` als ràdios «Sempre» i «En revelar». Amagar el grup ràdio quan `lyricsOn` és fals i enviar `off`, tal com ja fa el codi quan es crea la partida.
+- Retirar la nota LRCLIB del pas 1; la descàrrega de lletra continua com a comportament existent.
+- Aplicar el botó rosa amb vora a «Següent» dins del wizard sense canviar l'estil dels botons d'altres pantalles.
 
 ## Risks / Trade-offs
 

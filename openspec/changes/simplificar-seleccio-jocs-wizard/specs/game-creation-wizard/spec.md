@@ -28,6 +28,36 @@ Quan l'organitzador selecciona Hitster i després BSO, el wizard SHALL activar e
 - **WHEN** s'obre un wizard nou
 - **THEN** Bingo continua seleccionat per defecte
 
+### Requirement: Configuració del Bingo
+Quan el joc és Bingo digital, el pas 1 SHALL permetre configurar Files, Columnes i Caselles amb selectors. Files SHALL oferir 2–5, Columnes 5–9 i Caselles 5–9; els valors per defecte del servidor SHALL continuar seleccionats si són dins d'aquests rangs.
+
+#### Scenario: Valors inicials
+- **WHEN** s'obre el pas 1 del Bingo digital
+- **THEN** els selectors mostren els valors per defecte del servidor (3 files, 9 columnes i 5 caselles per fila)
+
+#### Scenario: Opcions de Files
+- **WHEN** l'organitzador obre el selector Files
+- **THEN** només pot triar valors entre 2 i 5
+
+#### Scenario: Opcions de Columnes i Caselles
+- **WHEN** l'organitzador obre els selectors Columnes o Caselles
+- **THEN** només pot triar valors entre 5 i 9
+
+#### Scenario: Resum de la configuració
+- **WHEN** l'organitzador canvia Files, Columnes o Caselles
+- **THEN** es mostra el total de cançons per cartró (files × caselles per fila) sense dibuixar una previsualització del cartró
+
+### Requirement: Validació de la configuració
+El wizard SHALL impedir avançar al pas 2 si la configuració del Bingo digital no és vàlida. Cada camp invàlid SHALL marcar-se en vermell i mostrar un motiu.
+
+#### Scenario: Caselles per fila superiors a les columnes
+- **WHEN** Columnes és 5 i Caselles és 6
+- **THEN** Caselles es marca en vermell, es mostra l'error corresponent i «Següent» queda desactivat
+
+#### Scenario: Selecció dins dels rangs
+- **WHEN** Files és entre 2 i 5, Columnes és entre 5 i 9 i Caselles és entre 5 i Columnes
+- **THEN** la configuració numèrica és vàlida i «Següent» pot continuar si la resta de camps és vàlida
+
 ## ADDED Requirements
 
 ### Requirement: Variants de Bingo i Hitster
@@ -63,3 +93,25 @@ El pas 1 SHALL ometre la top bar, mostrar «Nova Partida» amb la tipografia Mom
 #### Scenario: Opcions de joc a mòbil
 - **WHEN** es mostra el pas 1 en una pantalla mòbil
 - **THEN** els logos, noms i variants es poden veure i seleccionar sense desplaçament horitzontal
+
+### Requirement: Configuració de la lletra al Bingo
+La configuració de lletra del Bingo SHALL mostrar «Mostra lletra» a l'esquerra i «Quan es mostra la lletra?» a la dreta en una mateixa fila. Les opcions «Sempre» i «En revelar» SHALL ser ràdios i només es mostraran quan «Mostra lletra» estigui activat. El text «Mostra lletra» SHALL compartir la tipografia dels altres camps. No es mostrarà la nota sobre la descàrrega de lletres.
+
+#### Scenario: Lletra activada
+- **WHEN** «Mostra lletra» està activat
+- **THEN** es mostren a la dreta els ràdios «Sempre» i «En revelar» sota la pregunta «Quan es mostra la lletra?» i es conserva el valor triat
+
+#### Scenario: Lletra desactivada
+- **WHEN** l'organitzador desactiva «Mostra lletra»
+- **THEN** s'amaguen la pregunta i els ràdios, i la partida es configura sense lletra
+
+### Requirement: Botó Següent del wizard
+El botó «Següent» del pas 1 SHALL fer servir el rosa de marca i una vora visible, mantenint diferenciable l'estat desactivat.
+
+#### Scenario: Botó actiu
+- **WHEN** la configuració és vàlida
+- **THEN** «Següent» es mostra en rosa amb vora visible
+
+#### Scenario: Botó desactivat
+- **WHEN** la configuració és invàlida
+- **THEN** «Següent» continua desactivat i visualment diferenciat

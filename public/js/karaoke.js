@@ -6,7 +6,7 @@ import { adminUrl, app, isAdminPc } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
 import { deviceSelectorHtml, mountDeviceSelector } from '/js/device-selector.js';
-import { launchLinkedTv, pairTvDialog } from '/js/screen/pairing.js';
+import { adminConsoleDashboard, adminConsoleFrame, mountAdminConsoleNext, mountAdminConsolePause, mountAdminConsoleTvControls, renderAdminConsoleSong, setAdminConsoleNextDisabled, setAdminConsolePause } from '/js/admin/console.js';
 
 const KARAOKE_JSON = { 'Content-Type': 'application/json' };
 
@@ -69,20 +69,20 @@ const karaokeQueueHtml = (queue, { cancellable = () => true, empty = 'La cua és
 export async function karaokeAdminView(id, first) {
   document.title = 'Karaoke · Bingo Musical';
   state.game = first;
-  app.innerHTML = `<main class="admin-page karaoke-page"><div class="game-head admin-head"><div><div class="eyebrow">Karaoke · Sala <span class="room-code">${esc(id)}</span></div><h1>Karaoke en directe.</h1><p class="game-playlist">Els jugadors demanen cançons des del mòbil; tu també en pots afegir aquí.</p></div><div class="host-actions">${isAdminPc ? '<button class="button secondary" id="launch-tv" type="button">Llençar SmartTV</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button><button class="button danger" id="finish-game" type="button">Finalitzar la sessió</button></div></div>${deviceSelectorHtml()}<div class="admin-dashboard"><section class="panel admin-main"><div class="current-song"><div class="label">Ara sona</div><h2 id="karaoke-title">Cap cançó</h2><p class="current-song-meta"><span id="karaoke-artist">Prem «Reprodueix» per començar.</span></p><p class="karaoke-requested" id="karaoke-by"></p></div><div class="admin-controls radio-controls"><button class="button secondary" id="pause-song" type="button">⏸ Pausa</button><button class="button secondary" id="resume-song" type="button">▶ Reprèn</button><button class="button primary draw-button" id="karaoke-play" type="button">⏭ Reprodueix</button></div><div class="lyrics-sync"><span>Sincronització de la lletra</span><button class="button secondary" id="lyrics-earlier" type="button">− 0,5 s</button><b id="lyrics-offset">0,0 s</b><button class="button secondary" id="lyrics-later" type="button">+ 0,5 s</button></div><div id="karaoke-search-box"></div></section><aside class="panel admin-participants"><div class="eyebrow">Cua</div><h2>Peticions <small id="karaoke-count"></small></h2><ul class="karaoke-queue" id="karaoke-queue"></ul></aside></div></main>`;
+  const specificHtml = '<p class="karaoke-requested" id="karaoke-by"></p><div class="lyrics-sync"><span>Sincronització de la lletra</span><button class="button secondary" id="lyrics-earlier" type="button">− 0,5 s</button><b id="lyrics-offset">0,0 s</b><button class="button secondary" id="lyrics-later" type="button">+ 0,5 s</button></div><div id="karaoke-search-box"></div>';
+  const asideHtml = '<aside class="panel admin-participants"><div class="eyebrow">Cua</div><h2>Peticions <small id="karaoke-count"></small></h2><ul class="karaoke-queue" id="karaoke-queue"></ul></aside>';
+  app.innerHTML = adminConsoleFrame({ id, gameTitle: 'Karaoke', heading: 'Karaoke en directe.', subtitle: 'Els jugadors demanen cançons des del mòbil; tu també en pots afegir aquí.', deviceHtml: deviceSelectorHtml(), bodyHtml: adminConsoleDashboard({ specificHtml, asideHtml, dashboardClass: '' }), adminPc: isAdminPc, pageClass: 'karaoke-page', finishLabel: 'Finalitzar la sessió' });
   const post = (path, payload) => api(`/api/games/${id}/${path}`, { method: 'POST', headers: KARAOKE_JSON, body: JSON.stringify(payload || {}) });
   let data = first;
   const render = next => {
     window.deviceSelectorUpdate?.(next); data = next; state.game = next;
     const karaoke = next.karaoke; const last = karaoke.current;
-    document.querySelector('#karaoke-title').textContent = last?.title || 'Cap cançó';
-    document.querySelector('#karaoke-artist').textContent = last ? last.artist : 'Prem «Reprodueix» per començar.';
+    renderAdminConsoleSong({ title: last?.title, artist: last?.artist, year: last?.year, image: last?.image, number: last?.number });
     document.querySelector('#karaoke-by').textContent = last?.requestedBy ? `Demanada per ${last.requestedBy}` : '';
     document.querySelector('#karaoke-count').textContent = `${karaoke.queue.length}/${karaoke.maxQueue}`;
     document.querySelector('#karaoke-queue').innerHTML = karaokeQueueHtml(karaoke.queue, { empty: 'Encara no hi ha cap petició.' });
-    document.querySelector('#pause-song').disabled = !last || next.paused;
-    document.querySelector('#resume-song').disabled = !last || !next.paused;
-    if (!busy) document.querySelector('#karaoke-play').disabled = !karaoke.queue.length;
+    setAdminConsolePause({ paused: next.paused, disabled: !last });
+    setAdminConsoleNextDisabled(busy || !karaoke.queue.length);
     document.querySelector('#lyrics-offset').textContent = formatSyncOffset(next.playback?.offsetMs);
     search.refresh();
   };
@@ -92,14 +92,15 @@ export async function karaokeAdminView(id, first) {
     blocked: () => data.karaoke.queue.length >= data.karaoke.maxQueue ? `La cua és plena (${data.karaoke.maxQueue}). Cancel·la o reprodueix una cançó.` : ''
   });
   const guarded = (promise, onError = alert) => promise.catch(error => onError(error.message));
-  document.querySelector('#launch-tv')?.addEventListener('click', event => launchLinkedTv(id, event.currentTarget));
-  document.querySelector('#pair-tv').addEventListener('click', () => pairTvDialog(id));
-  document.querySelector('#pause-song').addEventListener('click', () => guarded(post('pause').then(render)));
-  document.querySelector('#resume-song').addEventListener('click', () => guarded(post('resume').then(render)));
-  document.querySelector('#karaoke-play').addEventListener('click', async event => {
-    const button = event.currentTarget; busy = true; button.disabled = true; button.textContent = '⏭ Reproduint...';
+  mountAdminConsoleTvControls(id);
+  mountAdminConsolePause(async button => {
+    button.disabled = true;
+    try { render(await post(data.paused ? 'resume' : 'pause')); } catch (error) { button.disabled = false; alert(error.message); }
+  });
+  mountAdminConsoleNext(async button => {
+    busy = true; button.disabled = true;
     try { render(await post('karaoke/play')); } catch (error) { alert(error.message); }
-    finally { busy = false; button.textContent = '⏭ Reprodueix'; button.disabled = !data.karaoke.queue.length; }
+    finally { busy = false; setAdminConsoleNextDisabled(!data.karaoke.queue.length); }
   });
   for (const [selector, deltaMs] of [['#lyrics-earlier', -500], ['#lyrics-later', 500]]) document.querySelector(selector).addEventListener('click', () => guarded(post('lyrics/offset', { deltaMs }).then(result => { document.querySelector('#lyrics-offset').textContent = formatSyncOffset(result.offsetMs); })));
   document.querySelector('#karaoke-queue').addEventListener('click', event => {

@@ -61,7 +61,7 @@ async function finishHitsterRound(game, round) {
 
 async function hitsterTick(game) {
   const round = game.hitster?.currentRound;
-  if (!round || round.status !== 'answering' || Date.now() < round.deadlineAt) return false;
+  if (!round || round.status !== 'answering' || game.paused || round.timerPausedAt || Date.now() < round.deadlineAt) return false;
   return finishHitsterRound(game, round);
 }
 
@@ -70,6 +70,15 @@ function hitsterAllPlayersAnswered(round) {
   if (!required.length) return false;
   const answered = new Set((round.answers || []).map(answer => answer.playerId));
   return required.every(playerId => answered.has(playerId));
+}
+
+function setCorrectColor(game, playerId, color, correct) {
+  game.hitster ||= { usedSoundtrackIds: [], currentRound: null };
+  game.hitster.correctColors ||= {};
+  const colors = new Set(game.hitster.correctColors[playerId] || []);
+  if (correct) colors.add(color);
+  else colors.delete(color);
+  game.hitster.correctColors[playerId] = [...colors].sort();
 }
 
 async function prepareHitsterRound(game, organizer) {
@@ -300,6 +309,7 @@ async function answerHitster(game, data) {
     status: validationStatus,
     correct: automaticCorrect
   });
+  if (automaticCorrect !== null) setCorrectColor(game, player.id, round.color, automaticCorrect);
   if (hitsterAllPlayersAnswered(round)) await finishHitsterRound(game, round);
   await saveGame(game);
   return { ok: true, answer: round.answers.at(-1), game: publicGame(game, 'player', { playerId: player.id }) };
@@ -316,6 +326,7 @@ async function resolveHitsterAnswer(game, data) {
   answer.validationStatus = answer.validatedCorrect ? 'correct' : 'incorrect';
   answer.status = answer.validationStatus;
   answer.correct = answer.validatedCorrect;
+  setCorrectColor(game, answer.playerId, round.color, answer.validatedCorrect);
   await saveGame(game);
   return publicGame(game);
 }

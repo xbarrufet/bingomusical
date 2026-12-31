@@ -19,7 +19,14 @@ function karaokeView(game, audience, playerId) {
       image: item.song.image || null,
       ...(audience === 'player' ? { mine: Boolean(playerId) && item.participantId === playerId } : {})
     })),
-    current: current ? { title: current.title, artist: current.artist, requestedBy: current.requestedBy || null } : null
+    current: current
+      ? {
+          title: current.title,
+          artist: current.artist,
+          requestedBy: current.requestedBy || null,
+          ...(audience === 'admin' ? { number: current.number || null, year: current.year || null, image: current.image || null } : {})
+        }
+      : null
   };
 }
 
@@ -84,6 +91,7 @@ function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
     color: round.color,
     startedAt: round.startedAt,
     deadlineAt: round.deadlineAt,
+    timerPausedAt: round.timerPausedAt || null,
     startOffsetMs: round.startOffsetMs || 0,
     pauseRequestedAt: round.pauseRequestedAt || null,
     playbackPausedAt: round.playbackPausedAt || null,
@@ -95,8 +103,9 @@ function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
     answers
   };
   base.prepare = hitster.prepare || null;
+  if (audience === 'admin') base.number = (hitster.usedSoundtrackIds || []).length;
   base.question = round.question;
-  if (audience === 'admin') base.soundtrack = round.soundtrack;
+  if (audience === 'admin') { base.soundtrack = round.soundtrack; base.cover = round.image || round.playback?.image || round.soundtrack?.image || round.soundtrack?.cover || null; }
   if (round.status !== 'answering') {
     if (game.gameType === 'hitster-custom' && (audience === 'admin' || isLinkedTv)) base.review = hitster.review || null;
     base.solution = round.solution;

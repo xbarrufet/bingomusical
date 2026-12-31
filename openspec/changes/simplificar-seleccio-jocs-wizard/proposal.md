@@ -14,6 +14,10 @@ La primera pantalla del wizard presenta variants com si fossin jocs independents
 - Treure la top bar d'aquest pas i presentar «Nova Partida» amb Momo Trust Display, «Nova» en blanc i «Partida» en rosa, al costat del logo petit de Bingo Musical.
 - Aplicar els roses de la proposta a les seleccions i als estats actius.
 - Conservar les configuracions, validacions i passos posteriors associats a cada variant.
+- Configurar Files, Columnes i Caselles amb selectors de rang finit; marcar en vermell i impedir continuar si Caselles supera Columnes.
+- Situar la configuració del cartró sota les variants, mantenir-ne el resum i eliminar-ne el dibuix de previsualització.
+- Mostrar «Mostra lletra» i «Quan es mostra la lletra?» en una mateixa fila. Les opcions de ràdio «Sempre» i «En revelar» només apareixeran quan la casella estigui activada.
+- Eliminar la nota sobre la descàrrega de lletres i donar al botó «Següent» un estil rosa amb vora.
 
 ## Capabilities
 

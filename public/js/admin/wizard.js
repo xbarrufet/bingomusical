@@ -11,6 +11,7 @@ import { launchLinkedTv, pairTvDialog } from '/js/screen/pairing.js';
 export async function wizardView(existingId = '') {
   document.title = 'Nova partida · Bingo Musical';
   const json = body => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const bounded = (value, min, max, fallback) => { const number = Number(value); return Number.isInteger(number) ? Math.min(max, Math.max(min, number)) : fallback; };
   const steps = ['Joc i configuració', 'Font de cançons', 'Inici del joc'];
   const wizard = { step: existingId ? 3 : 1, gameType: 'bingo', gameGroup: 'bingo', gameSelections: { bingo: 'bingo', hitster: 'hitster-bso' }, config: { rows: '', columns: '', numbersPerRow: '', lyrics: 'after-reveal', lyricsOn: true, blockId: '' }, playlist: null, block: null, gameId: existingId, game: null };
   let catalog = null; let playlists = []; let playlistLoadError = ''; let starting = false; let creating = false;
@@ -31,11 +32,12 @@ export async function wizardView(existingId = '') {
       const defaults = catalog.games.find(item => item.id === 'bingo').defaults; wizard.playlistDisplay = { ...catalog.games.find(item => item.id === 'discovery').playlistDisplay };
       const hitsterDefaults = catalog.games.find(item => item.id === 'hitster-bso')?.defaults || { difficulty: 'basic', songSeconds: 25 };
       const discoveryDefaults = catalog.games.find(item => item.id === 'discovery').defaults;
-      wizard.config = { rows: String(defaults.rows), columns: String(defaults.columns), numbersPerRow: String(defaults.numbersPerRow), difficulty: hitsterDefaults.difficulty, songSeconds: String(hitsterDefaults.songSeconds), lyrics: !defaults.lyrics || defaults.lyrics === 'off' ? 'after-reveal' : defaults.lyrics, lyricsOn: defaults.lyrics !== 'off', songLimitEnabled: discoveryDefaults.songLimitEnabled ?? true, songLimit: String(discoveryDefaults.songLimit ?? 90) };
+      const rows = bounded(defaults.rows, 2, 5, 3); const columns = bounded(defaults.columns, 5, 9, 9); const numbersPerRow = Math.min(bounded(defaults.numbersPerRow, 5, 9, 5), columns);
+      wizard.config = { rows: String(rows), columns: String(columns), numbersPerRow: String(numbersPerRow), difficulty: hitsterDefaults.difficulty, songSeconds: String(hitsterDefaults.songSeconds), lyrics: !defaults.lyrics || defaults.lyrics === 'off' ? 'after-reveal' : defaults.lyrics, lyricsOn: defaults.lyrics !== 'off', songLimitEnabled: discoveryDefaults.songLimitEnabled ?? true, songLimit: String(discoveryDefaults.songLimit ?? 90) };
     }
   } finally { hideLoading(); }
 
-  const limits = catalog?.limits.bingo; const gameDefinition = () => catalog?.games.find(item => item.id === wizard.gameType);
+  const gameDefinition = () => catalog?.games.find(item => item.id === wizard.gameType);
   const songLimits = () => gameDefinition()?.playlistLimits || null;
   let playlistsFor = null;
   const ensurePlaylists = async () => {
@@ -56,9 +58,9 @@ export async function wizardView(existingId = '') {
     }
     if (isHitster()) { const seconds = parse(wizard.config.songSeconds); return !['basic', 'expert'].includes(wizard.config.difficulty) || !Number.isInteger(seconds) || seconds < 1 || seconds > 600 ? { songSeconds: 'Introdueix una dificultat vàlida i una durada entre 1 i 600 segons' } : {}; }
     const { rows, columns, numbersPerRow } = numericConfig(); const errors = {};
-    if (!Number.isInteger(rows) || rows < limits.rows.min || rows > limits.rows.max) errors.rows = `Introdueix un enter entre ${limits.rows.min} i ${limits.rows.max}`;
-    if (!Number.isInteger(columns) || columns < limits.columns.min || columns > limits.columns.max) errors.columns = `Introdueix un enter entre ${limits.columns.min} i ${limits.columns.max}`;
-    if (!Number.isInteger(numbersPerRow) || numbersPerRow < 1) errors.numbersPerRow = 'Introdueix un enter d’1 o més';
+    if (!Number.isInteger(rows) || rows < 2 || rows > 5) errors.rows = 'Tria entre 2 i 5 files';
+    if (!Number.isInteger(columns) || columns < 5 || columns > 9) errors.columns = 'Tria entre 5 i 9 columnes';
+    if (!Number.isInteger(numbersPerRow) || numbersPerRow < 5 || numbersPerRow > 9) errors.numbersPerRow = 'Tria entre 5 i 9 caselles per fila';
     if (!errors.columns && !errors.numbersPerRow && numbersPerRow > columns) errors.numbersPerRow = `No pot superar les columnes (${columns})`;
     if (!errors.rows && !errors.columns && !errors.numbersPerRow && rows * numbersPerRow < columns) errors.numbersPerRow = `El cartró (${rows * numbersPerRow} cançons) no cobreix les ${columns} columnes`;
     return errors;
@@ -75,25 +77,24 @@ export async function wizardView(existingId = '') {
   const stepper = () => `<ol class="wizard-steps">${steps.map((label, index) => `<li class="${index + 1 === wizard.step ? 'is-current' : ''} ${index + 1 < wizard.step ? 'is-done' : ''}"><b>${index + 1}</b><span>${esc(label)}</span></li>`).join('')}</ol>`;
   const frame = (title, content) => { app.innerHTML = `<main class="setup-page wizard-page"><div class="wizard-brand"><img src="/imgs/bingo_logo_icon.png" alt="Bingo Musical" /><h1><span>Nova</span> <em>Partida</em></h1></div>${wizard.step === 3 ? `<div class="host-actions wizard-host-actions">${isAdminPc ? '<button class="button secondary" id="launch-tv" type="button">Llençar SmartTV</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button></div>` : ''}${stepper()}${content}</main>`; };
 
-  const previewHtml = () => {
-    const { rows, columns, numbersPerRow } = numericConfig();
-    if (!Number.isInteger(rows) || !Number.isInteger(columns) || !Number.isInteger(numbersPerRow) || rows < 1 || columns < 1 || rows > 12 || columns > 30) return '';
-    const cells = [];
-    for (let row = 0; row < rows; row++) {
-      const filled = new Set(Array.from({ length: Math.min(numbersPerRow, columns) }, (_, index) => (Math.floor(index * columns / Math.max(numbersPerRow, 1)) + row) % columns));
-      for (let column = 0; column < columns; column++) cells.push(`<i class="${filled.has(column) ? 'is-filled' : ''}"></i>`);
-    }
-    return `<div class="wizard-preview" style="--preview-columns:${columns}" aria-hidden="true">${cells.join('')}</div>`;
-  };
-
-  const lyricsModes = [['after-reveal', 'Després de revelar la cançó'], ['always', 'Sempre, des que sona'], ['off', 'Sense lletra']];
+  const lyricsModes = [['always', 'Sempre'], ['after-reveal', 'En revelar']];
   const renderStep1 = () => {
       const groups = [{ id: 'bingo', label: 'Bingo', image: '/icons/bola_bingo_small.png' }, { id: 'hitster', label: 'Hitster', image: '/icons/grid_hitster_small.png' }];
       const variants = { bingo: [['bingo', 'Cartró digital'], ['discovery', 'Sense cartrons']], hitster: [['hitster-bso', 'BSO'], ['hitster-custom', 'Hits']] };
       wizard.gameGroup = isHitster() ? 'hitster' : 'bingo';
-      const gameCards = groups.map(item => `<button type="button" class="wizard-game ${wizard.gameGroup === item.id ? 'selected' : ''}" data-group="${item.id}" aria-pressed="${wizard.gameGroup === item.id}"><img src="${item.image}" alt="" /><strong>${item.label}</strong></button>`).join('');
-      const variantButtons = variants[wizard.gameGroup].map(([id, label]) => `<button type="button" class="wizard-variant ${wizard.gameType === id ? 'selected' : ''}" data-variant="${id}" aria-pressed="${wizard.gameType === id}">${label}</button>`).join('');
-      frame('Nova partida', `<section class="panel wizard-panel"><div class="wizard-step-label">Pas 1 · Joc i configuració</div><h2>Quin joc vols jugar?</h2><div class="wizard-games" role="group" aria-label="Tria un joc">${gameCards}</div><div class="wizard-variant-wrap"><h3 id="wizard-variant-title">Quina opció de ${wizard.gameGroup === 'bingo' ? 'Bingo' : 'Hitster'} vols?</h3><div class="wizard-variants" role="group" aria-labelledby="wizard-variant-title">${variantButtons}</div></div><div id="discovery-config" ${isDiscovery() ? '' : 'hidden'}><h2 class="wizard-subtitle">Configuració de Descobriment</h2><div class="wizard-fields wizard-fields-single"><label class="wizard-check"><input type="checkbox" id="cfg-songLimitEnabled" ${wizard.config.songLimitEnabled ? 'checked' : ''} /><span>Limitar el nombre de cançons</span></label><label class="wizard-field"><span>Nombre de cançons</span><input type="number" inputmode="numeric" min="1" step="1" id="cfg-songLimit" value="${esc(wizard.config.songLimit)}" ${wizard.config.songLimitEnabled ? '' : 'disabled'} /><small class="wizard-error" id="err-songLimit" role="alert"></small></label></div></div><div id="bingo-config" ${isDiscovery() || isHitster() ? 'hidden' : ''}><h2 class="wizard-subtitle">Configuració del Bingo</h2><div class="wizard-fields">${[['rows', 'Files'], ['columns', 'Columnes'], ['numbersPerRow', 'Caselles amb cançó per fila']].map(([key, label]) => `<label class="wizard-field"><span>${label}</span><input type="number" inputmode="numeric" min="1" step="1" id="cfg-${key}" data-config="${key}" value="${esc(wizard.config[key])}" /><small class="wizard-error" id="err-${key}" role="alert"></small></label>`).join('')}</div></div><div id="hitster-config" ${isHitster() ? '' : 'hidden'}><h2 class="wizard-subtitle">Configuració de ${isHitsterMusic() ? 'Hitster musical' : isHitsterCustom() ? 'Hits' : 'Hitster BSO'}</h2><div class="wizard-fields"><label class="wizard-field"><span>Dificultat</span><select id="cfg-difficulty"><option value="basic" ${wizard.config.difficulty === 'basic' ? 'selected' : ''}>Basic</option><option value="expert" ${wizard.config.difficulty === 'expert' ? 'selected' : ''}>Expert</option></select></label><label class="wizard-field"><span>Segons de cançó</span><input type="number" inputmode="numeric" min="1" max="600" step="1" id="cfg-songSeconds" value="${esc(wizard.config.songSeconds)}" /><small class="wizard-error" id="err-songSeconds" role="alert"></small></label></div></div><div id="lyrics-config" ${isDiscovery() || isHitster() ? 'hidden' : ''}><h2 class="wizard-subtitle">Lletra a la pantalla</h2><div class="wizard-fields wizard-fields-single"><label class="wizard-check"><input type="checkbox" id="cfg-lyrics-on" ${wizard.config.lyricsOn ? 'checked' : ''} /><span>Mostrar lletra</span></label><label class="wizard-field" id="lyrics-timing" ${wizard.config.lyricsOn ? '' : 'hidden'}><span>Quan es mostra la lletra de la cançó?</span><select id="cfg-lyrics" data-lyrics>${lyricsModes.filter(([value]) => value !== 'off').map(([value, label]) => `<option value="${value}" ${value === wizard.config.lyrics ? 'selected' : ''}>${label}</option>`).join('')}</select><small class="wizard-hint">Les lletres es descarreguen d’LRCLIB abans de començar.</small></label></div></div><div id="bingo-preview" ${isDiscovery() || isHitster() ? 'hidden' : ''}><p class="form-hint" id="wizard-summary"></p><div id="wizard-preview-slot"></div></div><div class="wizard-actions"><a class="button secondary" href="${homeUrl}">Cancel·la</a><button class="button primary" id="wizard-next" type="button">Següent</button></div></section>`);
+      const gameCards = groups.map(item => '<button type="button" class="wizard-game ' + (wizard.gameGroup === item.id ? 'selected' : '') + '" data-group="' + item.id + '" aria-pressed="' + (wizard.gameGroup === item.id) + '"><img src="' + item.image + '" alt="" /><strong>' + item.label + '</strong></button>').join('');
+      const variantButtons = variants[wizard.gameGroup].map(([id, label]) => '<button type="button" class="wizard-variant ' + (wizard.gameType === id ? 'selected' : '') + '" data-variant="' + id + '" aria-pressed="' + (wizard.gameType === id) + '">' + label + '</button>').join('');
+      const bingoFields = [
+        { key: 'rows', label: 'Files', values: [2, 3, 4, 5] },
+        { key: 'columns', label: 'Columnes', values: [5, 6, 7, 8, 9] },
+        { key: 'numbersPerRow', label: 'Caselles amb cançó per fila', values: [5, 6, 7, 8, 9] }
+      ].map(({ key, label, values }) => {
+        const options = values.map(value => '<option value="' + value + '" ' + (Number(wizard.config[key]) === value ? 'selected' : '') + '>' + value + '</option>').join('');
+        return '<label class="wizard-field"><span>' + label + '</span><select id="cfg-' + key + '" data-config="' + key + '">' + options + '</select><small class="wizard-error" id="err-' + key + '" role="alert"></small></label>';
+      }).join('');
+      const lyricsRadios = lyricsModes.map(([value, label]) => '<label><input type="radio" name="cfg-lyrics" value="' + value + '" ' + (value === wizard.config.lyrics ? 'checked' : '') + ' /><span>' + label + '</span></label>').join('');
+      const hitsterTitle = isHitsterMusic() ? 'Hitster musical' : isHitsterCustom() ? 'Hits' : 'Hitster BSO';
+      frame('Nova partida', '<section class="panel wizard-panel"><div class="wizard-step-label">Pas 1 · Joc i configuració</div><h2>Quin joc vols jugar?</h2><div class="wizard-games" role="group" aria-label="Tria un joc">' + gameCards + '</div><div class="wizard-variant-wrap"><h3 id="wizard-variant-title">Quina opció de ' + (wizard.gameGroup === 'bingo' ? 'Bingo' : 'Hitster') + ' vols?</h3><div class="wizard-variants" role="group" aria-labelledby="wizard-variant-title">' + variantButtons + '</div></div><div id="discovery-config" ' + (isDiscovery() ? '' : 'hidden') + '><h2 class="wizard-subtitle">Configuració de Descobriment</h2><div class="wizard-discovery-limit"><label class="wizard-check"><input type="checkbox" id="cfg-songLimitEnabled" ' + (wizard.config.songLimitEnabled ? 'checked' : '') + ' /><span>Limitar el nombre de cançons</span></label><label class="wizard-field wizard-discovery-song-limit" id="discovery-song-limit" ' + (wizard.config.songLimitEnabled ? '' : 'hidden') + '><span>Nombre de cançons</span><input type="number" inputmode="numeric" min="1" step="1" id="cfg-songLimit" value="' + esc(wizard.config.songLimit) + '" ' + (wizard.config.songLimitEnabled ? '' : 'disabled') + ' /><small class="wizard-error" id="err-songLimit" role="alert"></small></label></div></div><div id="bingo-config" ' + (isDiscovery() || isHitster() ? 'hidden' : '') + '><h2 class="wizard-subtitle">Configuració del Bingo</h2><div class="wizard-fields">' + bingoFields + '</div></div><div id="hitster-config" ' + (isHitster() ? '' : 'hidden') + '><h2 class="wizard-subtitle">Configuració de ' + hitsterTitle + '</h2><div class="wizard-fields"><label class="wizard-field"><span>Dificultat</span><select id="cfg-difficulty"><option value="basic" ' + (wizard.config.difficulty === 'basic' ? 'selected' : '') + '>Basic</option><option value="expert" ' + (wizard.config.difficulty === 'expert' ? 'selected' : '') + '>Expert</option></select></label><label class="wizard-field"><span>Segons de cançó</span><input type="number" inputmode="numeric" min="1" max="600" step="1" id="cfg-songSeconds" value="' + esc(wizard.config.songSeconds) + '" /><small class="wizard-error" id="err-songSeconds" role="alert"></small></label></div></div><div id="lyrics-config" ' + (isDiscovery() || isHitster() ? 'hidden' : '') + '><div class="wizard-lyrics-row"><label class="wizard-lyrics-toggle" for="cfg-lyrics-on"><span>Mostra lletra</span><input type="checkbox" id="cfg-lyrics-on" ' + (wizard.config.lyricsOn ? 'checked' : '') + ' /></label><fieldset class="wizard-lyrics-timing" id="lyrics-timing" ' + (wizard.config.lyricsOn ? '' : 'hidden') + '><legend>Quan es mostra la lletra?</legend><div class="wizard-lyrics-radios">' + lyricsRadios + '</div></fieldset></div></div><div id="bingo-preview" ' + (isDiscovery() || isHitster() ? 'hidden' : '') + '><p class="form-hint" id="wizard-summary"></p></div><div class="wizard-actions"><a class="button secondary" href="' + homeUrl + '">Cancel·la</a><button class="button primary" id="wizard-next" type="button">Següent</button></div></section>');
     const refresh = () => {
       const errors = configErrors();
       for (const key of ['rows', 'columns', 'numbersPerRow']) { const input = document.querySelector(`#cfg-${key}`); input.classList.toggle('is-invalid', Boolean(errors[key])); document.querySelector(`#err-${key}`).textContent = errors[key] || ''; }
@@ -102,17 +103,16 @@ export async function wizardView(existingId = '') {
       const { rows, numbersPerRow } = numericConfig();
       if (isDiscovery() || isHitster()) { document.querySelector('#wizard-next').disabled = Object.keys(errors).length > 0; return; }
       document.querySelector('#wizard-summary').textContent = Object.keys(errors).length ? '' : `${rows * numbersPerRow} cançons per cartró (${numbersPerRow} per fila).`;
-      document.querySelector('#wizard-preview-slot').innerHTML = Object.keys(errors).length ? '' : previewHtml();
       document.querySelector('#wizard-next').disabled = Object.keys(errors).length > 0;
     };
     document.querySelectorAll('.wizard-game').forEach(button => button.addEventListener('click', () => { wizard.gameGroup = button.dataset.group; wizard.gameType = wizard.gameSelections[wizard.gameGroup]; renderStep1(); }));
     document.querySelectorAll('.wizard-variant').forEach(button => button.addEventListener('click', () => { wizard.gameType = button.dataset.variant; wizard.gameSelections[wizard.gameGroup] = wizard.gameType; renderStep1(); }));
-    document.querySelectorAll('[data-config]').forEach(input => input.addEventListener('input', () => { wizard.config[input.dataset.config] = input.value; refresh(); }));
+    document.querySelectorAll('[data-config]').forEach(input => input.addEventListener('change', () => { wizard.config[input.dataset.config] = input.value; refresh(); }));
     document.querySelector('#cfg-difficulty').addEventListener('change', event => { wizard.config.difficulty = event.target.value; refresh(); });
-    document.querySelector('#cfg-lyrics').addEventListener('change', event => { wizard.config.lyrics = event.target.value; });
+    document.querySelectorAll('input[name="cfg-lyrics"]').forEach(input => input.addEventListener('change', event => { if (event.target.checked) wizard.config.lyrics = event.target.value; }));
     document.querySelector('#cfg-lyrics-on').addEventListener('change', event => { wizard.config.lyricsOn = event.target.checked; document.querySelector('#lyrics-timing').hidden = !event.target.checked; });
     document.querySelector('#cfg-songSeconds').addEventListener('input', event => { wizard.config.songSeconds = event.target.value; refresh(); });
-    document.querySelector('#cfg-songLimitEnabled').addEventListener('change', event => { wizard.config.songLimitEnabled = event.target.checked; document.querySelector('#cfg-songLimit').disabled = !event.target.checked; refresh(); });
+    document.querySelector('#cfg-songLimitEnabled').addEventListener('change', event => { wizard.config.songLimitEnabled = event.target.checked; document.querySelector('#cfg-songLimit').disabled = !event.target.checked; document.querySelector('#discovery-song-limit').hidden = !event.target.checked; refresh(); });
     document.querySelector('#cfg-songLimit').addEventListener('input', event => { wizard.config.songLimit = event.target.value; refresh(); });
     document.querySelector('#wizard-next').addEventListener('click', async () => { if (Object.keys(configErrors()).length) return; await ensurePlaylists(); wizard.step = 2; renderStep2(); });
     refresh();
