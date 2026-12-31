@@ -20,4 +20,5 @@ const provider = {
   logout: async () => { try { await api('/api/auth/logout', { method: 'POST' }); } catch {} clearToken(); }
 };
 const { authLoadingEnabled, restoreOAuthSession, home } = createOrganizerMode(provider);
+export const isLocalMode = true;
 export { authLoadingEnabled, restoreOAuthSession, home };

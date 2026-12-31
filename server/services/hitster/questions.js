@@ -5,7 +5,7 @@ function hitsterQuestion(color, entry) {
   if (entry && entry.difficulty === 'expert') return hitsterExpertQuestion(color);
   const year = Number(entry.releaseYear);
   if (color === 'green') return { type: 'media_type', text: 'És una sèrie o una pel·lícula?', options: ['series', 'movie'] };
-  if (color === 'pink') return { type: 'before_after_2000', text: 'És d’abans o després de l’any 2000?', options: ['before', 'after'] };
+  if (color === 'pink') return { type: 'before_after_2000', text: 'És anterior a l’any 2000?', options: ['before', 'after'] };
   if (color === 'purple')
     return { type: 'decade', text: 'De quina dècada és?', options: Array.from({ length: 11 }, (_, index) => 1930 + index * 10) };
   if (color === 'yellow') return { type: 'title', text: 'Quin és el títol de la pel·lícula o sèrie?' };
@@ -40,7 +40,7 @@ function hitsterMusicQuestion(color, entry, difficulty) {
     return { type: 'release_year_margin', text: 'Quin any és? (marge de ±3 anys)' };
   }
   if (color === 'green') return { type: 'artist_type', text: 'És una persona sola o un grup?', options: ['artista', 'grupo'] };
-  if (color === 'pink') return { type: 'before_after_2000', text: 'És d’abans o a partir de l’any 2000?', options: ['before', 'after'] };
+  if (color === 'pink') return { type: 'before_after_2000', text: 'És anterior a l’any 2000?', options: ['before', 'after'] };
   if (color === 'yellow') return { type: 'release_year_margin', text: 'Quin any és? (marge de ±4 anys)' };
   if (color === 'purple')
     return { type: 'decade', text: 'De quina dècada és?', options: Array.from({ length: 11 }, (_, index) => 1930 + index * 10) };

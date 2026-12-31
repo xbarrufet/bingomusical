@@ -63,8 +63,7 @@ The system SHALL accept `/player?room=<code>` and show the join form with the ro
 - **THEN** the system shows a recoverable error and keeps the join form available
 
 ### Requirement: Player can scan the QR inside the app
-
-The Player view SHALL offer a control to scan the join QR with the device camera, working on iOS Safari and Android browsers, and SHALL fill in the room code like the room link does.
+The Player view SHALL offer a control to scan the join QR with the device camera, working on iOS Safari and Android browsers, and SHALL fill in the room code like the room link does. The control SHALL be hidden when the page hostname is an IPv4 address in the `192.168.0.0/16` range.
 
 #### Scenario: Player scans a valid QR
 - **WHEN** the player scans a QR whose URL belongs to the application origin and has a `room` parameter
@@ -77,6 +76,10 @@ The Player view SHALL offer a control to scan the join QR with the device camera
 #### Scenario: Camera is unavailable or denied
 - **WHEN** the camera permission is denied or the page is not served over a secure context
 - **THEN** the system shows a recoverable message and the manual room-code field keeps working
+
+#### Scenario: Player opens the app on a local network address
+- **WHEN** the page hostname is an IPv4 address in the `192.168.0.0/16` range
+- **THEN** the QR scan control is hidden and the player can still enter the room code manually
 
 ### Requirement: Scanning a Discovery QR opens the song list
 When the player scans, inside the app, a QR whose URL belongs to the application origin and whose room is a `discovery` game, the system SHALL open that game's song list instead of filling in the room code or showing that the game does not accept players. For a bingo game the existing behavior (filling in the room code) SHALL remain.
@@ -117,11 +120,11 @@ Un jugador que entra a una sala de Karaoke SHALL veure la pantalla de Karaoke en
 - **THEN** el jugador veu que la sessió ha acabat
 
 ### Requirement: Player entry uses two clear stages
-La pantalla d’entrada del Player SHALL present the flow as two stages: `Sala` before submission and `Dins` after a successful registration; the player name SHALL remain a field within the first stage.
+The Player join screen SHALL present room entry as one direct action without a multi-step progress indicator. It SHALL retain the room-code and player-name fields and use the Bingo Musical logo and Momo Trust Display for the title.
 
 #### Scenario: Player opens the join form
 - **WHEN** the player opens `/player` before joining
-- **THEN** the progress indicator shows `1 Sala` and `2 Dins`, and the form asks for both room code and player name
+- **THEN** the join form asks for both room code and player name, shows no progress indicator, and uses the Bingo Musical logo and Momo Trust Display title
 
 #### Scenario: Player enters the lobby
 - **WHEN** the player submits valid room and name data

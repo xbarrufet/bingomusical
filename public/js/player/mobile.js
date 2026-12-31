@@ -1,6 +1,6 @@
 // Vista del jugador: entrada a la sala, espera i arrencada del cartró.
 import { api } from '/js/core/api.js';
-import { brand, liveMessage, renderFinished, setButtonFeedback } from '/js/core/dom.js';
+import { liveMessage, renderFinished, setButtonFeedback } from '/js/core/dom.js';
 import { app, room } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
@@ -9,7 +9,7 @@ import { renderCard } from '/js/player/card.js';
 import { scanRoomQr } from '/js/player/scan-qr.js';
 import { songListView } from '/js/player/song-panel.js';
 
-export async function mobileView(id = '', playerName = '') {
+export async function mobileView(id = '', playerName = '', isLocalMode = false) {
   const savedPlayer = id && sessionStorage.getItem(`bingo-player-${id}`);
   if (id && savedPlayer) {
     try {
@@ -24,10 +24,15 @@ export async function mobileView(id = '', playerName = '') {
       }
     } catch { sessionStorage.removeItem(`bingo-player-${id}`); sessionStorage.removeItem(`bingo-token-${id}`); }
   }
-  app.innerHTML = `<main class="mobile-page mobile-join-page" data-game-state="join"><div class="join-progress" aria-label="Passos per entrar"><span class="is-current">1 Sala</span><span>2 Dins</span></div>${brand()}<div class="eyebrow join-kicker">Bingo Musical Player</div><h1 class="mobile-title">Entra a la<br><span>sala.</span></h1><p class="join-lead">Escaneja el QR de la pantalla o escriu el codi que t’ha donat l’organitzador.</p><form id="join-form" class="join-form"><label for="room-code">1 · Codi de sala</label><div class="room-field"><input id="room-code" name="room" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="Ex. A1B2C3" value="${esc(String(id).toUpperCase())}" required /><button class="button secondary" type="button" id="scan-qr">Escaneja QR</button></div><label for="player-name">Nom del jugador</label><input id="player-name" name="name" maxlength="32" autocomplete="name" placeholder="Ex. Laia" value="${esc(playerName)}" required autofocus /><button class="button primary" type="submit">Entrar a la sala</button><p id="join-status" class="live-message" role="status" aria-live="polite"></p></form><div id="mobile-error" role="alert" aria-live="assertive"></div></main>`;
+  const hostParts = location.hostname.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)?.slice(1).map(Number);
+  const isLocal192168 = Boolean(hostParts && hostParts.every(part => part <= 255) && hostParts[0] === 192 && hostParts[1] === 168);
+  const canScanQr = !isLocalMode && !isLocal192168;
+  const scanButton = canScanQr ? '<button class="button secondary" type="button" id="scan-qr">Escaneja QR</button>' : '';
+  const joinLead = canScanQr ? 'Escaneja el codi QR de la pantalla o introdueix el codi de sala i el teu nom.' : 'Introdueix el codi de sala i el teu nom.';
+  app.innerHTML = `<main class="mobile-page mobile-join-page" data-game-state="join"><div class="join-topline"><img class="join-logo" src="/imgs/bingo_logo_icon.png" alt="Bingo Musical" /><span class="join-player-tag">PLAYER</span></div><h1 class="mobile-title">Entra a la<br><span>sala.</span></h1><p class="join-lead">${joinLead}</p><form id="join-form" class="join-form"><label for="room-code">Codi de sala</label><div class="room-field"><input id="room-code" name="room" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="Ex. A1B2C3" value="${esc(String(id).toUpperCase())}" required />${scanButton}</div><label for="player-name">Nom del jugador</label><input id="player-name" name="name" maxlength="32" autocomplete="name" placeholder="Ex. Laia" value="${esc(playerName)}" required autofocus /><button class="button primary" type="submit">Entrar a la sala</button><p id="join-status" class="live-message" role="status" aria-live="polite"></p></form><div id="mobile-error" role="alert" aria-live="assertive"></div></main>`;
   const checkRoom = async code => { const error = document.querySelector('#mobile-error'); error.innerHTML = ''; if (!code) return; try { await api(`/api/games/${encodeURIComponent(code)}?view=player`); liveMessage('#join-status', 'Sala trobada. Ara escriu el teu nom.', 'success'); } catch (failure) { error.innerHTML = `<div class="notice notice-error">${esc(failure.message)}</div>`; liveMessage('#join-status', 'Revisa el codi de sala.'); } };
   checkRoom(String(id).trim().toUpperCase());
-  document.querySelector('#scan-qr').addEventListener('click', () => scanRoomQr(async code => { if (await songListView(code)) return; document.querySelector('#room-code').value = code; checkRoom(code); document.querySelector('#player-name').focus(); }));
+  document.querySelector('#scan-qr')?.addEventListener('click', () => scanRoomQr(async code => { if (await songListView(code)) return; document.querySelector('#room-code').value = code; checkRoom(code); document.querySelector('#player-name').focus(); }));
   document.querySelector('#join-form').addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.currentTarget; const button = form.querySelector('button[type="submit"]'); const roomCode = form.room.value.trim().toUpperCase(); const name = form.name.value.trim();
@@ -41,7 +46,7 @@ export async function mobileView(id = '', playerName = '') {
   });
 }
 
-export async function playerHome() { await mobileView(room || '', ''); }
+export async function playerHome(isLocalMode = false) { await mobileView(room || '', '', isLocalMode); }
 
 function renderWaiting(id) {
   app.innerHTML = `<main class="mobile-page mobile-waiting" data-game-state="lobby"><div class="brand"><span class="brand-mark">♫</span><span>Bingo <em>Musical</em></span></div><div class="waiting-mark" aria-hidden="true">✓</div><div class="eyebrow">Sala ${esc(id)} · Entrada confirmada</div><h1 class="mobile-title"><span>${esc(state.player.name)}</span>, ets dins.</h1><p class="waiting-copy">La teva entrada està confirmada. Mantén aquesta pantalla oberta i espera que l’organitzador faci sonar la primera cançó.</p><div class="waiting-state" role="status" aria-live="polite"><span class="player-dot connected"></span>Connectat · Esperant l’inici</div><div class="waiting-loader" aria-hidden="true"><i></i><i></i><i></i></div></main>`;

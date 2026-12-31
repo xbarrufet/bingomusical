@@ -6,15 +6,15 @@ Fa que la pantalla del jugador Hitster BSO prioritzi el taulell i que les pantal
 ## Requirements
 
 ### Requirement: Taulell al principi de la pantalla del jugador
-La pantalla del jugador SHALL eliminar el text de benvinguda extens i SHALL mostrar el taulell com el primer element principal de joc, sense desbordament horitzontal.
+La pantalla del jugador SHALL mostrar una graella 5×5 com a primer element principal, amb les 25 caselles visibles i sense desbordament horitzontal. La pregunta i el seu badge de color SHALL aparèixer junts immediatament després del taulell.
 
 #### Scenario: Entrada a la partida
 - **WHEN** el jugador obre la pantalla Hitster BSO
-- **THEN** veu directament la pregunta, el compte enrere i el taulell, sense el bloc «Hola...» ocupant l’espai superior
+- **THEN** veu la graella al principi, sense un títol de marca ocupant l’espai superior, i la pregunta queda agrupada amb el badge de color sota la graella
 
 #### Scenario: Mòbil estret
 - **WHEN** la pantalla té una amplada de mòbil
-- **THEN** el taulell s’ajusta a l’amplada disponible i les 25 caselles continuen sent visibles amb scroll vertical si cal
+- **THEN** la graella s’ajusta a l’amplada disponible, manté les 25 caselles de la mateixa mida i permet desplaçament vertical si cal
 
 ### Requirement: Compte enrere sobre el taulell
 El compte enrere de la ronda SHALL aparèixer sobreposat al taulell o en contacte visual directe amb la seva part superior.
@@ -28,7 +28,7 @@ El compte enrere de la ronda SHALL aparèixer sobreposat al taulell o en contact
 - **THEN** el compte enrere mostra que el temps ha acabat i el control d’enviament queda bloquejat
 
 ### Requirement: Colors saturats del taulell
-Les caselles de colors SHALL utilitzar colors saturats i prou contrastats per distingir verd, rosa, morat, groc i blau en un mòbil.
+Les caselles de colors SHALL utilitzar tons suaus i prou contrastats per distingir verd, rosa, morat, groc i blau en un mòbil, mantenint clar l’estat marcat.
 
 #### Scenario: Taulell sense marcar
 - **WHEN** es mostra el taulell inicial
