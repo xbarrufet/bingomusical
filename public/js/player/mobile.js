@@ -17,12 +17,12 @@ export async function mobileView(id = '', playerName = '', isLocalMode = false) 
       if (game.status === 'finished') return renderFinished();
       if (game.players.some(p => p.id === savedPlayer)) {
         const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:savedPlayer, joinToken:sessionStorage.getItem(`bingo-token-${id}`)})});
-        sessionStorage.setItem(`bingo-token-${id}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game;
+        sessionStorage.setItem(`bingo-token-${id}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game; sessionStorage.setItem(ACTIVE_ROOM_KEY, id);
         if (joined.game.gameType === 'karaoke') return karaokePlayerView(id);
         if (joined.card) renderCard(id); else renderWaiting(id);
         return;
       }
-    } catch { sessionStorage.removeItem(`bingo-player-${id}`); sessionStorage.removeItem(`bingo-token-${id}`); }
+    } catch { sessionStorage.removeItem(`bingo-player-${id}`); sessionStorage.removeItem(`bingo-token-${id}`); sessionStorage.removeItem(ACTIVE_ROOM_KEY); }
   }
   const hostParts = location.hostname.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)?.slice(1).map(Number);
   const isLocal192168 = Boolean(hostParts && hostParts.every(part => part <= 255) && hostParts[0] === 192 && hostParts[1] === 168);
@@ -39,14 +39,17 @@ export async function mobileView(id = '', playerName = '', isLocalMode = false) 
     setButtonFeedback(button, 'pending', 'Entrant…'); document.querySelector('#mobile-error').innerHTML = ''; liveMessage('#join-status', 'Connectant amb la sala…');
     try {
       const joined = await api(`/api/games/${encodeURIComponent(roomCode)}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})});
-      sessionStorage.setItem(`bingo-player-${roomCode}`, joined.player.id); sessionStorage.setItem(`bingo-token-${roomCode}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game;
+      sessionStorage.setItem(`bingo-player-${roomCode}`, joined.player.id); sessionStorage.setItem(`bingo-token-${roomCode}`, joined.joinToken); sessionStorage.setItem(ACTIVE_ROOM_KEY, roomCode); state.player = joined.player; state.card = joined.card; state.game = joined.game;
       if (joined.game.gameType === 'karaoke') return karaokePlayerView(roomCode);
       if (joined.card) renderCard(roomCode); else renderWaiting(roomCode);
     } catch (error) { if (/finalitzada/i.test(error.message)) return renderFinished(); setButtonFeedback(button, 'error', 'Torna-ho a provar'); document.querySelector('#mobile-error').innerHTML = `<div class="notice notice-error">${esc(error.message)}</div>`; liveMessage('#join-status', 'No s’ha pogut entrar a la sala.'); }
   });
 }
 
-export async function playerHome(isLocalMode = false) { await mobileView(room || '', '', isLocalMode); }
+// Sala activa d'aquesta pestanya: permet recuperar la partida en refrescar /player sense ?room=.
+const ACTIVE_ROOM_KEY = 'bingo-active-room';
+
+export async function playerHome(isLocalMode = false) { await mobileView(room || sessionStorage.getItem(ACTIVE_ROOM_KEY) || '', '', isLocalMode); }
 
 function renderWaiting(id) {
   app.innerHTML = `<main class="mobile-page mobile-waiting" data-game-state="lobby"><div class="waiting-brand"><img src="/imgs/bingo_logo_icon.png" alt="" /><span>Bingo <em>Musical</em></span></div><div class="eyebrow">Sala ${esc(id)} · Entrada confirmada</div><h1 class="mobile-title"><span>${esc(state.player.name)}</span>, ets dins.</h1><p class="waiting-copy">La teva entrada està confirmada. Mantén aquesta pantalla oberta i espera que l’organitzador faci sonar la primera cançó.</p><div class="waiting-state" role="status" aria-live="polite"><span class="player-dot connected"></span>Connectat · Esperant l’inici</div><div class="waiting-loader" aria-hidden="true"><i></i><i></i><i></i></div></main>`;
