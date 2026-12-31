@@ -3,6 +3,7 @@ const { normalizeReview } = require('../hitster-music-service');
 const { saveGame } = require('../../db/repositories');
 const { publicGame } = require('../../game');
 const { fail } = require('../errors');
+const { gameLog } = require('../game-log');
 
 function currentReview(game) {
   const round = game.hitster?.currentRound;
@@ -33,6 +34,7 @@ async function editHitsterCustomData(game, data) {
   const normalized = normalizeReview({ ...data, spotifyId: data.spotifyId || game.hitster?.review?.spotifyId });
   applyReview(game, normalized);
   await saveGame(game);
+  gameLog(game).info('hitster.data_edited', { spotifyId: normalized.spotifyId });
   return publicGame(game);
 }
 
@@ -50,6 +52,7 @@ async function confirmHitsterCustomData(game, data = {}) {
   review.confirmedAt = Date.now();
   review.sourceStatus = 'confirmed';
   await saveGame(game);
+  gameLog(game).info('hitster.data_confirmed', { spotifyId: review.spotifyId });
   return { ...publicGame(game), customReview: stored };
 }
 

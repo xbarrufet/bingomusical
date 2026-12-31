@@ -10,6 +10,7 @@ const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../l
 const { startPlayback, pausePlayback, resumePlayback, setOffset } = require('../lyrics/playback');
 const { getGame, normalizePlaylistDisplay, isKaraoke, playlistLimitsFor } = require('../games-catalog');
 const { GameError, fail } = require('./errors');
+const { gameLog, sourceOf, logCardGenerated } = require('./game-log');
 const {
   assertAcceptsPlayers,
   assertNotKaraoke,
@@ -91,11 +92,14 @@ async function closeGame(game, organizer) {
   if (game.status === 'playing') {
     try {
       await pauseSpotify(organizer.id);
-    } catch {}
+    } catch (error) {
+      gameLog(game).warn('game.spotify_pause_failed', { err: error });
+    }
   }
   game.status = 'finished';
   game.paused = false;
   await saveGame(game);
+  gameLog(game).info('game.closed', { source: sourceOf(organizer), songsDrawn: game.drawn.length, players: game.players.length });
   return publicGame(game);
 }
 
@@ -128,8 +132,9 @@ async function startGame(game, data, organizer) {
   assertNotKaraoke(game);
   assertAcceptsPlayers(game);
   if (game.status === 'playing') fail(409, 'La partida ja ha començat');
-  if (isHitster(game)) return startHitsterGame(game);
-  return startBingoGame(game, data, organizer);
+  const view = isHitster(game) ? await startHitsterGame(game) : await startBingoGame(game, data, organizer);
+  gameLog(game).info('game.started', { source: sourceOf(organizer), players: game.players.filter(player => player.card).length });
+  return view;
 }
 
 async function joinGame(game, data) {
@@ -137,18 +142,25 @@ async function joinGame(game, data) {
   const requestedName = String(data.name || '')
     .trim()
     .replace(/\s+/g, ' ');
+  // Un rebuig es registra com a warn (sense el token) abans de llançar l'error de domini.
+  const reject = (reason, status, message, extra) => {
+    gameLog(game).warn('player.join_rejected', { reason, playerId: data.playerId || undefined, playerName: requestedName || undefined });
+    fail(status, message, extra);
+  };
+  let isNew = false;
   let player =
     game.players.find(p => p.id === data.playerId) ||
     game.players[Number(String(data.playerId || '').replace(/^p/, '')) - 1] ||
     game.players.find(p => p.name.toLowerCase() === requestedName.toLowerCase());
   if (!player && requestedName && game.players.length < (isHitster(game) ? 10 : 40)) {
     if (game.players.some(p => p.name.toLowerCase() === requestedName.toLowerCase()))
-      fail(409, 'Aquest nom ja està en ús. Tria’n un altre.');
+      reject('name_taken', 409, 'Aquest nom ja està en ús. Tria’n un altre.');
     player = { id: crypto.randomUUID(), name: requestedName, connected: false, card: null };
     game.players.push(player);
+    isNew = true;
   }
-  if (!player && requestedName && game.status === 'playing') fail(409, 'La partida és plena i no admet més jugadors');
-  if (!player) fail(400, 'Aquest jugador no forma part de la partida');
+  if (!player && requestedName && game.status === 'playing') reject('game_full', 409, 'La partida és plena i no admet més jugadors');
+  if (!player) reject('unknown_player', 400, 'Aquest jugador no forma part de la partida');
   const recoveryByName = game.status === 'playing' && !data.playerId && Boolean(requestedName);
   const wasPreconfigured = !player.joinTokenHash;
   let joinToken = String(data.joinToken || '');
@@ -157,7 +169,9 @@ async function joinGame(game, data) {
       joinToken = crypto.randomBytes(24).toString('hex');
       player.joinTokenHash = tokenHash(joinToken);
     } else if (!joinToken || player.joinTokenHash !== tokenHash(joinToken))
-      fail(401, 'Token de jugador invàlid', { code: 'participant_auth_required' });
+      reject(!data.playerId && !data.joinToken ? 'name_taken' : 'invalid_token', 401, 'Token de jugador invàlid', {
+        code: 'participant_auth_required'
+      });
   } else {
     joinToken = crypto.randomBytes(24).toString('hex');
     player.joinTokenHash = tokenHash(joinToken);
@@ -171,6 +185,7 @@ async function joinGame(game, data) {
     try {
       player.card = createCard(game, player.id);
       game.status = 'playing';
+      logCardGenerated(game, player, 'start');
     } catch (error) {
       fail(400, error.message);
     }
@@ -179,6 +194,7 @@ async function joinGame(game, data) {
     if (!player.card) {
       try {
         player.card = createCard(game, player.id);
+        logCardGenerated(game, player, 'late_join');
       } catch (error) {
         fail(400, error.message);
       }
@@ -186,6 +202,11 @@ async function joinGame(game, data) {
   }
   await saveGame(game);
   await touchParticipant(game.id, player.id, joinToken);
+  gameLog(game).info(isNew || wasPreconfigured ? 'player.joined' : 'player.reconnected', {
+    playerId: player.id,
+    playerName: player.name,
+    status: game.status
+  });
   return {
     player: { id: player.id, name: player.name },
     joinToken,
@@ -205,6 +226,7 @@ async function changePlaylist(game, data) {
   game.playlist = playlist;
   game.maxSongs = playlist.songs.length;
   await saveGame(game);
+  gameLog(game).info('game.playlist_changed', { playlistId: playlist.id, songCount: playlist.songs.length });
   return publicGame(game);
 }
 
@@ -234,6 +256,7 @@ async function pauseGame(game, organizer) {
   game.paused = true;
   pausePlayback(game.playback);
   await saveGame(game);
+  gameLog(game).info('game.paused', { source: sourceOf(organizer) });
   return publicGame(game);
 }
 async function resumeGame(game, organizer) {
@@ -248,6 +271,7 @@ async function resumeGame(game, organizer) {
   game.paused = false;
   resumePlayback(game.playback);
   await saveGame(game);
+  gameLog(game).info('game.resumed', { source: sourceOf(organizer) });
   return publicGame(game);
 }
 
@@ -261,15 +285,23 @@ async function setDevice(game, data, organizer) {
   game.deviceId = deviceId;
   game.playbackWarning = null;
   await saveGame(game);
+  gameLog(game).info('game.device_changed', { deviceId, source: sourceOf(organizer) });
   return publicGame(game);
 }
 
-async function revealSong(game) {
+async function revealSong(game, organizer) {
   assertNotKaraoke(game);
   if (!game.drawn.length) fail(400, 'Encara no hi ha cap cançó per revelar');
   game.revealed = true;
-  game.drawn.at(-1).revealed = true;
+  const song = game.drawn.at(-1);
+  song.revealed = true;
   await saveGame(game);
+  gameLog(game).info('song.revealed', {
+    number: song.number,
+    playlistNumber: song.playlistNumber,
+    title: song.title,
+    source: sourceOf(organizer)
+  });
   return publicGame(game);
 }
 
@@ -282,7 +314,18 @@ async function drawSong(game, organizer) {
   const selected = remaining[Math.floor(Math.random() * remaining.length)];
   // La lletra es busca en paral·lel a la reproducció; no la retarda i, si falla, la jugada continua.
   const lyricsTask = lyricsMode(game) === 'off' ? null : ensureLyrics(selected);
-  const playback = await playSpotifySong(game, selected, organizer.id);
+  let playback;
+  try {
+    playback = await playSpotifySong(game, selected, organizer.id);
+  } catch (error) {
+    gameLog(game).warn('song.play_failed', {
+      playlistNumber: selected.number,
+      title: selected.title,
+      reason: error.message,
+      code: error.code
+    });
+    throw error;
+  }
   noteFallback(game, playback);
   game.paused = false;
   game.revealed = false;
@@ -301,6 +344,12 @@ async function drawSong(game, organizer) {
   });
   if (lyricsTask) await Promise.race([lyricsTask, new Promise(resolve => setTimeout(resolve, LYRICS_DRAW_WAIT_MS))]);
   await saveGame(game);
+  gameLog(game).info('song.drawn', {
+    number: game.drawn.length,
+    playlistNumber: selected.number,
+    title: selected.title,
+    source: sourceOf(organizer)
+  });
   return publicGame(game);
 }
 

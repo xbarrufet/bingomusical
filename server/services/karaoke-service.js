@@ -10,6 +10,7 @@ const { ensureLyrics } = require('../lyrics/lyrics');
 const { startPlayback } = require('../lyrics/playback');
 const { KARAOKE_MAX_QUEUE } = require('../config');
 const { GameError } = require('./errors');
+const { gameLog, logGameCreated, sourceOf } = require('./game-log');
 
 const { publicGame } = core;
 const SEARCH_LIMIT_PER_MINUTE = 30;
@@ -45,6 +46,7 @@ async function createKaraokeGame(organizer) {
     karaokeQueue: []
   };
   await saveGame(game);
+  logGameCreated(game, organizer);
   return publicGame(game);
 }
 
@@ -101,6 +103,14 @@ async function request(game, data, actor) {
   const result = await enqueueRequest(game, { participantId: actor.player?.id || null, name: actor.player?.name || ORGANIZER_NAME, song });
   if (result.status === 'duplicate') duplicate();
   if (result.status === 'full') full();
+  gameLog(game).info('karaoke.requested', {
+    playerId: actor.player?.id,
+    playerName: actor.player?.name || ORGANIZER_NAME,
+    trackId: track.id,
+    title: track.title,
+    artist: track.artist,
+    queueLength: queue.length + 1
+  });
   return viewFor(game, actor);
 }
 
@@ -110,6 +120,10 @@ async function cancel(game, data, actor) {
   if (result === 'forbidden') fail(403, 'Només pots cancel·lar la teva petició', { code: 'not_your_request' });
   if (result === 'started') fail(409, 'Aquesta cançó ja ha començat a sonar', { code: 'request_started' });
   if (result === 'not_found') fail(404, 'La petició no existeix o ja no és a la cua', { code: 'request_not_found' });
+  gameLog(game).info('karaoke.cancelled', {
+    requestId: String(data.requestId || ''),
+    ...(actor.player ? { playerId: actor.player.id, playerName: actor.player.name } : { source: 'organizer' })
+  });
   return viewFor(game, actor);
 }
 
@@ -123,6 +137,7 @@ async function play(game, organizer) {
     playback = await playSpotifySong(game, item.song, organizer.id);
   } catch (error) {
     await restoreRequest(game, item);
+    gameLog(game).warn('song.play_failed', { requestId: item.id, title: item.song.title, reason: error.message, code: error.code });
     throw error;
   }
   game.playbackWarning = playback.deviceFallback ? 'El dispositiu triat no està disponible: sona al dispositiu actiu de Spotify.' : null;
@@ -145,6 +160,13 @@ async function play(game, organizer) {
     requestId: item.id
   });
   await saveGame(game);
+  gameLog(game).info('karaoke.played', {
+    number,
+    requestId: item.id,
+    title: item.song.title,
+    requestedBy: item.name,
+    source: sourceOf(organizer)
+  });
   return publicGame(game);
 }
 

@@ -2,6 +2,7 @@
 // Un sol worker envia les peticions d'una en una; les de la cançó que sona (`interactive`) passen davant de les
 // de precàrrega (`background`). `now`/`sleep`/`random` són injectables perquè els tests no esperin temps real.
 const { version } = require('../../package.json');
+const log = require('../logger');
 
 const MINUTE_MS = 60 * 1000;
 const DEFAULT_RETRY_MS = 30 * 1000;
@@ -85,8 +86,12 @@ function createLrclibClient(options = {}) {
     starts.push(t);
     const response = await fetchImpl(url, { headers: { 'User-Agent': userAgent(env) }, signal: AbortSignal.timeout(timeoutMs) });
     if (response.status === 429) return { rateLimited: true, retryAfter: response.headers?.get?.('retry-after') };
-    if (response.status === 404) return { value: null };
+    if (response.status === 404) {
+      log.debug('external.request', { service: 'lrclib', path: job.path, status: 404, durationMs: now() - t });
+      return { value: null };
+    }
     if (!response.ok) throw new Error(`LRCLIB ha respost ${response.status}`);
+    log.debug('external.request', { service: 'lrclib', path: job.path, status: response.status, durationMs: now() - t });
     return { value: await response.json() };
   }
 
@@ -109,6 +114,14 @@ function createLrclibClient(options = {}) {
             continue;
           }
           const retryAfterMs = startPause(result.retryAfter);
+          log.warn('external.rate_limited', {
+            service: 'lrclib',
+            path: job.path,
+            status: 429,
+            priority: job.priority,
+            retryAfterMs,
+            willRetry: job.priority !== 'background' && job.retriesLeft > 0
+          });
           if (job.priority === 'background' || job.retriesLeft <= 0) {
             job.reject(new RateLimitedError(retryAfterMs));
             continue;
@@ -116,6 +129,7 @@ function createLrclibClient(options = {}) {
           job.retriesLeft--;
           queues.interactive.unshift(job);
         } catch (error) {
+          log.warn('external.error', { service: 'lrclib', path: job.path, priority: job.priority, message: error.message });
           job.reject(error);
         }
       }

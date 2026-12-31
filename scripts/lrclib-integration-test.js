@@ -1,4 +1,5 @@
 // Precàrrega de 90 cançons amb rellotge accelerat: ritme, recuperació d'un 429 i prioritat de la cançó que sona.
+process.env.NODE_ENV = 'test'; // logger en silenci
 for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY']) process.env[key] = '';
 const assert = require('assert');
 const lyrics = require('../server/lyrics/lyrics');

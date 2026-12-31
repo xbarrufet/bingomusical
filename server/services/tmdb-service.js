@@ -1,4 +1,6 @@
 // Client mínim de TMDB per a l'alta guiada del catàleg BSO. La clau (`TMDB_API_KEY`) només viu al servidor.
+const log = require('../logger');
+
 const API = 'https://api.themoviedb.org/3';
 const IMAGES = 'https://image.tmdb.org/t/p/w185';
 const CAST_LIMIT = 5;
@@ -34,14 +36,33 @@ async function tmdbRequest(path, params = {}) {
   Object.entries(params).forEach(([name, value]) => url.searchParams.set(name, value));
   const bearer = key.startsWith('eyJ');
   if (!bearer) url.searchParams.set('api_key', key);
+  // Només es registra la ruta: la URL pot dur la clau (`api_key`) a la query.
+  const started = Date.now();
   let response;
   try {
     response = await fetch(url, { headers: bearer ? { Authorization: `Bearer ${key}` } : {} });
   } catch (error) {
+    log.warn('external.error', { service: 'tmdb', path, reason: 'network_error', message: error.message });
     throw tmdbError(`No s’ha pogut connectar amb TMDB: ${error.message}`, 502, 'tmdb_unavailable');
   }
-  if (response.status === 401) throw tmdbError('TMDB ha rebutjat la clau (TMDB_API_KEY)', 503, 'tmdb_not_configured');
-  if (!response.ok) throw tmdbError(`TMDB ha retornat l’error ${response.status}`, response.status === 404 ? 404 : 502, 'tmdb_unavailable');
+  if (response.status === 401) {
+    log.warn('external.error', { service: 'tmdb', path, status: 401, reason: 'key_rejected' });
+    throw tmdbError('TMDB ha rebutjat la clau (TMDB_API_KEY)', 503, 'tmdb_not_configured');
+  }
+  if (response.status === 429) {
+    log.warn('external.rate_limited', {
+      service: 'tmdb',
+      path,
+      status: 429,
+      retryAfterMs: Number(response.headers?.get?.('retry-after')) * 1000 || undefined
+    });
+    throw tmdbError('TMDB ha retornat l’error 429', 502, 'tmdb_unavailable');
+  }
+  if (!response.ok) {
+    log.warn('external.error', { service: 'tmdb', path, status: response.status });
+    throw tmdbError(`TMDB ha retornat l’error ${response.status}`, response.status === 404 ? 404 : 502, 'tmdb_unavailable');
+  }
+  log.debug('external.request', { service: 'tmdb', path, status: response.status, durationMs: Date.now() - started });
   return response.json();
 }
 

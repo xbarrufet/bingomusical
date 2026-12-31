@@ -379,6 +379,8 @@ Les rutes d'API desconegudes responen 404 `Ruta no trobada`. Els errors de valid
 | `LRCLIB_BASE_URL` | LRCLIB alternatiu | Opcional (tests). |
 | `LRCLIB_MAX_PER_MINUTE` | Màxim de peticions a LRCLIB per finestra d'un minut | Opcional, 60 (LRCLIB admet ~90). |
 | `LRCLIB_MIN_INTERVAL_MS` | Separació mínima entre peticions a LRCLIB | Opcional, 300. |
+| `LOG_LEVEL` | Nivell de log | `debug`, `info` (per defecte), `warn`, `error` o `silent`. Amb `NODE_ENV=test` el per defecte és `silent`. |
+| `LOG_FORMAT` | Format de log | `json` o `pretty`. Per defecte `json` a producció/Vercel i `pretty` en local. |
 | `LRCLIB_CONTACT` | Contacte (URL o correu) per al `User-Agent` | Opcional; per defecte no s'envia cap contacte. |
 
 En local es llegeixen de `.env` o `config.env`. A Vercel, de les variables d'entorn (Preview i Production).
@@ -386,6 +388,38 @@ En local es llegeixen de `.env` o `config.env`. A Vercel, de les variables d'ent
 ### Límits de LRCLIB
 
 Totes les peticions a LRCLIB passen per `server/lyrics/lrclib-client.js`: un sol worker (mai dues peticions alhora), un màxim per finestra mòbil d'un minut i una separació mínima. La lletra de la cançó que sona (extracció i TV) té prioritat sobre la precàrrega. Si LRCLIB respon 429, es respecta `Retry-After` (+ fins a 30 % de jitter) i es pausen totes les peticions; la lletra de la cançó que sona es reintenta fins a 2 cops, mentre que la precàrrega s'abandona i es reporta com a `rateLimited` amb `retryAfterMs`, perquè el wizard esperi i continuï. Un 429 no es desa a la cache ni es confon amb «sense lletra». La precàrrega processa 3 cançons per lot, una per una, amb un pressupost de 8 s per petició HTTP.
+
+### Logging
+
+Tot el logging passa per `server/logger.js` (sense dependències): una línia per esdeveniment a **stdout**, amb `ts`, `level`, `event` i camps estructurats; mai a fitxer.
+
+```js
+const log = require('../logger');
+log.info('game.created', { gameId, gameType });
+const glog = log.child({ gameId, gameType }); // camps fixos per a tots els esdeveniments
+glog.warn('player.join_rejected', { reason: 'name_taken' });
+```
+
+- `event` és un identificador estable (`domini.accio`), no una frase; el detall va en camps.
+- Cada petició HTTP rep un `requestId` (via `AsyncLocalStorage`) que el logger afegeix sol a les línies que s'hi emeten, i la resposta 500 el retorna.
+- `http.request` registra mètode, ruta sense querystring, estat i durada: `debug` per a estàtics, polling 2xx i `heartbeat`; `warn` per a 4xx; `error` per a 5xx.
+- Els secrets no s'escriuen mai: els camps amb noms acabats en `password`, `token`, `secret`, `authorization`, `apikey`, `cookie` o `email` surten com `[redacted]` a qualsevol profunditat, i els missatges d'error es netegen de `Bearer …`, `access_token=…`, etc. Mai es passa `req`/`res` sencers al logger.
+- Es registren `playerName`, ids d'usuari i d'organitzador, i el nom d'usuari de login al mode local; mai correus.
+- Els errors de programació (`TypeError`, `ReferenceError`, `RangeError`…) responen `500` «Error intern» i es registren amb stack; la resta d'errors conserven el seu estat/missatge i es registren com a `warn`.
+
+Catàleg d'esdeveniments (camps a part dels comuns `ts`, `level`, `event`, `requestId`; els de partida porten sempre `gameId` i `gameType`):
+
+| Àrea | Esdeveniments |
+|---|---|
+| HTTP | `http.request` (mètode, ruta, estat, durada), `http.error` |
+| Auth | `auth.register`, `auth.login`, `auth.login_failed`, `auth.login_blocked`, `auth.logout`, `auth.token_rejected` (Supabase), `auth.unauthorized`, `auth.forbidden` |
+| Partida | `game.created`, `game.started`, `game.paused`, `game.resumed`, `game.closed`, `game.playlist_changed`, `game.device_changed`, `game.spotify_pause_failed` |
+| Jugadors | `player.joined`, `player.reconnected`, `player.join_rejected` (`reason`: `name_taken`, `game_full`, `invalid_token`, `unknown_player`), `card.generated` (`origin`: `start`, `late_join`) |
+| Cançons | `song.drawn`, `song.revealed`, `song.play_failed` |
+| Hitster | `hitster.round_prepared`, `hitster.round_failed`, `hitster.answer`, `hitster.answer_validated`, `hitster.round_deadline`, `hitster.round_revealed`, `hitster.round_confirmed`, `hitster.data_edited`, `hitster.data_confirmed`, `hitster.metadata_unavailable` |
+| Karaoke | `karaoke.requested`, `karaoke.cancelled`, `karaoke.played` |
+| TV | `tv.paired`, `tv.pair_failed`, `tv.action_rejected` |
+| Integracions | `external.error`, `external.rate_limited`, `external.retry` (a `warn`); `external.request`, `external.token_refreshed`, `spotify.*` i `musicbrainz.*` (a `debug`) |
 
 ## 9. Seguretat: resum
 

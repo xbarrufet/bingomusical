@@ -3,14 +3,15 @@ const { getTvSession, pairTvSession } = require('../db/tv-sessions');
 const service = require('../services/game-service');
 const karaoke = require('../services/karaoke-service');
 const { requireOrganizer } = require('../auth/organizer-auth');
-const { body, send } = require('../response');
+const { body, send, logRouteError } = require('../response');
 const { publicCatalog } = require('../games-catalog');
+const log = require('../logger');
 
 // Accions de l'organitzador sobre una partida: ruta -> funció del servei (game, data, organitzador).
 const organizerActions = {
   pause: (game, data, organizer) => service.pauseGame(game, organizer),
   resume: (game, data, organizer) => service.resumeGame(game, organizer),
-  reveal: game => service.revealSong(game),
+  reveal: (game, data, organizer) => service.revealSong(game, organizer),
   draw: (game, data, organizer) => service.drawSong(game, organizer),
   device: (game, data, organizer) => service.setDevice(game, data, organizer)
 };
@@ -37,7 +38,10 @@ async function handle(req, res, url) {
   try {
     return await route(req, res, url);
   } catch (error) {
-    if (error instanceof service.GameError) return send(res, error.status, { error: error.message, ...error.extra });
+    if (error instanceof service.GameError) {
+      logRouteError({ message: error.message, code: error.extra?.code }, error.status);
+      return send(res, error.status, { error: error.message, ...error.extra });
+    }
     throw error;
   }
 }
@@ -76,7 +80,10 @@ async function route(req, res, url) {
       audience === 'screen' && req.headers['x-tv-secret']
         ? await getTvSession(req.headers['x-tv-session'], req.headers['x-tv-secret'])
         : null;
-    if (tvSession && tvSession.gameId !== game.id) return send(res, 403, { error: 'La TV no està vinculada a aquesta partida' });
+    if (tvSession && tvSession.gameId !== game.id) {
+      log.warn('tv.action_rejected', { gameId: game.id, action: 'view', reason: 'not_paired' });
+      return send(res, 403, { error: 'La TV no està vinculada a aquesta partida' });
+    }
     if (audience === 'admin' && !(await requireOrganizer(req, res, game))) return true;
     return send(
       res,
@@ -109,10 +116,15 @@ async function route(req, res, url) {
       !TV_ACTIONS.has(action) ||
       (action === 'karaoke/play' && game.gameType !== 'karaoke') ||
       (action.startsWith('hitster/') && !['hitster-bso', 'hitster-custom'].includes(game.gameType))
-    )
+    ) {
+      log.warn('tv.action_rejected', { gameId: game.id, gameType: game.gameType, action, reason: 'action_not_allowed' });
       return send(res, 403, { error: 'Aquesta acció no està permesa des de la TV' });
+    }
     const session = await getTvSession(req.headers['x-tv-session'], req.headers['x-tv-secret']);
-    if (!session || session.gameId !== game.id) return send(res, 403, { error: 'La TV no està vinculada a aquesta partida' });
+    if (!session || session.gameId !== game.id) {
+      log.warn('tv.action_rejected', { gameId: game.id, gameType: game.gameType, action, reason: 'not_paired' });
+      return send(res, 403, { error: 'La TV no està vinculada a aquesta partida' });
+    }
     tvOrganizer = { id: game.hostId, viaTv: true };
   }
   if (action === 'close') {
@@ -142,7 +154,11 @@ async function route(req, res, url) {
   if (!organizer) return true;
   if (action === 'tv/pair') {
     const paired = await pairTvSession((await body(req)).code, game.id);
-    if (!paired) return send(res, 400, { error: 'El codi de la TV no és vàlid o ha caducat', code: 'tv_code_invalid' });
+    if (!paired) {
+      log.warn('tv.pair_failed', { gameId: game.id, gameType: game.gameType, reason: 'code_invalid' });
+      return send(res, 400, { error: 'El codi de la TV no és vàlid o ha caducat', code: 'tv_code_invalid' });
+    }
+    log.info('tv.paired', { gameId: game.id, gameType: game.gameType });
     return send(res, 200, { paired: true });
   }
   if (action === 'lyrics/prefetch') return send(res, 200, await service.prefetchLyricsFor(game, await body(req), organizer));

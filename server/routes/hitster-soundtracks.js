@@ -1,4 +1,4 @@
-const { body, send } = require('../response');
+const { body, send, logRouteError } = require('../response');
 const { requireOrganizer } = require('../auth/organizer-auth');
 const store = require('../db/hitster-soundtracks');
 const { getSpotifyTrackDetails, spotifyTrackId } = require('../spotify/client');
@@ -22,8 +22,11 @@ function errorResponse(res, error, index = null) {
     });
   if (error?.code === 'spotify_not_connected')
     return send(res, 409, { error: 'Connecta primer Spotify per consultar cançons', code: 'spotify_not_connected' });
-  if (error?.code === 'tmdb_not_configured' || error?.code === 'tmdb_unavailable')
+  if (error?.code === 'tmdb_not_configured' || error?.code === 'tmdb_unavailable') {
+    logRouteError(error, error.status || 502);
     return send(res, error.status || 502, { error: error.message, code: error.code });
+  }
+  logRouteError(error, 500);
   return send(res, 500, { error: error?.message || 'No s’ha pogut actualitzar el catàleg Hitster', code: 'hitster_catalog_error' });
 }
 
