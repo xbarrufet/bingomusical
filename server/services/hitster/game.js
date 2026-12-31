@@ -55,7 +55,7 @@ async function createHitsterCustomGame({ data, config }, organizer) {
   if (!playlist) fail(400, 'Selecciona una playlist vàlida');
   if (!playlist.songs?.length) playlist = await loadSpotifyPlaylist(playlist.spotifyUrl || playlist.id, organizer.id, null);
   playlist = normalizePlaylistNumbers(playlist);
-  assertPlaylistSize(playlist.songs.length, null);
+  assertPlaylistSize(playlist.songs.length);
   const players = (Array.isArray(data.players) ? data.players : [])
     .map(name => String(name).trim())
     .filter(Boolean)

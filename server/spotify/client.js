@@ -2,9 +2,6 @@ const { importedPlaylists } = require('../state');
 const log = require('../logger');
 const { spotifyRedirectUri, spotifyScopes } = require('./config');
 const credentialsStore = require('./credentials');
-const { minimumPlaylistSongs, maximumPlaylistSongs } = require('../config');
-// Rang del Bingo (el que s'usa si el llistat no indica joc).
-const bingoPlaylistLimits = () => ({ min: minimumPlaylistSongs(), max: maximumPlaylistSongs() });
 
 const accessTokens = new Map();
 credentialsStore.onConnectionDropped(ownerId => accessTokens.delete(ownerId));
@@ -166,7 +163,6 @@ async function spotifyRequest(url, options = {}, organizerId, retry = true) {
   }
 }
 
-// `limits` ({ min, max }) és opcional: només es comprova la mida si el joc té rang.
 // Tall al màxim del joc: tria `max` cançons a l'atzar (Fisher-Yates) i les renumera; si no se supera, no toca res.
 function sampleSongs(songs, max) {
   if (!max || songs.length <= max) return songs;
@@ -206,8 +202,6 @@ async function loadSpotifyPlaylist(url, organizerId, limits = null) {
     .filter((song, index, list) => list.findIndex(item => item.uri === song.uri) === index)
     .map((song, index) => ({ ...song, number: index + 1 }));
   if (!uniqueSongs.length) throw new Error('La playlist no té cap cançó disponible');
-  if (limits && uniqueSongs.length < limits.min)
-    throw new Error(`La playlist ha de tenir entre ${limits.min} i ${limits.max} cançons disponibles (n’hi ha ${uniqueSongs.length})`);
   const playlist = {
     id: `spotify-${playlistId}`,
     file: null,
@@ -221,15 +215,15 @@ async function loadSpotifyPlaylist(url, organizerId, limits = null) {
   const chosen = sampleSongs(uniqueSongs, limits?.max);
   return chosen === uniqueSongs ? playlist : { ...playlist, songCount: chosen.length, songs: chosen };
 }
-// `limits`: rang del joc; `null` = sense rang (totes les playlists amb alguna cançó). Per defecte, el del Bingo.
-async function listSpotifyPlaylists(organizerId, limits = bingoPlaylistLimits()) {
+// Totes les playlists de l'organitzador amb almenys una cançó, per a qualsevol joc.
+async function listSpotifyPlaylists(organizerId) {
   const playlists = [];
   let next = 'https://api.spotify.com/v1/me/playlists?limit=50';
   while (next) {
     const page = await spotifyRequest(next, {}, organizerId);
     for (const item of page.items || []) {
       const songCount = Number(item.items?.total ?? item.tracks?.total ?? 0);
-      if (songCount < (limits?.min ?? 1) || songCount > (limits?.max ?? Infinity)) continue;
+      if (songCount < 1) continue;
       playlists.push({
         id: `spotify-${item.id}`,
         name: String(item.name || 'Playlist'),

@@ -63,7 +63,7 @@ server/
   db/                           tv-sessions, karaoke-queue, hitster-soundtracks, hitster-music
   game.js                       cartrons, vistes públiques (publicGame)
   games-catalog.js              jocs, configuració i límits del cartró
-                                (cada joc té `playlistLimits()`: `{min,max}` o `null` = sense límit)
+                                (cada joc té `playlistLimits()`: `{max}` o `null` = sense límit)
   lyrics/                       lletres i sincronització
     lyrics.js                   lletres de LRCLIB amb cache i precàrrega seqüencial
     lrclib-client.js            client de LRCLIB: ritme, pausa en un 429, prioritats i User-Agent
@@ -374,7 +374,7 @@ Les rutes d'API desconegudes responen 404 `Ruta no trobada`. Els errors de valid
 | `SPOTIFY_STATE_SECRET` | Signatura del `state` d'OAuth | Obligatòria; es pot canviar sense perdre dades. |
 | `TMDB_API_KEY` | Clau de TMDB per a l'alta guiada del catàleg BSO | Opcional; clau v3 o token v4. Només al servidor; sense ella l'alta guiada respon 503 `tmdb_not_configured`. |
 | `SPOTIFY_REDIRECT_URI` | Redirect URI d'OAuth | Única i global. |
-| `BINGO_MIN_PLAYLIST_SONGS`, `BINGO_MAX_PLAYLIST_SONGS` | Límits de playlist **del Bingo** | Per defecte 25 i 90. Només s'apliquen al Bingo; la resta de jocs no tenen límit. |
+| `BINGO_MAX_PLAYLIST_SONGS` | Topall de playlist **del Bingo** | Per defecte 90: se'n trien a l'atzar. No hi ha mínim (el valida la graella). La resta de jocs no tenen límit. |
 | `BINGO_NUM_ROWS`, `BINGO_NUM_COLUMS`, `BINGO_NUMBERS_PER_ROW` | Valors per defecte del cartró | 3, 9 i 5. |
 | `LRCLIB_BASE_URL` | LRCLIB alternatiu | Opcional (tests). |
 | `LRCLIB_MAX_PER_MINUTE` | Màxim de peticions a LRCLIB per finestra d'un minut | Opcional, 60 (LRCLIB admet ~90). |
@@ -500,7 +500,7 @@ Les migracions són *append-only*: si un desplegament falla, es torna al *deploy
 
 ### Límits de playlist per joc
 
-`GET /api/spotify/playlists?gameType=` filtra el llistat amb el rang del joc (sense paràmetre = Bingo; joc desconegut = 400). El catàleg públic exposa `playlistLimits` a cada joc i l'assistent de creació mostra l'avís del rang al pas 2. `limits=off` retorna el llistat complet (és el que usa l'assistent, que filtra al navegador). Al Bingo el mínim rebutja i el màxim retalla: si la playlist té més cançons que `BINGO_MAX_PLAYLIST_SONGS`, `sampleSongs` (`server/spotify/client.js`) en tria el màxim a l'atzar en carregar les cançons a la partida (en crear si ja en té, en iniciar si és de Spotify), una sola vegada, i es desa amb la partida. La importació per URL no aplica cap rang; el validen la creació i l'inici de la partida.
+`GET /api/spotify/playlists` retorna totes les playlists amb ≥1 cançó (igual per a tots els jocs). El catàleg públic exposa `playlistLimits` (`{max}` al Bingo) i l'assistent mostra l'avís del topall al pas 2. Al Bingo el màxim retalla: si la playlist té més cançons que `BINGO_MAX_PLAYLIST_SONGS`, `sampleSongs` (`server/spotify/client.js`) en tria el màxim a l'atzar en carregar les cançons a la partida, una sola vegada, i es desa amb la partida. No hi ha mínim fix: la graella (`bingoValidate`) exigeix les cançons necessàries. La importació per URL no aplica cap rang; el validen la creació i l'inici de la partida.
 
 
 ## Migració del catàleg de Hits a taula plana

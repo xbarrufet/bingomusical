@@ -1,11 +1,10 @@
 require('./helpers/only-mode')('local');
-// Rang de cançons per joc: catàleg, llistat de Spotify per `gameType`, creació, càrrega i importació.
+// Topall de cançons per joc: catàleg, llistat de Spotify, creació, càrrega i importació.
 // Mode local amb Spotify simulat sobre `fetch`.
 process.env.BINGO_MODE = 'local';
 process.env.NODE_ENV = 'test';
 process.env.BINGO_TEST_AUTH_BYPASS = '1';
 process.env.SPOTIFY_TEST_ACCESS_TOKEN = 'token-de-prova';
-delete process.env.BINGO_MIN_PLAYLIST_SONGS;
 delete process.env.BINGO_MAX_PLAYLIST_SONGS;
 for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY'])
   process.env[key] = '';
@@ -75,42 +74,21 @@ async function main() {
     // Catàleg: el rang és de cada joc
     const catalog = (await call(base, '/api/games/catalog', null, 'GET')).data;
     const limitsOf = id => catalog.games.find(item => item.id === id).playlistLimits;
-    assert.deepStrictEqual(limitsOf('bingo'), { min: 25, max: 90 });
+    assert.deepStrictEqual(limitsOf('bingo'), { max: 90 });
     assert.strictEqual(limitsOf('discovery'), null);
     for (const id of ['hitster-bso', 'hitster-custom']) assert.strictEqual(limitsOf(id), null, `${id} no té límit de cançons`);
     assert.ok(!catalog.games.some(item => item.id === 'hitster'), 'el placeholder hitster no es publica');
     assert.ok(!('playlistSongs' in catalog), 'ja no hi ha un rang global');
 
-    // Llistat de Spotify segons el joc
-    assert.deepStrictEqual(counts(await call(base, '/api/spotify/playlists', null, 'GET')), [30, 90], 'sense joc = Bingo');
-    assert.deepStrictEqual(counts(await call(base, '/api/spotify/playlists?gameType=bingo', null, 'GET')), [30, 90]);
-    assert.deepStrictEqual(
-      counts(await call(base, '/api/spotify/playlists?gameType=bingo&limits=off', null, 'GET')),
-      [8, 30, 90, 120],
-      'limits=off: sense filtre'
-    );
-    assert.deepStrictEqual(
-      counts(await call(base, '/api/spotify/playlists?gameType=discovery', null, 'GET')),
-      [8, 30, 90, 120],
-      'Descobriment: totes (menys les buides)'
-    );
-    assert.deepStrictEqual(counts(await call(base, '/api/spotify/playlists?gameType=hitster', null, 'GET')), [8, 30, 90, 120]);
-    assert.strictEqual((await call(base, '/api/spotify/playlists?gameType=inventat', null, 'GET')).status, 400);
+    // Llistat de Spotify: igual per a tots els jocs (tot menys les buides)
+    assert.deepStrictEqual(counts(await call(base, '/api/spotify/playlists', null, 'GET')), [8, 30, 90, 120]);
 
-    // El rang del Bingo segueix les variables d'entorn
-    process.env.BINGO_MIN_PLAYLIST_SONGS = '10';
+    // El topall del Bingo segueix la variable d'entorn
     process.env.BINGO_MAX_PLAYLIST_SONGS = '100';
-    assert.deepStrictEqual(counts(await call(base, '/api/spotify/playlists?gameType=bingo', null, 'GET')), [30, 90]);
-    assert.deepStrictEqual(
-      counts(await call(base, '/api/spotify/playlists?gameType=bingo', null, 'GET')).concat(limitsOf('bingo').min),
-      [30, 90, 25],
-      'el catàleg ja carregat no canvia'
-    );
     assert.deepStrictEqual(
       (await call(base, '/api/games/catalog', null, 'GET')).data.games.find(item => item.id === 'bingo').playlistLimits,
-      { min: 10, max: 100 }
+      { max: 100 }
     );
-    delete process.env.BINGO_MIN_PLAYLIST_SONGS;
     delete process.env.BINGO_MAX_PLAYLIST_SONGS;
 
     // Creació segons el joc, amb playlists locals/importades de diverses mides
@@ -131,11 +109,12 @@ async function main() {
     assert.strictEqual(r.status, 400);
     assert.match(r.data.error, /cap cançó/);
     assert.strictEqual((await create('bingo', 30)).status, 201, 'Bingo accepta 30');
-    {
-      const r = await create('bingo', 8);
-      assert.strictEqual(r.status, 400, 'Bingo rebutja 8');
-      assert.match(r.data.error, /entre 25 i 90/);
-    }
+    r = await create('bingo', 8);
+    assert.strictEqual(r.status, 400, 'una playlist massa curta per a la quadrícula es rebutja');
+    assert.match(r.data.error, /almenys \d+ cançons/, 'no per un mínim fix de 25, sinó per la quadrícula');
+    r = await create('bingo', 0);
+    assert.strictEqual(r.status, 400);
+    assert.match(r.data.error, /cap cançó/);
     r = await create('bingo', 300);
     assert.strictEqual(r.status, 201, `Bingo amb 300 cançons: ${r.error || r.data.error}`);
     assert.strictEqual(r.data.maxSongs, 90, "el Bingo en tria 90 a l'atzar");
@@ -154,11 +133,6 @@ async function main() {
     const big = r.data.id;
     assert.strictEqual((await call(base, `/api/games/${big}/start`, {})).data.error, 'Encara no hi ha cap jugador connectat');
     assert.strictEqual((await call(base, `/api/games/${big}`, null, 'GET')).data.maxSongs, 90, 'Spotify de 150 → 90 cançons triades');
-    r = await call(base, '/api/games', { gameType: 'bingo', ...stub(30, 'SHORTLIST10X') });
-    assert.strictEqual(r.status, 201, `el Bingo accepta el llistat (30) i valida en carregar: ${r.data.error}`);
-    r = await call(base, `/api/games/${r.data.id}/start`, {});
-    assert.strictEqual(r.status, 400);
-    assert.match(r.data.error, /entre 25 i 90/, 'en carregar només 10 cançons úniques, el Bingo les rebutja');
     r = await call(base, '/api/games', { gameType: 'bingo', ...stub(40, 'MIDLIST040X') });
     assert.strictEqual(
       (await call(base, `/api/games/${r.data.id}/start`, {})).data.error,

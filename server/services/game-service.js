@@ -62,7 +62,7 @@ async function createGame(data, organizer) {
   if (!playlist && isSpotifyId(data)) playlist = spotifyPlaylistStub(data);
   if (!playlist) fail(400, 'Selecciona una playlist vàlida');
   const limits = playlistLimitsFor(gameType);
-  assertPlaylistSize(playlistCount(playlist), limits);
+  assertPlaylistSize(playlistCount(playlist));
   const count = effectiveCount(playlistCount(playlist), limits);
   playlist = capPlaylist(playlist, limits);
   const configErrors = definition.validate(config, { songCount: count });
@@ -220,7 +220,7 @@ async function changePlaylist(game, data) {
   let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
   if (isSpotifyId(data)) playlist = spotifyPlaylistStub(data);
   if (!playlist) fail(400, 'Selecciona una playlist vàlida');
-  assertPlaylistSize(playlistCount(playlist), playlistLimitsFor(game.gameType));
+  assertPlaylistSize(playlistCount(playlist));
   playlist = normalizePlaylistNumbers(capPlaylist(playlist, playlistLimitsFor(game.gameType)));
   if (hasStarted(game)) fail(409, 'No pots canviar la playlist quan la partida ja ha començat');
   game.playlist = playlist;

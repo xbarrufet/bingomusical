@@ -88,7 +88,7 @@ BINGO_ALLOW_SIGNUP=1      # alta d'usuaris oberta; posa 0 per tancar-la un cop c
 | `BINGO_SQLITE_PATH` | Ruta de la base SQLite (per defecte `data/bingo.sqlite`). |
 | `SPOTIFY_REDIRECT_URI` | Només si el servidor no és `http://127.0.0.1:<PORT>`. Ha de coincidir amb la de l'app de Spotify. |
 | `SPOTIFY_TOKEN_ENCRYPTION_KEY`, `SPOTIFY_STATE_SECRET` | Opcionals en mode local: si falten, es generen i es desen a `data/secrets.json`. Per definir-les tu: `openssl rand -base64 32`. |
-| `BINGO_MIN_PLAYLIST_SONGS`, `BINGO_MAX_PLAYLIST_SONGS`, `BINGO_NUM_COLUMS`, `BINGO_NUM_ROWS` | Regles del bingo (valors per defecte a `.env.example`). |
+| `BINGO_MAX_PLAYLIST_SONGS`, `BINGO_NUM_COLUMS`, `BINGO_NUM_ROWS` | Regles del bingo (valors per defecte a `.env.example`). |
 
 Les credencials de Spotify (**Client ID** i **Client Secret**) **no van al fitxer d'entorn**: s'introdueixen per usuari a la interfície (pas 5). Les variables `SUPABASE_*` no s'han de definir en mode local: si hi són, l'aplicació arrenca en mode Supabase tret que fixis `BINGO_MODE=local`.
 
