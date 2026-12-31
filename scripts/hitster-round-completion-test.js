@@ -5,7 +5,13 @@ for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE
   process.env[key] = '';
 
 const assert = require('assert');
-const { answerHitster, getGameView, resolveHitsterAnswer, revealHitsterRound, startHitsterRound } = require('../server/services/game-service');
+const {
+  answerHitster,
+  getGameView,
+  resolveHitsterAnswer,
+  revealHitsterRound,
+  startHitsterRound
+} = require('../server/services/game-service');
 
 const soundtrack = { mediaType: 'movie', title: 'Pel·lícula', releaseYear: 2020, directors: [], cast: [] };
 const game = (id, players, deadlineAt = Date.now() + 60000) => ({

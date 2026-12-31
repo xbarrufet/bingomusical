@@ -26,7 +26,14 @@ const {
   syncPlayback
 } = require('./game-support');
 const { hitsterMusicAnswerCorrect, hitsterMusicExpected, hitsterMusicQuestion } = require('./hitster/questions');
-const { answerHitster, confirmHitsterRound, hitsterTick, resolveHitsterAnswer, revealHitsterRound, startHitsterRound } = require('./hitster/rounds');
+const {
+  answerHitster,
+  confirmHitsterRound,
+  hitsterTick,
+  resolveHitsterAnswer,
+  revealHitsterRound,
+  startHitsterRound
+} = require('./hitster/rounds');
 const { createDiscoveryGame, limitDiscoveryPlaylist } = require('./discovery-service');
 const { createBingoGame, markBingoCell, startBingoGame } = require('./bingo-service');
 const { createHitsterCustomGame, createHitsterGame, markHitsterCell, setHitsterCorrectColor, startHitsterGame } = require('./hitster/game');

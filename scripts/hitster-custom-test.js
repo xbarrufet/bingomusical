@@ -120,7 +120,11 @@ async function main() {
       joinToken: joinedB.joinToken,
       value: '1984'
     });
-    assert.strictEqual(secondAnswer.game.hitster.round.status, 'answering', 'Tots han respost: la ronda continua oberta fins que es revela');
+    assert.strictEqual(
+      secondAnswer.game.hitster.round.status,
+      'answering',
+      'Tots han respost: la ronda continua oberta fins que es revela'
+    );
     assert.strictEqual(pauseCalls, 0);
     await call(`/api/games/${game.id}/hitster/reveal`, {});
     const revealed = await call(`/api/games/${game.id}?view=screen`);

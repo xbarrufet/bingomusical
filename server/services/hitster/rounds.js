@@ -10,13 +10,7 @@ const { HITSTER_COLORS } = require('../../games-catalog');
 const { startPlayback, pausePlayback } = require('../../lyrics/playback');
 const { fail } = require('../errors');
 const { isHitster, isHitsterCustom, noteFallback } = require('../game-support');
-const {
-  hitsterAnswerCorrect,
-  hitsterMusicQuestion,
-  hitsterQuestion,
-  hitsterRoundSolution,
-  hitsterSong
-} = require('./questions');
+const { hitsterAnswerCorrect, hitsterMusicQuestion, hitsterQuestion, hitsterRoundSolution, hitsterSong } = require('./questions');
 const { getSpotifyTrack, pauseSpotify, playSpotifySong } = require('../spotify-service');
 
 // Una dada del catàleg només compta com a confirmada si ho ha validat l'organitzador.
