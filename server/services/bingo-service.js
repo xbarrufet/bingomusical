@@ -55,7 +55,7 @@ async function startBingoGame(game, data, organizer) {
     let selected = allPlaylists().find(item => item.id === String(data.playlistId));
     if (isSpotifyId(data)) selected = spotifyPlaylistStub(data);
     if (!selected) fail(400, 'Selecciona una playlist vàlida');
-    assertPlaylistSize(playlistCount(selected), playlistLimitsFor(game.gameType));
+    assertPlaylistSize(playlistCount(selected));
     if (hasStarted(game)) fail(409, 'No pots canviar la playlist quan la partida ja ha començat');
     game.playlist = normalizePlaylistNumbers(capPlaylist(selected, playlistLimitsFor(game.gameType)));
   }

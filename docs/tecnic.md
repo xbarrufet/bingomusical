@@ -63,7 +63,7 @@ server/
   db/                           tv-sessions, karaoke-queue, hitster-soundtracks, hitster-music
   game.js                       cartrons, vistes públiques (publicGame)
   games-catalog.js              jocs, configuració i límits del cartró
-                                (cada joc té `playlistLimits()`: `{min,max}` o `null` = sense límit)
+                                (cada joc té `playlistLimits()`: `{max}` o `null` = sense límit)
   lyrics/                       lletres i sincronització
     lyrics.js                   lletres de LRCLIB amb cache i precàrrega seqüencial
     lrclib-client.js            client de LRCLIB: ritme, pausa en un 429, prioritats i User-Agent
@@ -285,11 +285,11 @@ play     POST /karaoke/play        organitzador o TV vinculada -> pren la primer
 - **Vistes.** `publicGame` afegeix `karaoke: { queue, current, maxQueue }`; la cua no porta tokens ni identificadors de jugador. A `?view=player&playerId=` cada petició té `mine` per poder-la cancel·lar.
 - **Permisos.** El token de TV només admet `karaoke/play` (i només en una partida Karaoke), a més de pausa, represa i sincronització. `request`/`cancel` no accepten la TV.
 - **Límit de cerques** de 30 per minut i jugador (finestra en memòria, *best-effort* a Vercel; el límit real és el de Spotify).
-- **Frontend**: `public/karaoke.js` (consola, vista del jugador i cerca); la pantalla reutilitza `screenView` (cua, codi de sala, scroll de la lletra sense temps) i la barra de la TV mostra «Reprodueix».
+- **Frontend**: `public/karaoke.js` (consola, vista del jugador i cerca); la pantalla és `karaokeScreenView` (`screen/karaoke-screen.js`: cua, codi de sala, scroll de la lletra sense temps) i la barra de la TV mostra «Reprodueix».
 
 ### 5.6 ter Hitster (BSO i Custom)
 
-Dos tipus de joc (`hitster-bso`, `hitster-custom`) que comparteixen la mecànica (rondes, taulell 5×5, marcatge i playback) a `services/hitster/`. Els gestionen la mateixa vista d'administració, pantalla i jugador al frontend (`hitsterAdminView`, `hitsterScreenView`, `renderHitsterPlayer`). Configuració: `difficulty` (`basic`|`expert`) i `songSeconds` (1–600, 25 per defecte); cap dels dos té límit de cançons de playlist.
+Dos tipus de joc (`hitster-bso`, `hitster-custom`) que comparteixen la mecànica (rondes, taulell 5×5, marcatge i playback) a `services/hitster/`. Els gestionen la mateixa vista d'administració, pantalla i jugador al frontend (`hitsterAdminView`, l'adaptador `adapters/hitster.js` de la TV i `renderHitsterPlayer`). Configuració: `difficulty` (`basic`|`expert`) i `songSeconds` (1–600, 25 per defecte); cap dels dos té límit de cançons de playlist.
 
 | Tipus | Font de cançons | Creació |
 |---|---|---|
@@ -354,7 +354,8 @@ Les rutes d'API desconegudes responen 404 `Ruta no trobada`. Els errors de valid
 
 ## 7. Frontend
 
-- **Una sola aplicació de mòduls ES** (`public/js/`, carregada amb `<script type="module" src="/js/main.js">`, sense *bundler*) que decideix la pantalla a partir de la ruta i els paràmetres (`/admin`, `/admin/mobile`, `/player`, `/smarttv`, `/settings`, `/settings/music`, `?screen=`, `?admin=`, `?setup=`, `?new=1`). Estructura de `public/js/`: `main.js` (arrencada i enrutament), `core/` (`env`, `api`, `auth`, `dom`, `state`, `pwa` i `format`, que és pur i es prova amb `node --test`), `admin/` (`settings`, `wizard`, `host`, `hitster-admin`, `home-links`), `screen/` (`screen`, `hitster-screen`, `smarttv`, `pairing`, `tv-controls`), `player/` (`mobile`, `card`, `hitster-player`, `scan-qr`, `song-panel`), `karaoke.js`, `device-selector.js`, `lyrics-prefetch.js` i `modes/` (el servidor serveix el del mode actiu com a `/admin-home.js`; s'hi registra a `core/auth.js`). Els imports són absoluts (`/js/...`) perquè el mode s'executa des de la URL `/admin-home.js`. Les dependències van en una sola direcció (`core` ← vistes ← `main`) i no hi pot haver cicles: ho comprova `scripts/frontend-modules-test.js`, que també verifica que cada import existeix i que els *service workers* precarreguen tots els mòduls (en afegir-ne un, cal afegir-lo a les llistes d'`admin-sw.js` i `player-sw.js`).
+- **Una sola aplicació de mòduls ES** (`public/js/`, carregada amb `<script type="module" src="/js/main.js">`, sense *bundler*) que decideix la pantalla a partir de la ruta i els paràmetres (`/admin`, `/admin/mobile`, `/player`, `/smarttv`, `/settings`, `/settings/music`, `?screen=`, `?admin=`, `?setup=`, `?new=1`). Estructura de `public/js/`: `main.js` (arrencada i enrutament), `core/` (`env`, `api`, `auth`, `dom`, `state`, `pwa` i `format`, que és pur i es prova amb `node --test`), `admin/` (`settings`, `wizard`, `host`, `hitster-admin`, `home-links`), `screen/` (`screen` tria el joc; `shell` és la TV comuna de Bingo, Descobriment i Hitster, amb `adapters/bingo` i `adapters/hitster`, i les peces `lobby`, `song-card`, `played-grid`, `lyrics-zone` i `tv-controls`; `karaoke-screen`, `smarttv`, `pairing`), `player/` (`mobile`, `card`, `hitster-player`, `scan-qr`, `song-panel`), `karaoke.js`, `device-selector.js`, `lyrics-prefetch.js` i `modes/` (el servidor serveix el del mode actiu com a `/admin-home.js`; s'hi registra a `core/auth.js`). Els imports són absoluts (`/js/...`) perquè el mode s'executa des de la URL `/admin-home.js`. Les dependències van en una sola direcció (`core` ← vistes ← `main`) i no hi pot haver cicles: ho comprova `scripts/frontend-modules-test.js`, que també verifica que cada import existeix i que els *service workers* precarreguen tots els mòduls (en afegir-ne un, cal afegir-lo a les llistes d'`admin-sw.js` i `player-sw.js`).
+- **TV comuna** (`public/js/screen/shell.js`): pinta l'estructura (zona superior, zona inferior, columna dreta, botons) i tot el que és igual a Bingo, Descobriment i Hitster —sala d'espera, botó d'inici, fitxa de la cançó revelada, sondeig d'1 s—. Cada joc és un **adaptador** (`adapters/bingo.js`, `adapters/hitster.js`) que diu què mostra a la zona superior abans de revelar (`prompt`), les dades de la fitxa (`solution`), la zona inferior (`extraHtml`/`refresh`) i la columna dreta durant la partida (`sideHtml`/`paintSide`), i el seu `profile` per als botons: endpoints de cada acció (`actions`), fase (`phase`), botó d'inici i estat dels botons (`controlState`). `tv-controls.js` és genèric: executa l'acció que indica el perfil. Descobriment no té sala d'espera real (la partida comença en `playing`): la fase d'espera és «encara no ha sortit cap cançó» i «Començar» fa el primer `draw`. Per afegir un joc cal escriure un adaptador; Karaoke queda fora del shell.
 - **Polling** (`setInterval`) amb intervals de 0,5 a 1,8 s segons la pantalla: control, TV, jugador i sala d'espera. Els jugadors envien un heartbeat cada 10 s.
 - **QR** de sala generat al navegador (cap codi surt cap a serveis externs). Escàner amb la càmera, només en HTTPS o `localhost`.
 - **PWA.** Dues PWA independents dins del mateix domini: Player (`/player`) i Admin mòbil (`/admin/mobile`). Cadascuna té manifest (`*.webmanifest`), service worker (`*-sw.js`) i icones (`public/icons/`). `setupPwa()` afegeix el manifest i registra el service worker només en aquestes rutes; a `/admin` els treu. Els service workers fan **xarxa primer amb caché de reserva** i **mai guarden `/api/*`**, de manera que l'estat de la partida no es serveix antic. Per forçar una neteja, s'incrementa el nom de la caché (`bingo-player-shell-vN`, `bingo-admin-shell-vN`).
@@ -374,7 +375,7 @@ Les rutes d'API desconegudes responen 404 `Ruta no trobada`. Els errors de valid
 | `SPOTIFY_STATE_SECRET` | Signatura del `state` d'OAuth | Obligatòria; es pot canviar sense perdre dades. |
 | `TMDB_API_KEY` | Clau de TMDB per a l'alta guiada del catàleg BSO | Opcional; clau v3 o token v4. Només al servidor; sense ella l'alta guiada respon 503 `tmdb_not_configured`. |
 | `SPOTIFY_REDIRECT_URI` | Redirect URI d'OAuth | Única i global. |
-| `BINGO_MIN_PLAYLIST_SONGS`, `BINGO_MAX_PLAYLIST_SONGS` | Límits de playlist **del Bingo** | Per defecte 25 i 90. Només s'apliquen al Bingo; la resta de jocs no tenen límit. |
+| `BINGO_MAX_PLAYLIST_SONGS` | Topall de playlist **del Bingo** | Per defecte 90: se'n trien a l'atzar. No hi ha mínim (el valida la graella). La resta de jocs no tenen límit. |
 | `BINGO_NUM_ROWS`, `BINGO_NUM_COLUMS`, `BINGO_NUMBERS_PER_ROW` | Valors per defecte del cartró | 3, 9 i 5. |
 | `LRCLIB_BASE_URL` | LRCLIB alternatiu | Opcional (tests). |
 | `LRCLIB_MAX_PER_MINUTE` | Màxim de peticions a LRCLIB per finestra d'un minut | Opcional, 60 (LRCLIB admet ~90). |
@@ -500,7 +501,7 @@ Les migracions són *append-only*: si un desplegament falla, es torna al *deploy
 
 ### Límits de playlist per joc
 
-`GET /api/spotify/playlists?gameType=` filtra el llistat amb el rang del joc (sense paràmetre = Bingo; joc desconegut = 400). El catàleg públic exposa `playlistLimits` a cada joc i l'assistent de creació mostra l'avís del rang al pas 2. `limits=off` retorna el llistat complet (és el que usa l'assistent, que filtra al navegador). Al Bingo el mínim rebutja i el màxim retalla: si la playlist té més cançons que `BINGO_MAX_PLAYLIST_SONGS`, `sampleSongs` (`server/spotify/client.js`) en tria el màxim a l'atzar en carregar les cançons a la partida (en crear si ja en té, en iniciar si és de Spotify), una sola vegada, i es desa amb la partida. La importació per URL no aplica cap rang; el validen la creació i l'inici de la partida.
+`GET /api/spotify/playlists` retorna totes les playlists amb ≥1 cançó (igual per a tots els jocs). El catàleg públic exposa `playlistLimits` (`{max}` al Bingo) i l'assistent mostra l'avís del topall al pas 2. Al Bingo el màxim retalla: si la playlist té més cançons que `BINGO_MAX_PLAYLIST_SONGS`, `sampleSongs` (`server/spotify/client.js`) en tria el màxim a l'atzar en carregar les cançons a la partida, una sola vegada, i es desa amb la partida. No hi ha mínim fix: la graella (`bingoValidate`) exigeix les cançons necessàries. La importació per URL no aplica cap rang; el validen la creació i l'inici de la partida.
 
 
 ## Migració del catàleg de Hits a taula plana

@@ -71,21 +71,17 @@ function playlistCount(playlist) {
 // Cançons efectives d'una playlist per al joc: com a molt el màxim del rang.
 const effectiveCount = (count, limits) => (limits ? Math.min(count, limits.max) : count);
 
-// Si la playlist ja té cançons i en té més que el màxim, en tria el màxim a l'atzar (una sola vegada; es desa amb la partida).
+// `limits` ({ max }) només existeix als jocs amb tall (Bingo). Si la playlist té més cançons que el màxim, en tria el màxim a l'atzar (una sola vegada; es desa amb la partida).
 function capPlaylist(playlist, limits) {
   if (!limits || !playlist.songs?.length) return playlist;
   const songs = sampleSongs(playlist.songs, limits.max);
   return songs === playlist.songs ? playlist : { ...playlist, songCount: songs.length, songs };
 }
 
-// `limits` és el rang del joc ({ min, max }) o null si no en té: aleshores només cal almenys una cançó.
-// El mínim rebutja; el màxim no: el joc en retalla a l'atzar (vegeu `capPlaylist`).
-function assertPlaylistSize(count, limits) {
-  if (!limits) {
-    if (count < 1) fail(400, 'La playlist no té cap cançó');
-    return;
-  }
-  if (count < limits.min) fail(400, `La playlist ha de tenir entre ${limits.min} i ${limits.max} cançons`);
+// Qualsevol playlist amb almenys una cançó és vàlida per a tots els jocs. Si és massa gran el joc la retalla a l'atzar
+// (vegeu `capPlaylist`) i si és massa curta per al cartró ho diu la validació del joc (`validate` del catàleg).
+function assertPlaylistSize(count) {
+  if (count < 1) fail(400, 'La playlist no té cap cançó');
 }
 
 // Karaoke no té cartrons, playlist ni extraccions: les accions de joc es rebutgen.

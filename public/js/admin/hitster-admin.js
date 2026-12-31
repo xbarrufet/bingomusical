@@ -47,7 +47,7 @@ export async function hitsterAdminView(id, first) {
   render(first);
   mountDeviceSelector(id, first);
   const finishButton = document.querySelector('#finish-game');
-  const markFinished = () => { if (poll.timer) clearInterval(poll.timer); document.querySelector('.admin-page')?.setAttribute('data-game-state', 'finished'); finishButton.dataset.finished = 'true'; finishButton.className = 'button primary admin-next-game'; finishButton.textContent = 'Nova partida'; finishButton.disabled = false; };
+  const markFinished = () => { if (poll.timer) clearInterval(poll.timer); document.querySelector('.admin-page')?.setAttribute('data-game-state', 'finished'); const title = document.querySelector('.admin-head h1'); if (title) title.textContent = 'Partida finalitzada'; finishButton.dataset.finished = 'true'; finishButton.className = 'button primary admin-next-game'; finishButton.textContent = 'Nova partida'; finishButton.disabled = false; };
   if (first.status === 'finished') markFinished();
   let adminMutationInFlight = false;
   let adminPollInFlight = false;
