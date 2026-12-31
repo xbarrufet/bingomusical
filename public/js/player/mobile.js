@@ -14,8 +14,11 @@ export async function mobileView(id = '', playerName = '', isLocalMode = false) 
   if (id && savedPlayer) {
     try {
       const game = await api(`/api/games/${id}?view=player`);
-      if (game.status === 'finished') return renderFinished();
-      if (game.players.some(p => p.id === savedPlayer)) {
+      if (game.status === 'finished') {
+        forgetRoom(id);
+        // Enllaç explícit (?room=) a una sala tancada: es mostra el missatge. Sala només recordada: es torna a l'entrada.
+        if (room) return renderFinished();
+      } else if (game.players.some(p => p.id === savedPlayer)) {
         const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:savedPlayer, joinToken:sessionStorage.getItem(`bingo-token-${id}`)})});
         sessionStorage.setItem(`bingo-token-${id}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game; sessionStorage.setItem(ACTIVE_ROOM_KEY, id);
         if (joined.game.gameType === 'karaoke') return karaokePlayerView(id);
@@ -48,6 +51,8 @@ export async function mobileView(id = '', playerName = '', isLocalMode = false) 
 
 // Sala activa d'aquesta pestanya: permet recuperar la partida en refrescar /player sense ?room=.
 const ACTIVE_ROOM_KEY = 'bingo-active-room';
+// Oblida la sala d'aquesta pestanya (jugador, token i sala activa) perquè no es torni a recuperar.
+function forgetRoom(id) { sessionStorage.removeItem(`bingo-player-${id}`); sessionStorage.removeItem(`bingo-token-${id}`); sessionStorage.removeItem(ACTIVE_ROOM_KEY); }
 
 export async function playerHome(isLocalMode = false) { await mobileView(room || sessionStorage.getItem(ACTIVE_ROOM_KEY) || '', '', isLocalMode); }
 

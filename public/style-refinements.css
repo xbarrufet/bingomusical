@@ -90,9 +90,21 @@ body:has(.screen-page) { overflow: hidden; }
 .settings-page .settings-table tr:hover td { background: rgba(216,255,62,.035); }
 
 /* Player board: song metadata remains legible without competing with the grid. */
-.card-page .cell-number { color: rgba(255,255,255,.92); text-shadow: 0 1px 8px rgba(0,0,0,.25); }
-.card-page .song-title { letter-spacing: .01em; }
-.card-page .song-artist { opacity: .8; }
+.card-page .cell-number { color: inherit; text-shadow: none; font-size: clamp(1.15rem, 5.5vw, 2.1rem); font-weight: 900; margin-bottom: auto; }
+.card-page .cell { justify-content: flex-end; padding: 8px 4px 6px; }
+.card-page .cell { container-type: inline-size; }
+/* Casella marcada (sense ✓): conserva el fons pastel i hi dibuixa una diagonal de cantonada a cantonada. */
+.card-page .cell.marked, .card-page .cell.marked:nth-child(n) { color: #1b1930; border-color: var(--lime); }
+.card-page .cell.marked:nth-child(n)::before { display: none; }
+.card-page .cell.marked:nth-child(n)::after { content: ''; display: block; position: absolute; inset: 0; width: auto; height: auto; transform: none; border-radius: 0; box-shadow: none; pointer-events: none; z-index: 1; background: linear-gradient(to top right, transparent calc(50% - 4px), #2a1b5e calc(50% - 4px), #2a1b5e calc(50% + 4px), transparent calc(50% + 4px)); }
+.card-page .song-title { letter-spacing: .01em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; max-height: none; overflow: hidden; text-overflow: ellipsis; }
+.card-page .song-artist { opacity: .8; display: block; max-height: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Caselles estretes: només el número, sense títol ni cantant. */
+@container (max-width: 64px) {
+  .card-page .song-title, .card-page .song-artist { display: none; }
+  .card-page .cell-number { margin-bottom: 0; }
+  .card-page .cell { justify-content: center; }
+}
 .hitster-player-page .hitster-round-panel { margin-top: 18px; }
 .hitster-player-page .hitster-cell { box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
 
