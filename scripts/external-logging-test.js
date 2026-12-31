@@ -1,8 +1,12 @@
 require('./helpers/only-mode')('local');
 // Logs de les integracions externes: Spotify, LRCLIB i TMDB (errors, 429 i detall només a debug). Sense xarxa real.
 process.env.NODE_ENV = 'test';
-process.env.SPOTIFY_TEST_ACCESS_TOKEN = 'SPOTIFY-TOKEN-SECRET-123';
-process.env.TMDB_API_KEY = 'TMDB-KEY-SECRET-456';
+// Valors de prova generats a cada execució (cap secret literal al repositori).
+const randomText = () => require('crypto').randomBytes(12).toString('base64url');
+const SPOTIFY_TOKEN = randomText();
+const TMDB_KEY = `k${randomText()}`;
+process.env.SPOTIFY_TEST_ACCESS_TOKEN = SPOTIFY_TOKEN;
+process.env.TMDB_API_KEY = TMDB_KEY;
 const assert = require('assert');
 const { captureLogs } = require('./helpers/log-capture');
 const spotify = require('../server/spotify/client');
@@ -87,7 +91,7 @@ async function main() {
     await assert.rejects(() => searchTmdb('film'), /429/);
     assert.strictEqual(events('external.rate_limited').find(item => item.service === 'tmdb').retryAfterMs, 3000);
     global.fetch = async () => {
-      throw new Error('fetch failed https://api.themoviedb.org/3/search/multi?api_key=TMDB-KEY-SECRET-456');
+      throw new Error(`fetch failed https://api.themoviedb.org/3/search/multi?api_key=${TMDB_KEY}`);
     };
     await assert.rejects(() => searchTmdb('film'), /TMDB/);
     global.fetch = async () => reply(200, { results: [] });
@@ -96,8 +100,8 @@ async function main() {
 
     // Cap secret als logs de cap integració
     const dump = capture.text();
-    assert.ok(!dump.includes('TMDB-KEY-SECRET-456'), 'la clau de TMDB no ha d’aparèixer');
-    assert.ok(!capture.lines.join('\n').includes('SPOTIFY-TOKEN-SECRET-123'), 'el token de Spotify no ha d’aparèixer');
+    assert.ok(!dump.includes(TMDB_KEY), 'la clau de TMDB no ha d’aparèixer');
+    assert.ok(!capture.lines.join('\n').includes(SPOTIFY_TOKEN), 'el token de Spotify no ha d’aparèixer');
     console.log('External logging test OK · Spotify, LRCLIB i TMDB: errors, 429, detall només a debug i sense secrets');
   } finally {
     global.fetch = realFetch;
