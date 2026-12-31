@@ -121,18 +121,14 @@ function hitsterRoundSolution(round) {
     };
   return {
     mediaType: round.soundtrack.mediaType,
+    songTitle: round.soundtrack.trackTitle || null,
+    songArtist: round.soundtrack.albumTitle || 'Banda sonora',
     title: round.soundtrack.title,
     releaseYear: round.soundtrack.releaseYear,
     directors: round.soundtrack.directors || [],
     cast: round.soundtrack.cast || [],
     expected: hitsterExpected(round)
   };
-}
-
-function hitsterStartOffset(durationMs, songSeconds, random = Math.random) {
-  const duration = Number(durationMs);
-  const windowMs = Math.max(0, duration - Math.max(0, Number(songSeconds) || 0) * 1000);
-  return windowMs > 0 ? Math.floor(Math.min(1, Math.max(0, Number(random()) || 0)) * windowMs) : 0;
 }
 
 module.exports = {
@@ -144,6 +140,5 @@ module.exports = {
   hitsterMusicAnswerCorrect,
   hitsterExpected,
   hitsterAnswerCorrect,
-  hitsterRoundSolution,
-  hitsterStartOffset
+  hitsterRoundSolution
 };

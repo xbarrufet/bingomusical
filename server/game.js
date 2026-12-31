@@ -91,7 +91,6 @@ function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
     startedAt: round.startedAt,
     deadlineAt: round.deadlineAt,
     timerPausedAt: round.timerPausedAt || null,
-    startOffsetMs: round.startOffsetMs || 0,
     pauseRequestedAt: round.pauseRequestedAt || null,
     playbackPausedAt: round.playbackPausedAt || null,
     playbackPauseError: round.playbackPauseError || null,
@@ -110,7 +109,11 @@ function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
   }
   if (round.status !== 'answering') {
     if (game.gameType === 'hitster-custom' && (audience === 'admin' || isLinkedTv)) base.review = hitster.review || null;
-    base.solution = round.solution;
+    // Rondes revelades abans d'afegir els camps de cançó a la solució: es completen des de la pista.
+    base.solution =
+      round.solution && round.kind !== 'music' && round.solution.songTitle === undefined && round.soundtrack
+        ? { ...round.solution, songTitle: round.soundtrack.trackTitle || null, songArtist: round.soundtrack.albumTitle || 'Banda sonora' }
+        : round.solution;
     base.cover = round.image || round.playback?.image || null;
   }
   return {

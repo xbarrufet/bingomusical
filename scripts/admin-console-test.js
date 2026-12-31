@@ -13,7 +13,7 @@ assert.ok(shared.includes('id="admin-current-song-number"'));
 assert.ok(shared.includes('id="admin-next" type="button">Següent</button>'));
 assert.ok(shared.includes('id="admin-pause" type="button">⏸ Pausa</button>'));
 assert.ok(shared.includes('export function setAdminConsolePause'));
-assert.ok(shared.indexOf('adminConsoleSongHtml()}${adminConsoleNextHtml()}') >= 0, 'la fitxa comuna va abans del botó compartit');
+assert.ok(shared.indexOf('adminConsoleSongHtml()}${adminConsoleNextHtml({ reveal })}') >= 0, 'la fitxa comuna va abans del botó compartit');
 
 const css = read('public/style-refinements.css');
 assert.ok(css.includes('.admin-console .admin-console-current-song'));
@@ -44,7 +44,9 @@ assert.ok(
   'Hitster TV freezes the visible countdown at pause time'
 );
 const bingoAdmin = read('public/js/admin/host.js');
-assert.ok(bingoAdmin.includes('>Revela la cançó</button>'));
+assert.ok(bingoAdmin.includes('reveal: true'), 'Bingo usa el botó Revela de la botonera comuna');
+assert.ok(shared.includes('id="admin-reveal"'), 'la botonera comuna té el botó Revela');
+assert.ok(!bingoAdmin.includes('id="reveal-song"'), 'Bingo no duplica el botó Revela');
 assert.ok(!bingoAdmin.includes('id="current-number"'), 'Bingo does not duplicate the number from the shared song card');
 const waitingPlayer = read('public/js/player/mobile.js');
 assert.ok(waitingPlayer.includes('waiting-brand"><img src="/imgs/bingo_logo_icon.png"'));

@@ -76,6 +76,10 @@ async function main() {
     };
     await call(`/api/games/${game.id}/hitster/answer`, json({ playerId: ana.player.id, joinToken: ana.joinToken, value: values[color] }));
     await new Promise(resolve => setTimeout(resolve, 2200));
+    const paused = await call(`/api/games/${game.id}?view=screen`);
+    assert.strictEqual(paused.hitster.round.status, 'answering', 'El deadline només pausa la cançó');
+    await assert.rejects(() => call(`/api/games/${game.id}/hitster/round`, json({})), /409/, 'No es pot passar a la següent sense revelar');
+    await call(`/api/games/${game.id}/hitster/reveal`, json({}));
     const revealed = await call(`/api/games/${game.id}?view=screen`);
     assert.strictEqual(revealed.hitster.round.status, 'revealed');
     assert.ok(revealed.hitster.round.pauseRequestedAt, 'El deadline ha de sol·licitar la pausa');

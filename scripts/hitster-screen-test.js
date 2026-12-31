@@ -10,7 +10,9 @@ assert.match(source, /joinQrReady = true/);
 assert.match(source, /\/player\?room=\$\{encodeURIComponent\(id\)\}/);
 assert.match(source, /data\.status === 'lobby' && joinUrl/);
 assert.match(source, /id="hitster-tv-join"/);
-assert.match(source, /canValidate && answer && visibleRound\?\.status !== 'answering' \? `<span class="screen-validation-controls"/);
+assert.match(source, /canValidate && answer && visibleRound\?\.status !== 'answering' \? player\.id : null/);
+assert.match(source, /data-toggle-player/);
+assert.ok(!source.includes('screen-validation-controls"><button'), 'Els botons OK/No han de ser substituïts per la insígnia clicable');
 for (const gameType of ['hitster-bso', 'hitster-custom'])
   assert.ok(source.includes(`'${gameType}'`), `${gameType} ha de continuar usant la pantalla Hitster`);
 

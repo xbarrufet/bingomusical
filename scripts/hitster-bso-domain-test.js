@@ -1,20 +1,7 @@
 require('./helpers/only-mode')('local');
 const assert = require('assert');
 const { createHitsterCard } = require('../server/game');
-const { hitsterStartOffset, hitsterMusicAnswerCorrect } = require('../server/services/game-service');
-
-assert.strictEqual(
-  hitsterStartOffset(null, 25, () => 0.9),
-  0
-);
-assert.strictEqual(
-  hitsterStartOffset(60000, 25, () => 0),
-  0
-);
-assert.strictEqual(
-  hitsterStartOffset(60000, 25, () => 1),
-  35000
-);
+const { hitsterMusicAnswerCorrect } = require('../server/services/game-service');
 
 const marginRound = { difficulty: 'basic', color: 'yellow', question: { type: 'release_year_margin' }, soundtrack: { releaseYear: 1984 } };
 assert.strictEqual(hitsterMusicAnswerCorrect(marginRound, '1983'), true);

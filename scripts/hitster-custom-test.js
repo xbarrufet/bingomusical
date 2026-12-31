@@ -120,12 +120,17 @@ async function main() {
       joinToken: joinedB.joinToken,
       value: '1984'
     });
-    assert.strictEqual(secondAnswer.game.hitster.round.status, 'revealed');
-    assert.strictEqual(pauseCalls, 1);
+    assert.strictEqual(
+      secondAnswer.game.hitster.round.status,
+      'answering',
+      'Tots han respost: la ronda continua oberta fins que es revela'
+    );
+    assert.strictEqual(pauseCalls, 0);
+    await call(`/api/games/${game.id}/hitster/reveal`, {});
     const revealed = await call(`/api/games/${game.id}?view=screen`);
     assert.strictEqual(revealed.hitster.round.status, 'revealed');
     assert.strictEqual(revealed.hitster.round.solution.releaseYear, 1984);
-    assert.strictEqual(pauseCalls, 1);
+    assert.strictEqual(pauseCalls, 0, 'Revelar no pausa la música');
     const adminView = await call(`/api/games/${game.id}`);
     assert.strictEqual(adminView.hitster.round.review.artistName, 'Group');
     const edited = await call(`/api/games/${game.id}/hitster/data/edit`, {
