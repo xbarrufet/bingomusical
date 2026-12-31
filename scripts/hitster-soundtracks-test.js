@@ -9,12 +9,15 @@ const series = require('../public/playlists/game_series.json')[0];
 const { normalizeInput } = require('../server/services/hitster-soundtrack-service');
 const { handleHttpRequest } = require('../server/http');
 
+const { register } = require('../server/auth/local-auth');
 const server = http.createServer(handleHttpRequest);
+process.env.SPOTIFY_TEST_ACCESS_TOKEN = 'test-token';
+const { token } = register({ username: 'organitzador', password: 'contrasenya-segura' });
 
 async function call(base, path, payload, method = 'GET') {
   const response = await fetch(`${base}${path}`, {
     method,
-    headers: payload === undefined ? {} : { 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${token}`, ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }) },
     body: payload === undefined ? undefined : JSON.stringify(payload)
   });
   const raw = await response.text();
@@ -61,9 +64,118 @@ async function main() {
     assert.strictEqual(response.data.length, 2);
     response = await call(base, `/api/hitster/soundtracks/${id}`, { isActive: true }, 'PATCH');
     assert.strictEqual(response.status, 200);
+    const before = (await call(base, '/api/hitster/soundtracks?active=all')).data.find(item => item.id === id);
+    response = await call(
+      base,
+      `/api/hitster/soundtracks/${id}`,
+      { track_title: 'Editada', localized_title: null, release_year: null, is_active: true },
+      'PATCH'
+    );
+    assert.strictEqual(response.status, 200);
+    assert.strictEqual(response.data.trackTitle, 'Editada');
+    assert.strictEqual(response.data.localizedTitle, null);
+    assert.strictEqual(response.data.releaseYear, null);
+    assert.strictEqual(response.data.title, before.title);
+    assert.strictEqual(response.data.spotifyId, before.spotifyId);
+    response = await call(base, `/api/hitster/soundtracks/${id}`, { title: ' ' }, 'PATCH');
+    assert.strictEqual(response.status, 400);
     response = await call(base, '/api/hitster/soundtracks?mediaType=movie');
     assert.strictEqual(response.data.length, 1);
-    console.log('Hitster soundtracks test OK · normalització, importació, conflictes, filtres i activació');
+
+    // Alta guiada: Spotify i TMDB simulats; les crides al servidor local passen sense tocar.
+    const realFetch = global.fetch;
+    const NEW_ID = 'NEWTRACK00001';
+    global.fetch = async (target, options) => {
+      const u = new URL(target);
+      if (u.hostname === '127.0.0.1') return realFetch(target, options);
+      if (u.hostname === 'api.spotify.com') {
+        const spotifyId = u.pathname.split('/').pop();
+        return Response.json({
+          id: spotifyId,
+          uri: `spotify:track:${spotifyId}`,
+          name: 'I Will Always Love You',
+          popularity: 80,
+          artists: [{ name: 'Whitney Houston' }],
+          album: { name: 'The Bodyguard (Original Motion Picture Soundtrack)', release_date: '1992-11-17', images: [] }
+        });
+      }
+      if (u.pathname === '/3/search/multi')
+        return Response.json({ results: [{ id: 619, media_type: 'movie', title: 'The Bodyguard', release_date: '1992-11-25' }] });
+      if (u.pathname === '/3/movie/619')
+        return Response.json({
+          id: 619,
+          title: u.searchParams.get('language') === 'es-ES' ? 'Guardaespaldas' : 'The Bodyguard',
+          release_date: '1992-11-25',
+          credits: { crew: [{ job: 'Director', name: 'Mick Jackson' }], cast: [{ name: 'Kevin Costner', character: 'Frank Farmer' }] }
+        });
+      return new Response('{}', { status: 404 });
+    };
+    try {
+      // Amb BINGO_TEST_AUTH_BYPASS (CI) tota petició compta com a organitzador de prova
+      if (!process.env.BINGO_TEST_AUTH_BYPASS)
+        assert.strictEqual((await fetch(`${base}/api/hitster/soundtracks/lookup?spotify=x`)).status, 401, 'sense sessió');
+      response = await call(base, '/api/hitster/soundtracks/lookup?spotify=no%20es%20un%20id');
+      assert.strictEqual(response.status, 400);
+      response = await call(
+        base,
+        `/api/hitster/soundtracks/lookup?spotify=${encodeURIComponent(`https://open.spotify.com/track/${NEW_ID}?si=1`)}`
+      );
+      assert.strictEqual(response.status, 200);
+      assert.strictEqual(response.data.track.albumTitle, 'The Bodyguard (Original Motion Picture Soundtrack)');
+      assert.strictEqual(response.data.query, 'The Bodyguard');
+      assert.strictEqual(response.data.existing, null);
+      const track = response.data.track;
+      response = await call(base, `/api/hitster/soundtracks/lookup?spotify=${movie.spotify_id}`);
+      assert.ok(response.data.existing, 'avisa que la cançó ja és al catàleg');
+
+      delete process.env.TMDB_API_KEY;
+      response = await call(base, '/api/hitster/soundtracks/tmdb/search?query=The%20Bodyguard');
+      assert.strictEqual(response.status, 503);
+      assert.strictEqual(response.data.code, 'tmdb_not_configured');
+      process.env.TMDB_API_KEY = 'k'.repeat(32);
+      response = await call(base, '/api/hitster/soundtracks/tmdb/search?query=The%20Bodyguard');
+      assert.strictEqual(response.data[0].tmdbId, 619);
+      response = await call(base, '/api/hitster/soundtracks/tmdb/details?type=movie&id=619');
+      assert.strictEqual(response.status, 200);
+      const draft = response.data;
+      assert.strictEqual(draft.localized_title, 'Guardaespaldas');
+      assert.strictEqual((await call(base, '/api/hitster/soundtracks/tmdb/details?type=person&id=1')).status, 400);
+
+      // Entrada nova: POST amb les dades de Spotify i TMDB
+      const entry = {
+        ...draft,
+        spotify_id: track.spotifyId,
+        track_title: track.trackTitle,
+        album_title: track.albumTitle,
+        popularity: track.popularity
+      };
+      const before = (await call(base, '/api/hitster/soundtracks?active=all')).data.length;
+      response = await call(base, '/api/hitster/soundtracks', entry, 'POST');
+      assert.strictEqual(response.status, 201);
+      assert.strictEqual(response.data.tmdbId, 619);
+      assert.deepStrictEqual(response.data.cast, [{ actor: 'Kevin Costner', personaje: 'Frank Farmer' }]);
+      const createdId = response.data.id;
+
+      // Existent: es desactiva, es torna a importar i s'actualitza la mateixa entrada sense perdre l'estat
+      await call(base, `/api/hitster/soundtracks/${createdId}`, { isActive: false }, 'PATCH');
+      response = await call(base, `/api/hitster/soundtracks/lookup?spotify=${NEW_ID}`);
+      assert.strictEqual(response.data.existing.id, createdId);
+      response = await call(
+        base,
+        `/api/hitster/soundtracks/${createdId}`,
+        { ...entry, title: 'The Bodyguard (editat)', popularity: 55 },
+        'PATCH'
+      );
+      assert.strictEqual(response.status, 200);
+      assert.strictEqual(response.data.title, 'The Bodyguard (editat)');
+      assert.strictEqual(response.data.popularity, 55);
+      assert.strictEqual(response.data.isActive, false, 'conserva is_active');
+      assert.strictEqual((await call(base, '/api/hitster/soundtracks?active=all')).data.length, before + 1, 'sense duplicats');
+    } finally {
+      global.fetch = realFetch;
+      delete process.env.TMDB_API_KEY;
+    }
+    console.log('Hitster soundtracks test OK · normalització, importació, conflictes, filtres, activació i alta guiada');
   } finally {
     server.close();
   }

@@ -6,11 +6,13 @@ const http = require('http');
 const fs = require('fs');
 const { normalizeDocument } = require('../server/services/hitster-music-service');
 const { handleHttpRequest } = require('../server/http');
+const { register } = require('../server/auth/local-auth');
 const server = http.createServer(handleHttpRequest);
+const { token } = register({ username: 'organitzador', password: 'contrasenya-segura' });
 async function call(base, path, payload, method = 'GET') {
   const response = await fetch(`${base}${path}`, {
     method,
-    headers: payload === undefined ? {} : { 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${token}`, ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }) },
     body: payload === undefined ? undefined : JSON.stringify(payload)
   });
   const raw = await response.text();
@@ -56,6 +58,19 @@ async function main() {
       response.data.map(item => item.id),
       [first.id]
     );
+    // Edició parcial
+    const target = flat[1];
+    const edited = (await call(base, '/api/hitster/music/tracks?active=true')).data.find(item => item.spotifyId === target.spotify_id);
+    response = await call(base, `/api/hitster/music/tracks/${edited.id}`, { releaseYear: 1999, artistType: 'grupo' }, 'PATCH');
+    assert.strictEqual(response.status, 200);
+    assert.strictEqual(response.data.releaseYear, 1999);
+    assert.strictEqual(response.data.artistType, 'grupo');
+    assert.strictEqual(response.data.trackTitle, edited.trackTitle);
+    assert.strictEqual(response.data.manualReview, true);
+    assert.strictEqual(response.data.sourceStatus, 'confirmed');
+    for (const bad of [{ releaseYear: 1000 }, { artistType: 'x' }, { trackTitle: ' ' }, { spotifyId: 'otro1234567' }, {}])
+      assert.strictEqual((await call(base, `/api/hitster/music/tracks/${edited.id}`, bad, 'PATCH')).status, 400);
+    assert.strictEqual((await call(base, '/api/hitster/music/tracks/no-existe', { releaseYear: 2000 }, 'PATCH')).status, 404);
     // Sense blocs a l'API ni joc Hitster musical
     response = await call(base, '/api/hitster/music/blocks');
     assert.notStrictEqual(response.status, 200);

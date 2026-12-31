@@ -130,29 +130,28 @@ async function importTracks(tracks) {
   if (error) throw dbError(error);
   return { tracks: data.map(toPublicTrack) };
 }
-async function toggleTrack(id, isActive) {
+// Actualitza una cançó (patch ja validat). Editar dades la confirma manualment; canviar només l'estat actiu no.
+async function updateTrack(id, patch) {
+  const dataChanged = Object.keys(patch).some(key => key !== 'is_active');
+  const changes = dataChanged ? { ...patch, source_status: 'confirmed', manual_review: true, source: 'manual-edit' } : { ...patch };
   if (isMemory()) {
     const row = hitsterMusicTracks.get(String(id));
     if (!row) return null;
-    row.is_active = isActive;
-    row.updated_at = new Date().toISOString();
+    Object.assign(row, changes, { updated_at: new Date().toISOString() });
     persistLocalTrack(row);
     return toPublicTrack(row);
   }
-  const { data, error } = await supabase
-    .from('hitster_music_tracks')
-    .update({ is_active: isActive })
-    .eq('id', id)
-    .select('*')
-    .maybeSingle();
+  const { data, error } = await supabase.from('hitster_music_tracks').update(changes).eq('id', id).select('*').maybeSingle();
   if (error) throw dbError(error);
   return data ? toPublicTrack(data) : null;
 }
+const toggleTrack = (id, isActive) => updateTrack(id, { is_active: isActive });
 module.exports = {
   listTracks,
   findTrackBySpotifyId,
   upsertCustomTrack,
   importTracks,
   toggleTrack,
+  updateTrack,
   isDuplicate
 };
