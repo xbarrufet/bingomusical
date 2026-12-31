@@ -32,3 +32,12 @@ document.addEventListener('click', event => {
   Object.keys(sessionStorage).filter(key => key.startsWith('bingo-player-') || key.startsWith('bingo-token-') || key === 'bingo-active-room').forEach(key => sessionStorage.removeItem(key));
   location.href = homeUrl;
 });
+
+// Logo que porta a l'inici. Si hi ha una partida en marxa (`inGame`), avisa abans de sortir: s'hi pot tornar des de l'inici.
+export const homeLogoHtml = ({ inGame = false } = {}) => `<a class="home-logo-link" href="${homeUrl}" data-home-logo data-in-game="${inGame}" aria-label="Torna a l’inici"><img src="/imgs/bingo_logo_icon.png" alt="Bingo Musical" /></a>`;
+document.addEventListener('click', event => {
+  const link = event.target.closest?.('[data-home-logo]');
+  if (!link) return;
+  const inGame = link.dataset.inGame === 'true' && document.querySelector('.admin-page')?.dataset.gameState !== 'finished';
+  if (inGame && !window.confirm('Hi ha una partida en marxa. Pots tornar-hi des de l’inici. Vols sortir d’aquesta pantalla?')) event.preventDefault();
+});

@@ -1,9 +1,10 @@
 // Estructura comuna de les consoles d'administració. Cada joc conserva els seus blocs i accions.
 import { launchLinkedTv, pairTvDialog } from '/js/screen/pairing.js';
 import { esc } from '/js/core/format.js';
+import { homeLogoHtml } from '/js/core/dom.js';
 
 export function adminConsoleFrame({ id, gameTitle, heading = 'Partida en marxa', subtitle = '', infoHtml = '', deviceHtml = '', bodyHtml, adminPc = false, pageClass = '', gameState = 'playing', finishLabel = 'Finalitzar partida' }) {
-  return `<main class="admin-page admin-console ${pageClass}" data-game-state="${esc(gameState)}"><header class="admin-head"><h1>${esc(heading)}</h1><p class="admin-game-subtitle">${esc(gameTitle)} · <span class="admin-room-title">Sala ${esc(id)}</span></p>${subtitle ? `<p class="admin-console-subtitle">${esc(subtitle)}</p>` : ''}<div class="admin-heading-actions"><div class="admin-heading-tv-actions">${adminPc ? '<button class="button secondary" id="launch-tv" type="button">Llençar SmartTV</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button></div><button class="button danger" id="finish-game" type="button">${esc(finishLabel)}</button></div><div class="admin-meta-row">${infoHtml}${deviceHtml}</div></header>${bodyHtml}</main>`;
+  return `<main class="admin-page admin-console ${pageClass}" data-game-state="${esc(gameState)}"><header class="admin-head"><div class="admin-brand">${homeLogoHtml({ inGame: true })}<h1>${esc(heading)}</h1></div><p class="admin-game-subtitle">${esc(gameTitle)} · <span class="admin-room-title">Sala ${esc(id)}</span></p>${subtitle ? `<p class="admin-console-subtitle">${esc(subtitle)}</p>` : ''}<div class="admin-heading-actions"><div class="admin-heading-tv-actions">${adminPc ? '<button class="button secondary" id="launch-tv" type="button">Llençar SmartTV</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button></div><button class="button danger" id="finish-game" type="button">${esc(finishLabel)}</button></div><div class="admin-meta-row">${infoHtml}${deviceHtml}</div></header>${bodyHtml}</main>`;
 }
 
 export function adminConsoleSongHtml() {

@@ -1,7 +1,7 @@
 // Assistent de creació de partida (3 passos).
 import { api } from '/js/core/api.js';
 import { auth } from '/js/core/auth.js';
-import { hideLoading, showLoading } from '/js/core/dom.js';
+import { homeLogoHtml, hideLoading, showLoading } from '/js/core/dom.js';
 import { adminUrl, app, homeUrl, isAdminPc } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { poll } from '/js/core/state.js';
@@ -72,7 +72,7 @@ export async function wizardView(existingId = '') {
     return '';
   };
   const stepper = () => `<ol class="wizard-steps">${steps.map((label, index) => `<li class="${index + 1 === wizard.step ? 'is-current' : ''} ${index + 1 < wizard.step ? 'is-done' : ''}"><b>${index + 1}</b><span>${esc(label)}</span></li>`).join('')}</ol>`;
-  const frame = (title, content) => { app.innerHTML = `<main class="setup-page wizard-page"><div class="wizard-brand"><img src="/imgs/bingo_logo_icon.png" alt="Bingo Musical" /><h1><span>Nova</span> <em>Partida</em></h1></div>${wizard.step === 3 ? `<div class="host-actions wizard-host-actions">${isAdminPc ? '<button class="button secondary" id="launch-tv" type="button">Llençar SmartTV</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button></div>` : ''}${stepper()}${content}</main>`; };
+  const frame = (title, content) => { app.innerHTML = `<main class="setup-page wizard-page"><div class="wizard-brand">${homeLogoHtml({ inGame: wizard.step === 3 })}<h1><span>Nova</span> <em>Partida</em></h1></div>${wizard.step === 3 ? `<div class="host-actions wizard-host-actions">${isAdminPc ? '<button class="button secondary" id="launch-tv" type="button">Llençar SmartTV</button>' : ''}<button class="button secondary" id="pair-tv" type="button">Vincular TV</button></div>` : ''}${stepper()}${content}</main>`; };
 
   const lyricsModes = [['always', 'Sempre'], ['after-reveal', 'En revelar']];
   const renderStep1 = () => {
