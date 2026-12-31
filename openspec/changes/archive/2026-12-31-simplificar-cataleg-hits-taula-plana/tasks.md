@@ -22,7 +22,7 @@
 ## 4. Pantalla de Hits i export
 
 - [ ] 4.1 Convertir `/settings/music` en taula plana (cerca i estat, sense selector de bloc) amb text d'import adaptat; verificar visualment
-- [ ] 4.2 Afegir el botó «Exportar JSON» al costat de l'import, amb helper de descàrrega i llista filtrada, buida → missatge sense descàrrega; verificar la descàrrega i la reimportació en un catàleg buit
+- [x] 4.2 Afegir el botó «Exportar JSON» al costat de l'import, amb helper de descàrrega i llista filtrada, buida → missatge sense descàrrega; verificar la descàrrega i la reimportació en un catàleg buit
 - [x] 4.3 Aplanar o adaptar els JSON de `tools/catalog-prep/` al nou format d'importació; verificar important un d'ells
 
 ## 5. Tests i documentació
