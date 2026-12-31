@@ -173,8 +173,13 @@ Sense Smart TV, el panell de l'organitzador (PC) té el botó **Llençar SmartTV
 
 1. La TV mostra un **codi de vinculació** curt i temporal (diferent del codi de sala); si caduca, en mostra un de nou.
 2. L'organitzador l'escriu al panell d'administració de la seva partida. Només l'amfitrió pot vincular-hi una TV.
-3. La TV passa a mostrar la partida (cançó, QR, lletra o llista de cançons) amb una barra de controls que es maneja amb el comandament: pausa, represa, revela i nova cançó, i l'ajust de la lletra de ±0,5 s. A Hitster hi pot controlar les rondes i a Karaoke, el botó «Reprodueix».
-4. Els permisos de la TV estan limitats a aquella partida: no pot tancar-la, canviar la playlist, iniciar-la ni accedir a Spotify.
+3. La TV passa a mostrar la partida amb una botonera que es maneja amb el comandament. Bingo, Descobriment i Hitster comparteixen la mateixa pantalla:
+   - **Sala d'espera idèntica**: QR, jugadors connectats i el botó gran «Començar partida». Descobriment no té jugadors: en lloc del QR mostra «Aquesta partida no accepta jugadors» i el botó comença la primera cançó.
+   - **Botons comuns** durant la partida: Pausa/Reprèn, Revela i Nova cançó (a Hitster, Nova pregunta), i l'ajust de la lletra de ±0,5 s a Bingo i Descobriment.
+   - **Fitxa de la cançó revelada** igual a tots els jocs (portada, títol, artista i any). Sota, cada joc hi afegeix el seu contingut: lletra o llista de cançons a Bingo/Descobriment, informació de la pel·lícula a Hitster BSO.
+   - La **revisió de dades** de Hitster Custom («Editar dades», «Dades OK») es fa només des del panell d'administració, no des de la TV.
+   - A Karaoke la TV conserva el seu propi flux: cua de peticions i el botó «Reprodueix».
+4. Els permisos de la TV estan limitats a aquella partida: no pot tancar-la, canviar la playlist ni accedir a Spotify.
 5. La vinculació se sosté si la TV es reinicia, i es revoca quan la partida es tanca (la TV torna a mostrar un codi nou).
 
 ## 13. Límits i abast

@@ -25,7 +25,7 @@ export async function hostView(id) {
   render(game);
   mountDeviceSelector(id, game);
   const finishButton = document.querySelector('#finish-game');
-  const markFinished = () => { if (poll.timer) clearInterval(poll.timer); document.querySelector('.admin-page')?.setAttribute('data-game-state', 'finished'); finishButton.dataset.finished = 'true'; finishButton.className = 'button primary admin-next-game'; finishButton.textContent = 'Nova partida'; finishButton.disabled = false; liveMessage('#admin-feedback', 'Partida finalitzada.', 'success'); };
+  const markFinished = () => { if (poll.timer) clearInterval(poll.timer); document.querySelector('.admin-page')?.setAttribute('data-game-state', 'finished'); const title = document.querySelector('.admin-head h1'); if (title) title.textContent = 'Partida finalitzada'; finishButton.dataset.finished = 'true'; finishButton.className = 'button primary admin-next-game'; finishButton.textContent = 'Nova partida'; finishButton.disabled = false; liveMessage('#admin-feedback', 'Partida finalitzada.', 'success'); };
   if (game.status === 'finished') markFinished();
   mountAdminConsoleTvControls(id);
   const runControl = async (selector, url, pendingText) => { const button = document.querySelector(selector); setButtonFeedback(button, 'pending', pendingText); try { render(await api(url, {method:'POST'})); setButtonFeedback(button, 'success', 'Fet ✓'); liveMessage('#admin-feedback', 'Acció aplicada.', 'success'); setTimeout(() => setButtonFeedback(button, 'idle'), 1200); } catch (error) { setButtonFeedback(button, 'error', 'Torna-ho a provar'); liveMessage('#admin-feedback', error.message, 'error'); setTimeout(() => setButtonFeedback(button, 'idle'), 1800); } };

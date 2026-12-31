@@ -19,7 +19,6 @@ const css = read('public/style-refinements.css');
 assert.ok(css.includes('.admin-console .admin-console-current-song'));
 assert.ok(css.includes('.admin-console .admin-console-actions .button'));
 assert.ok(css.includes('.admin-console #admin-next.button.primary'));
-assert.ok(css.includes('.hitster-screen-page #hitster-tv-next.button.primary'));
 assert.ok(css.includes("grid-template-areas:'cover meta number'"));
 assert.ok(css.includes('.admin-console .admin-console-song-year { display:block; margin-top:8px;'));
 assert.ok(css.includes('@media (max-width:760px) {\n  .admin-console .admin-console-current-song'));
@@ -40,7 +39,8 @@ assert.ok(
   'Hitster player freezes the visible countdown at pause time'
 );
 assert.ok(
-  read('public/js/screen/hitster-screen.js').includes('visibleRound.deadlineAt - timerNow'),
+  read('public/js/screen/adapters/hitster.js').includes('round.deadlineAt - now') &&
+    read('public/js/screen/adapters/hitster.js').includes('round.timerPausedAt || Date.now()'),
   'Hitster TV freezes the visible countdown at pause time'
 );
 const bingoAdmin = read('public/js/admin/host.js');
@@ -54,13 +54,19 @@ assert.ok(!waitingPlayer.includes('waiting-mark'), 'player waiting screen has no
 const hitsterAdmin = read('public/js/admin/hitster-admin.js');
 assert.ok(!hitsterAdmin.includes('Apuntar color encertat'));
 assert.ok(!hitsterAdmin.includes('data-ledger-player'));
-const hitsterScreen = read('public/js/screen/hitster-screen.js');
-assert.ok(hitsterScreen.includes('id="hitster-tv-pause"'));
-assert.ok(hitsterScreen.includes("command(currentData?.paused ? 'resume' : 'pause')"));
-const bingoScreen = read('public/js/screen/screen.js');
-assert.ok(bingoScreen.includes("!karaoke ? '<span>Cançó en marxa...</span>'"));
-assert.ok(bingoScreen.includes(" : '<span>Partida iniciada</span><b>Esperant la cançó…</b>';"));
-assert.ok(!bingoScreen.includes('<span>Partida iniciada</span><b>Preparats?</b>'));
+const hitsterScreen = read('public/js/screen/adapters/hitster.js');
+const tvControls = read('public/js/screen/tv-controls.js');
+assert.ok(tvControls.includes('id="tv-toggle"'), 'la TV de Hitster fa servir els botons comuns de la TV');
+assert.ok(tvControls.includes('post(current?.paused ? actions.resume : actions.pause)'), 'Pausa/Reprèn comuns a tots els jocs');
+assert.ok(
+  hitsterScreen.includes("reveal: 'hitster/reveal', next: 'hitster/round'"),
+  'Hitster només canvia els endpoints de Revela i Nova pregunta'
+);
+const bingoScreen = read('public/js/screen/adapters/bingo.js');
+const shell = read('public/js/screen/shell.js');
+assert.ok(bingoScreen.includes("html: '<span>Cançó en marxa...</span>'"));
+assert.ok(shell.includes("noSong: '<span>Partida iniciada</span><b>Esperant la cançó…</b>'"));
+assert.ok(!shell.includes('<span>Partida iniciada</span><b>Preparats?</b>'));
 
 for (const file of ['public/js/admin/host.js', 'public/js/admin/hitster-admin.js', 'public/js/karaoke.js']) {
   const source = read(file);

@@ -24,7 +24,7 @@ export function renderFinished(mode = 'player') {
 }
 
 // Botó «Exit» del jugador: oblida la sala (sessionStorage) i torna a l'entrada, per poder sortir d'una partida penjada.
-export const exitButton = () => '<button class="button secondary exit-room" type="button" data-exit-room>Exit</button>';
+export const exitButton = () => '<button class="button secondary exit-room" type="button" data-exit-room>Surt de la sala</button>';
 document.addEventListener('click', event => {
   if (!event.target.closest?.('[data-exit-room]')) return;
   if (!confirm('Vols sortir de la partida?')) return;
