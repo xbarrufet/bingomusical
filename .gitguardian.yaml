@@ -4,3 +4,4 @@ secret:
   ignored_paths:
     - scripts/local-accounts-test.js
     - scripts/local-mode-test.js
+    - scripts/external-logging-test.js
