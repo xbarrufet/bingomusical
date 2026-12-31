@@ -1,6 +1,6 @@
 // Vista del jugador: entrada a la sala, espera i arrencada del cartró.
 import { api } from '/js/core/api.js';
-import { liveMessage, renderFinished, setButtonFeedback } from '/js/core/dom.js';
+import { exitButton, liveMessage, renderFinished, setButtonFeedback } from '/js/core/dom.js';
 import { app, room } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
@@ -18,6 +18,7 @@ export async function mobileView(id = '', playerName = '', isLocalMode = false) 
         forgetRoom(id);
         // Enllaç explícit (?room=) a una sala tancada: es mostra el missatge. Sala només recordada: es torna a l'entrada.
         if (room) return renderFinished();
+        id = ''; // en tornar a l'entrada, el camp de sala ha de quedar en blanc
       } else if (game.players.some(p => p.id === savedPlayer)) {
         const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:savedPlayer, joinToken:sessionStorage.getItem(`bingo-token-${id}`)})});
         sessionStorage.setItem(`bingo-token-${id}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game; sessionStorage.setItem(ACTIVE_ROOM_KEY, id);
@@ -57,7 +58,7 @@ function forgetRoom(id) { sessionStorage.removeItem(`bingo-player-${id}`); sessi
 export async function playerHome(isLocalMode = false) { await mobileView(room || sessionStorage.getItem(ACTIVE_ROOM_KEY) || '', '', isLocalMode); }
 
 function renderWaiting(id) {
-  app.innerHTML = `<main class="mobile-page mobile-waiting" data-game-state="lobby"><div class="waiting-brand"><img src="/imgs/bingo_logo_icon.png" alt="" /><span>Bingo <em>Musical</em></span></div><div class="eyebrow">Sala ${esc(id)} · Entrada confirmada</div><h1 class="mobile-title"><span>${esc(state.player.name)}</span>, ets dins.</h1><p class="waiting-copy">La teva entrada està confirmada. Mantén aquesta pantalla oberta i espera que l’organitzador faci sonar la primera cançó.</p><div class="waiting-state" role="status" aria-live="polite"><span class="player-dot connected"></span>Connectat · Esperant l’inici</div><div class="waiting-loader" aria-hidden="true"><i></i><i></i><i></i></div></main>`;
+  app.innerHTML = `<main class="mobile-page mobile-waiting" data-game-state="lobby"><div class="waiting-brand"><img src="/imgs/bingo_logo_icon.png" alt="" /><span>Bingo <em>Musical</em></span></div><div class="eyebrow">Sala ${esc(id)} · Entrada confirmada</div><h1 class="mobile-title"><span>${esc(state.player.name)}</span>, ets dins.</h1><p class="waiting-copy">La teva entrada està confirmada. Mantén aquesta pantalla oberta i espera que l’organitzador faci sonar la primera cançó.</p><div class="waiting-state" role="status" aria-live="polite"><span class="player-dot connected"></span>Connectat · Esperant l’inici</div><div class="waiting-loader" aria-hidden="true"><i></i><i></i><i></i></div>${exitButton()}</main>`;
   const joinToken = sessionStorage.getItem(`bingo-token-${id}`);
   poll.timer = setInterval(async () => { try { const next = await api(`/api/games/${id}?view=player`); state.game = next; if (next.status === 'finished') return renderFinished(); await api(`/api/games/${id}/heartbeat`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); if (next.status === 'playing') { const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); state.player = joined.player; state.card = joined.card; state.game = joined.game; clearInterval(poll.timer); renderCard(id); } } catch {} }, 500);
 }

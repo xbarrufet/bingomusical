@@ -3,26 +3,40 @@ import { api } from '/js/core/api.js';
 
 // Barra de controls de la TV: pensada per al comandament (fletxes + OK), s'amaga sola per no tapar la lletra.
 // `syncOnly`: només l'ajust de la sincronització de la lletra (pantalla TV oberta per l'organitzador, sense token de TV).
-export function mountTvControls(id, headers, { syncOnly = false } = {}) {
-  const bar = document.createElement('div');
-  bar.className = 'tv-controls';
-  bar.setAttribute('role', 'toolbar');
-  bar.setAttribute('aria-label', 'Controls de la partida');
-  const actions = syncOnly ? '' : '<button type="button" class="tv-control" id="tv-start" hidden>Comença la partida</button><button type="button" class="tv-control" id="tv-play" hidden>Reprodueix</button><button type="button" class="tv-control" id="tv-toggle">Pausa</button><button type="button" class="tv-control" id="tv-reveal">Revela</button><button type="button" class="tv-control" id="tv-draw">Nova cançó</button>';
-  bar.innerHTML = `<div class="tv-controls-msg" id="tv-controls-msg" role="status"></div><div class="tv-controls-row">${actions}<div class="tv-controls-sync" id="tv-sync" hidden><span class="tv-sync-label">Lletra</span><button type="button" class="tv-control tv-control-sm" id="tv-earlier">− 0,5 s</button><b class="tv-sync-offset" id="tv-offset">0,0 s</b><button type="button" class="tv-control tv-control-sm" id="tv-later">+ 0,5 s</button></div></div>`;
-  document.body.appendChild(bar);
-  const get = selector => bar.querySelector(selector);
+// `panel` (Bingo a la TV): els botons s'incrusten a la columna dreta (`actions`) i l'ajust de la lletra sota la zona de la lletra (`sync`), en lloc de la barra flotant.
+export function mountTvControls(id, headers, { syncOnly = false, panel = null } = {}) {
+  const bar = panel ? panel.actions : document.createElement('div');
+  if (!panel) {
+    bar.className = 'tv-controls';
+    bar.setAttribute('role', 'toolbar');
+    bar.setAttribute('aria-label', 'Controls de la partida');
+  }
+  const actions = syncOnly ? '' : '<button type="button" class="tv-control" id="tv-start" hidden>Començar partida</button><button type="button" class="tv-control" id="tv-play" hidden>Reprodueix</button><button type="button" class="tv-control" id="tv-toggle">Pausa</button><button type="button" class="tv-control" id="tv-reveal">Revela</button><button type="button" class="tv-control" id="tv-draw">Nova cançó</button>';
+  const markup = `<div class="tv-controls-msg" id="tv-controls-msg" role="status"></div><div class="tv-controls-row">${actions}<div class="tv-controls-sync" id="tv-sync" hidden><span class="tv-sync-label">Lletra</span><button type="button" class="tv-control tv-control-sm" id="tv-earlier">− 0,5 s</button><b class="tv-sync-offset" id="tv-offset">0,0 s</b><button type="button" class="tv-control tv-control-sm" id="tv-later">+ 0,5 s</button></div></div>`;
+  if (panel) {
+    bar.insertAdjacentHTML('beforeend', markup);
+    panel.sync.appendChild(bar.querySelector('#tv-sync'));
+    const style = (selector, classes) => { const el = bar.querySelector(selector); if (el) el.className = classes; };
+    style('#tv-toggle', 'button secondary tv-panel-button'); style('#tv-reveal', 'button primary tv-panel-button'); style('#tv-draw', 'button primary tv-start-button tv-panel-button');
+  } else { bar.innerHTML = markup; document.body.appendChild(bar); }
+  const get = selector => (panel ? document : bar).querySelector(selector);
+  const row = bar.querySelector('.tv-controls-row');
   const start = get('#tv-start'); const play = get('#tv-play'); const toggle = get('#tv-toggle'); const reveal = get('#tv-reveal'); const draw = get('#tv-draw'); const message = get('#tv-controls-msg');
   const sync = get('#tv-sync'); const earlier = get('#tv-earlier'); const later = get('#tv-later'); const offsetLabel = get('#tv-offset');
   const buttons = [start, play, toggle, reveal, draw, earlier, later].filter(Boolean);
-  const visibleButtons = () => buttons.filter(button => !button.closest('[hidden]'));
-  let current = null; let busy = false; let hideTimer = null; let lastFocus = 0; let lyricsSynced = false; let karaokeFocused = false;
-  const hide = () => { bar.classList.add('is-hidden'); if (buttons.includes(document.activeElement)) document.activeElement.blur(); };
-  const show = () => { bar.classList.remove('is-hidden'); clearTimeout(hideTimer); hideTimer = setTimeout(hide, 7000); };
+  const visibleButtons = () => (panel ? [...(panel.extra?.() || []), ...buttons] : buttons).filter(button => button && !button.closest('[hidden]') && (!panel || button.offsetParent !== null));
+  let current = null; let busy = false; let hideTimer = null; let lastFocus = 0; let lyricsSynced = false; let karaokeFocused = false; let panelFocused = false;
+  const hide = () => {
+    if (panel) return;
+    bar.classList.add('is-hidden'); if (buttons.includes(document.activeElement)) document.activeElement.blur(); };
+  const show = () => { if (panel) return; bar.classList.remove('is-hidden'); clearTimeout(hideTimer); hideTimer = setTimeout(hide, 7000); };
   const setOff = (button, off) => { if (!button) return; button.classList.toggle('is-off', off); button.setAttribute('aria-disabled', off ? 'true' : 'false'); };
   const formatOffset = ms => `${((ms || 0) / 1000).toFixed(1).replace('.', ',')} s`;
   const update = data => {
     current = data;
+    // A la sala d'espera només hi ha el botó «Començar partida» de la pantalla; en jugar, el botó gran «Nova cançó» té el focus del comandament.
+    if (panel) { { const inLobby = data.status === 'lobby' && data.gameType !== 'discovery'; row.hidden = inLobby; row.style.display = inLobby ? 'none' : ''; } if (data.status === 'playing' && !panelFocused) { panelFocused = true; draw.focus(); } }
+    else if (!syncOnly) bar.classList.toggle('is-empty', data.status === 'lobby');
     const started = data.status === 'playing' && data.drawn.length > 0;
     if (toggle) {
       toggle.textContent = data.paused ? 'Reprèn' : 'Pausa';
@@ -30,8 +44,8 @@ export function mountTvControls(id, headers, { syncOnly = false } = {}) {
       setOff(toggle, !started); setOff(reveal, !started || data.revealed); setOff(draw, data.status !== 'playing' || data.drawn.length >= data.maxSongs);
       // Karaoke: «Reprodueix» (primera petició de la cua) en lloc de Revela i Nova cançó. Amb la cua buida el servidor respon amb un missatge.
       const karaoke = data.gameType === 'karaoke';
-      if (start) start.hidden = karaoke || data.gameType === 'discovery' || data.status !== 'lobby';
-      setOff(start, data.status !== 'lobby');
+      if (start) start.hidden = true; // l'inici es fa amb el botó gran de la pantalla
+      setOff(start, data.status !== 'lobby' || !(data.players || []).some(player => player.connected));
       play.hidden = !karaoke; reveal.hidden = karaoke; draw.hidden = karaoke;
       if (karaoke) { play.textContent = busy === 'play' ? 'Reproduint…' : 'Reprodueix'; setOff(play, data.status !== 'playing'); }
       // Amb el comandament, OK ha de fer sonar la cua: el focus inicial és «Reprodueix», no «Pausa».
@@ -79,6 +93,6 @@ export function mountTvControls(id, headers, { syncOnly = false } = {}) {
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') event.preventDefault();
   });
   if (syncOnly) bar.classList.add('is-empty'); // fins que arribin dades i hi hagi lletra
-  show(); visibleButtons()[0]?.focus();
+  if (!panel) { show(); visibleButtons()[0]?.focus(); }
   return { update, setLyricsSynced: value => { lyricsSynced = Boolean(value); if (current) update(current); } };
 }

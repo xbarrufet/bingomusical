@@ -1,6 +1,6 @@
 // Cartró de Bingo del jugador (marcatge i polling).
 import { api } from '/js/core/api.js';
-import { renderFinished } from '/js/core/dom.js';
+import { exitButton, renderFinished } from '/js/core/dom.js';
 import { app } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
@@ -19,7 +19,7 @@ export function renderCard(id) {
     ].join('');
     return `<button class="cell ${c.marked ? 'marked' : ''}" type="button" data-cell="${c.id}" aria-pressed="${Boolean(c.marked)}">${content}</button>`;
   };
-  const cardHtml = `<section class="card-sheet"><div class="bingo-grid" id="bingo-grid" style="--bingo-columns:${esc(state.card.columns)};--bingo-rows:${esc(state.card.rows)}">${state.card.cells.map(renderCell).join('')}</div><p class="card-legend" aria-label="Llegenda"><span>○ Disponible</span><span>✓ Marcada</span><span>★ Comodí</span></p></section>`;
+  const cardHtml = `<section class="card-sheet"><div class="bingo-grid" id="bingo-grid" style="--bingo-columns:${esc(state.card.columns)};--bingo-rows:${esc(state.card.rows)}">${state.card.cells.map(renderCell).join('')}</div><div class="card-room-row"><p class="card-room" aria-label="Sala">Sala <b>${esc(String(id).toUpperCase())}</b></p>${exitButton()}</div></section>`;
   const hasSongs = Boolean(state.game.playlistDisplay?.show);
   // Amb la llista activada, el cartró té un botó a dalt a la dreta que obre la llista de cançons com a capa a sobre.
   app.innerHTML = `<main class="mobile-page card-page">${hasSongs ? '<button class="pane-toggle" type="button" id="to-list" aria-label="Veure la llista de cançons" title="Veure la llista de cançons">\u2630</button><section class="song-overlay" id="song-overlay" hidden><button class="pane-toggle" type="button" id="to-card" aria-label="Tornar al cartró" title="Tornar al cartró">\u25A6</button></section>' : ''}${cardHtml}</main>`;

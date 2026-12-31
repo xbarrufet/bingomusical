@@ -59,7 +59,7 @@ assert.ok(hitsterScreen.includes('id="hitster-tv-pause"'));
 assert.ok(hitsterScreen.includes("command(currentData?.paused ? 'resume' : 'pause')"));
 const bingoScreen = read('public/js/screen/screen.js');
 assert.ok(bingoScreen.includes("!karaoke ? '<span>Cançó en marxa...</span>'"));
-assert.ok(bingoScreen.includes(" : '<span>Cançó en marxa...</span>';"));
+assert.ok(bingoScreen.includes(" : '<span>Partida iniciada</span><b>Esperant la cançó…</b>';"));
 assert.ok(!bingoScreen.includes('<span>Partida iniciada</span><b>Preparats?</b>'));
 
 for (const file of ['public/js/admin/host.js', 'public/js/admin/hitster-admin.js', 'public/js/karaoke.js']) {

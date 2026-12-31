@@ -561,3 +561,52 @@ body:has(.card-page) #app { max-width:none; width:100%; margin:0; padding:0; }
 .app-spinner { width:44px; height:44px; border:4px solid rgba(216,255,62,.2); border-top-color:var(--lime); border-radius:50%; animation:app-spin .8s linear infinite; }
 @keyframes app-spin { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion:reduce) { .app-spinner { animation-duration:2.4s; } }
+
+/* Bingo a la TV: a la sala d'espera, QR + jugadors en vertical; en començar, el QR dóna pas a les cançons ja sortides. */
+.screen-players.is-vertical { grid-template-columns:1fr !important; grid-auto-rows:max-content; align-content:start !important; }
+.screen-played-zone { flex:0 0 46%; min-height:0; display:flex; flex-direction:column; }
+.screen-played-zone[hidden] { display:none; }
+.screen-played { flex:1; min-height:0; overflow:auto; margin:10px 0 0; display:grid; grid-template-columns:repeat(auto-fill,minmax(2.6em,1fr)); gap:6px; align-content:start; font-size:1.15rem; }
+.screen-played-number { display:flex; align-items:center; justify-content:center; aspect-ratio:1; border-radius:50%; font-weight:800; color:var(--ink); background:none; border:0; }
+.screen-played-number.is-marked { background:#ec197f; color:#fff; }
+.screen-played-zone.is-full { flex:1; }
+.screen-qr-head[hidden] { display:none; }
+.screen-players.is-vertical { display:flex !important; flex-direction:column; gap:8px; max-height:none; }
+.screen-players.is-vertical .screen-player { width:100%; text-align:left; }
+.screen-played-number { aspect-ratio:auto; flex:none; }
+.finished-logo { display:block; margin-bottom:14px; }
+.finished-logo .join-logo { display:block; margin:0 auto; width:120px; height:78px; object-fit:contain; }
+.card-room { margin:13px 0 0; text-align:center; font-size:.8rem; font-weight:750; letter-spacing:.12em; text-transform:uppercase; color:#ec197f; }
+.card-room b { font-size:1.15rem; letter-spacing:.18em; }
+.exit-room { display:block; width:100%; max-width:220px; margin:22px auto 8px; }
+.card-room-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:13px; }
+.card-room-row .card-room { margin:0; text-align:left; }
+.exit-room { background:#d92d3a !important; border-color:#d92d3a !important; color:#fff !important; }
+.card-room-row .exit-room { width:auto; max-width:none; margin:0; padding:8px 18px; font-size:.85rem; }
+
+.tv-start-button { border:2px solid #f12aa3 !important; border-radius:9px; color:#fff !important; background:linear-gradient(100deg,#dd00be,#f12aa3) !important; box-shadow:0 8px 24px rgba(240,0,202,.28); font-weight:900; }
+.tv-start-button:disabled { border-color:rgba(245,114,201,.45) !important; color:rgba(255,255,255,.65) !important; background:#623554 !important; box-shadow:none; }
+.tv-start-button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+.screen-page:not(.hitster-screen-page) .screen-controls { flex:none; margin-top:12px; }
+.screen-page:not(.hitster-screen-page) .screen-controls .button { width:100%; min-height:52px; }
+.hitster-screen-page .screen-players { max-height:none; }
+.screen-page:not(.hitster-screen-page) .screen-controls { align-self:stretch; width:100%; }
+.tv-start-button:not(:disabled) { opacity:1; color:#fff !important; }
+
+/* Controls del Bingo a la TV: botons grans a la columna dreta i ajust de la lletra sota la zona de la lletra. */
+#screen-play-box .tv-controls-row { display:flex; gap:10px; }
+#screen-play-box .tv-panel-button { flex:1 1 0; min-height:52px; }
+#screen-play-box .tv-panel-button:focus-visible, .tv-start-button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+.tv-panel-button.is-off { opacity:.4; filter:saturate(.5); }
+#screen-play-box .tv-controls-msg { min-height:0; margin-bottom:6px; text-align:center; color:#ff8fa3; font-weight:800; }
+#screen-play-box .tv-controls-msg:empty { display:none; }
+#screen-play-box.is-busy .tv-panel-button { pointer-events:none; }
+.screen-sync-box { flex:none; }
+.screen-sync-box .tv-controls-sync { display:flex; align-items:center; justify-content:center; gap:12px; padding:8px 0 0; }
+.screen-sync-box .tv-controls-sync[hidden] { display:none; }
+.screen-sync-box .tv-sync-label { font-weight:800; letter-spacing:.1em; text-transform:uppercase; font-size:.8rem; color:var(--muted); }
+.screen-sync-box .tv-sync-offset { min-width:4.5em; text-align:center; color:#fff; }
+.screen-sync-box .tv-control { padding:8px 16px; border-radius:999px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:#fff; font:inherit; font-weight:800; }
+.screen-sync-box .tv-control:focus-visible { outline:3px solid #fff; outline-offset:2px; background:#ec197f; }
+.screen-played-zone { align-self:stretch; width:100%; }
+#screen-play-box .tv-controls-row[hidden] { display:none; }
