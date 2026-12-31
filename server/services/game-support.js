@@ -7,6 +7,7 @@ const { applyProgress } = require('../lyrics/playback');
 const { fail } = require('./errors');
 const { spotifyPlaybackProgress } = require('./spotify-service');
 const { sampleSongs } = require('../spotify/client');
+const { currentRound } = require('../rounds');
 
 const DEVICE_FALLBACK_WARNING = 'El dispositiu triat no està disponible: sona al dispositiu actiu de Spotify.';
 
@@ -21,11 +22,11 @@ const lastPlaybackSync = new Map();
 
 // Corregeix el rellotge de la cançó amb la posició real de Spotify (com a molt un cop cada 12 s per partida).
 async function syncPlayback(game) {
-  const last = game.drawn.at(-1);
+  const last = currentRound(game);
   if (
     game.status !== 'playing' ||
     game.paused ||
-    !last?.spotifyUri ||
+    !last?.song.uri ||
     !game.playback ||
     game.playback.pausedAt ||
     !game.hostId ||
@@ -38,7 +39,7 @@ async function syncPlayback(game) {
   const previousStartedAt = game.playback.startedAt;
   try {
     const progress = await spotifyPlaybackProgress(game.hostId);
-    if (!progress?.isPlaying || progress.uri !== last.spotifyUri) return;
+    if (!progress?.isPlaying || progress.uri !== last.song.uri) return;
     if (applyProgress(game.playback, progress.progressMs)) await savePlayback(game, previousStartedAt);
   } catch {}
 }
@@ -93,7 +94,7 @@ const assertAcceptsPlayers = game => {
   if (!usesPlayers(game)) fail(400, 'Aquesta partida no admet jugadors');
 };
 
-const hasStarted = game => game.drawn.length || game.players.some(player => player.card);
+const hasStarted = game => game.rounds?.length || game.players.some(player => player.card);
 
 const isHitster = game => ['hitster-bso', 'hitster-custom'].includes(game?.gameType);
 

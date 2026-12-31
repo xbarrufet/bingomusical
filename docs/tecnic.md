@@ -113,7 +113,6 @@ organizers 1──1 spotify_credentials
 organizers 1──1 spotify_connections
 organizers 1──N groups 1──N participants
 groups     1──N games  1──N cards      (un cartró per game + participant)
-games      1──N draws                  (cançons extretes, amb ordre)
 games      1──N marks N──1 participants
 song_lyrics                            (cache compartida entre partides)
 games      1──N karaoke_requests       (cua del mode Karaoke)
@@ -130,8 +129,8 @@ hitster_music_tracks                   (catàleg pla de Hits, un registre per sp
 | `spotify_credentials` | `client_id` en clar i `client_secret_encrypted` (AES-256-GCM). |
 | `spotify_connections` | `refresh_token_encrypted`, `spotify_user_id` i *scopes*. |
 | `groups`, `participants` | Sala i jugadors. `participants` té `join_token_hash` i `last_seen_at` (presència). |
-| `games` | Estat, snapshot de la playlist, camps del cartró, `game_type`, `game_config`, `paused`, `revealed`, `playback`. |
-| `cards`, `draws`, `marks` | Cartrons (JSON de caselles), extraccions amb `playlist_number` únic per partida i marques idempotents. |
+| `games` | Estat, snapshot de la playlist, camps del cartró, `game_type`, `game_config`, `paused`, `revealed`, `playback` i `rounds` (jsonb: historial de rondes, només per recuperar partides obertes; s'esborra en tancar la partida). |
+| `cards`, `marks` | Cartrons (JSON de caselles) i marques idempotents. |
 | `song_lyrics` | Lletres LRC per cançó, incloent cache negatiu. |
 | `karaoke_requests` | Cua de Karaoke (`pending` → `playing` o `cancelled`). |
 | `tv_sessions` | Sessions de Smart TV: codi de vinculació, `secret_hash` (només el hash) i `game_id`. |

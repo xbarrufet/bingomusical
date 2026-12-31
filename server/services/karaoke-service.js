@@ -1,6 +1,6 @@
 // Regles del mode Karaoke: sessió, cerca, cua de peticions i «Reprodueix». Sense HTTP ni auth (les rutes ja
 // han resolt qui actua: `{ organizer }` o `{ player: { id, name } }`).
-// «Reprodueix» deixa la partida igual que un `draw`: la cançó entra a `game.drawn` ja revelada, amb el seu rellotge
+// «Reprodueix» deixa la partida igual que un `draw`: la cançó entra a `game.rounds` ja revelada, amb el seu rellotge
 // de reproducció. Així la pantalla, la lletra, la pausa i la sincronització no distingeixen Karaoke d'un joc.
 const core = require('../game');
 const { saveGame, touchParticipant } = require('../db/repositories');
@@ -8,6 +8,7 @@ const { enqueueRequest, cancelRequest, takeNextRequest, restoreRequest } = requi
 const { searchSpotifyTracks, getSpotifyTrack, playSpotifySong } = require('./spotify-service');
 const { ensureLyrics } = require('../lyrics/lyrics');
 const { startPlayback } = require('../lyrics/playback');
+const { startRound } = require('../rounds');
 const { KARAOKE_MAX_QUEUE } = require('../config');
 const { GameError } = require('./errors');
 const { gameLog, logGameCreated, sourceOf } = require('./game-log');
@@ -38,7 +39,7 @@ async function createKaraokeGame(organizer) {
     maxSongs: 0,
     playlistDisplay: { show: false, onlyDiscovered: false },
     status: 'playing',
-    drawn: [],
+    rounds: [],
     paused: false,
     revealed: false,
     createdAt: Date.now(),
@@ -141,23 +142,22 @@ async function play(game, organizer) {
     throw error;
   }
   game.playbackWarning = playback.deviceFallback ? 'El dispositiu triat no està disponible: sona al dispositiu actiu de Spotify.' : null;
-  const number = game.drawn.length + 1;
+  const startedAt = Date.now();
   game.paused = false;
   game.revealed = true;
-  game.playback = startPlayback(null, Date.now()); // cada cançó comença amb la sincronització a zero
-  game.drawn.push({
-    number,
-    playlistNumber: number,
-    title: item.song.title,
-    artist: item.song.artist,
-    year: playback.year || item.song.year || null,
-    image: playback.image || item.song.image || null,
-    spotifyUri: playback.uri,
-    durationMs: playback.durationMs || item.song.durationMs || null,
-    at: Date.now(),
+  game.playback = startPlayback(null, startedAt); // cada cançó comença amb la sincronització a zero
+  const { number } = startRound(game, {
+    song: {
+      title: item.song.title,
+      artist: item.song.artist,
+      year: playback.year || item.song.year || null,
+      cover: playback.image || item.song.image || null,
+      uri: playback.uri,
+      durationMs: playback.durationMs || item.song.durationMs || null
+    },
     revealed: true,
-    requestedBy: item.name,
-    requestId: item.id
+    startedAt,
+    extra: { karaoke: { requestedBy: item.name, requestId: item.id } }
   });
   await saveGame(game);
   gameLog(game).info('karaoke.played', {

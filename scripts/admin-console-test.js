@@ -25,11 +25,12 @@ assert.ok(css.includes('@media (max-width:760px) {\n  .admin-console .admin-cons
 
 const gameService = read('server/services/game-service.js');
 const hitsterRounds = read('server/services/hitster/rounds.js');
+const roundsModule = read('server/rounds.js');
 assert.ok(
-  gameService.includes('round.deadlineAt += Date.now() - round.timerPausedAt'),
+  roundsModule.includes('round.deadlineAt += now - round.timerPausedAt') && gameService.includes('resumeRoundTimer('),
   'Hitster resume preserves the remaining round time'
 );
-assert.ok(hitsterRounds.includes('game.paused || round.timerPausedAt'), 'Hitster timer does not expire while paused');
+assert.ok(hitsterRounds.includes('game.paused || current.timerPausedAt'), 'Hitster timer does not expire while paused');
 assert.ok(
   read('public/js/admin/hitster-admin.js').includes('visibleRound.deadlineAt - (visibleRound.timerPausedAt || Date.now())'),
   'Hitster Admin freezes the visible countdown at pause time'
@@ -64,7 +65,7 @@ assert.ok(
 );
 const bingoScreen = read('public/js/screen/adapters/bingo.js');
 const shell = read('public/js/screen/shell.js');
-assert.ok(bingoScreen.includes("html: '<span>Cançó en marxa...</span>'"));
+assert.ok(bingoScreen.includes('<span>Cançó en marxa...</span>'));
 assert.ok(shell.includes("noSong: '<span>Partida iniciada</span><b>Esperant la cançó…</b>'"));
 assert.ok(!shell.includes('<span>Partida iniciada</span><b>Preparats?</b>'));
 

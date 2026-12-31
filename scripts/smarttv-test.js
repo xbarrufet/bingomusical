@@ -5,6 +5,7 @@ for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE
   process.env[key] = '';
 
 const http = require('http');
+const { startRound, currentRound } = require('../server/rounds');
 const assert = require('assert');
 const { handleHttpRequest } = require('../server/http');
 const { games, tvSessions } = require('../server/state');
@@ -36,7 +37,7 @@ async function main() {
     // Descobriment: sense codi de sala, la vinculació ha de funcionar igual.
     const game = (await call(base, '/api/games', { gameType: 'discovery', playlistId: playlist.id })).data;
     const other = (await call(base, '/api/games', { gameType: 'discovery', playlistId: playlist.id })).data;
-    games.get(game.id).drawn.push({ number: 1, playlistNumber: 7, title: 'a', artist: 'b', revealed: false });
+    startRound(games.get(game.id), { playlistNumber: 7, song: { title: 'a', artist: 'b' } });
 
     // La TV obre /smarttv i obté un codi, sense cap inici de sessió.
     const created = await call(base, '/api/tv/sessions');
@@ -72,7 +73,7 @@ async function main() {
     // Accions permeses: s'executen. pause/resume/draw necessiten Spotify, així que només comprovem que l'autorització les deixa passar.
     const reveal = await call(base, `/api/games/${game.id}/reveal`, {}, 'POST', tvHeaders(tv));
     assert.strictEqual(reveal.status, 200);
-    assert.strictEqual(games.get(game.id).drawn.at(-1).revealed, true);
+    assert.strictEqual(currentRound(games.get(game.id)).revealed, true);
     assert.deepStrictEqual(
       reveal.data,
       (await call(base, `/api/games/${game.id}?view=screen`, null, 'GET')).data,
@@ -118,7 +119,7 @@ async function main() {
       both.map(item => item.status),
       [200, 200]
     );
-    assert.strictEqual(games.get(game.id).drawn.at(-1).revealed, true);
+    assert.strictEqual(currentRound(games.get(game.id)).revealed, true);
 
     // La vista pública i l'entrada /smarttv continuen servint-se.
     const shell = await call(base, '/smarttv', null, 'GET');

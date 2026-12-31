@@ -39,7 +39,7 @@ async function createBingoGame({ data, gameType, config, playlist, playlistDispl
     maxSongs: count,
     playlistDisplay,
     status: 'lobby',
-    drawn: [],
+    rounds: [],
     paused: false,
     revealed: false,
     createdAt: Date.now(),

@@ -9,6 +9,19 @@ function toInteger(value) {
   return NaN;
 }
 
+// «Temps per cançó» opcional (Bingo i Descobriment): només hi és si l'organitzador l'ha informat.
+const SONG_SECONDS_LIMITS = { min: 1, max: 600 };
+function optionalSongSeconds(source) {
+  const raw = source?.songSeconds;
+  return raw === undefined || raw === null || raw === '' ? {} : { songSeconds: toInteger(raw) };
+}
+function validateOptionalSongSeconds(config) {
+  if (config.songSeconds === undefined) return [];
+  const { min, max } = SONG_SECONDS_LIMITS;
+  if (Number.isInteger(config.songSeconds) && config.songSeconds >= min && config.songSeconds <= max) return [];
+  return [{ field: 'songSeconds', message: `El temps per cançó ha de ser un enter entre ${min} i ${max} segons` }];
+}
+
 function bingoDefaults() {
   const columns = Math.min(Math.max(bingoNumColumns(), bingoLimits.columns.min), bingoLimits.columns.max);
   const rows = Math.min(Math.max(bingoNumRows(), bingoLimits.rows.min), bingoLimits.rows.max);
@@ -21,12 +34,12 @@ function bingoNormalize(input) {
   const source = input && typeof input === 'object' ? input : {};
   const pick = key => (source[key] === undefined || source[key] === null || source[key] === '' ? defaults[key] : toInteger(source[key]));
   const lyrics = source.lyrics === undefined || source.lyrics === null || source.lyrics === '' ? defaults.lyrics : source.lyrics;
-  return { rows: pick('rows'), columns: pick('columns'), numbersPerRow: pick('numbersPerRow'), lyrics };
+  return { rows: pick('rows'), columns: pick('columns'), numbersPerRow: pick('numbersPerRow'), lyrics, ...optionalSongSeconds(source) };
 }
 
 // Retorna una llista d'errors { field, message }; buida si la configuració és vàlida.
 function bingoValidate(config, { songCount } = {}) {
-  const errors = [];
+  const errors = validateOptionalSongSeconds(config);
   const { rows, columns, numbersPerRow } = config;
   if (!LYRICS_MODES.includes(config.lyrics))
     errors.push({ field: 'lyrics', message: 'El mode de lletra ha de ser off, after-reveal o always' });
@@ -94,10 +107,10 @@ function discoveryNormalize(input) {
     source.songLimit === undefined || source.songLimit === null || source.songLimit === ''
       ? maximumPlaylistSongs()
       : toInteger(source.songLimit);
-  return { lyrics, songLimitEnabled, songLimit };
+  return { lyrics, songLimitEnabled, songLimit, ...optionalSongSeconds(source) };
 }
 function discoveryValidate(config) {
-  const errors = [];
+  const errors = validateOptionalSongSeconds(config);
   if (!LYRICS_MODES.includes(config.lyrics))
     errors.push({ field: 'lyrics', message: 'El mode de lletra ha de ser off, after-reveal o always' });
   if (typeof config.songLimitEnabled !== 'boolean')

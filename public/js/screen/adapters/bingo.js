@@ -5,6 +5,14 @@ import { createLyricsZone, lyricsZoneHtml } from '/js/screen/lyrics-zone.js';
 import { createPlayedGrid, playedGridHtml } from '/js/screen/played-grid.js';
 import { classicActions, classicControlState, isLobby } from '/js/screen/tv-controls.js';
 
+// Compte enrere informatiu de la cançó (només si la partida té temps per cançó): arriba a 0 i s'hi queda.
+function countdownHtml(data) {
+  const timer = data.timer;
+  if (!timer) return '';
+  const now = timer.pausedAt || Date.now();
+  return `<strong>${Math.max(0, Math.ceil((timer.deadlineAt - now) / 1000))} s${data.paused ? ' · Pausat' : ''}</strong>`;
+}
+
 export function bingoAdapter({ id, initial }) {
   const discovery = initial.gameType === 'discovery';
   const paintPlayed = createPlayedGrid();
@@ -29,11 +37,11 @@ export function bingoAdapter({ id, initial }) {
     },
     stateLabel: data => (discovery && phase(data) === 'lobby' ? 'Preparada per començar' : gameStateLabel(data.status)),
     hasSong: data => data.drawn.length > 0,
-    prompt: () => ({ className: 'screen-reveal', html: '<span>Cançó en marxa...</span>' }),
+    prompt: data => ({ className: 'screen-reveal', html: `<span>Cançó en marxa...</span>${countdownHtml(data)}` }),
     solution(data) {
       const last = data.drawn.at(-1);
       if (!data.revealed || !last?.title) return null;
-      return { image: last.image, title: last.title, artist: last.artist, year: last.year, number: last.playlistNumber || last.number };
+      return { image: last.image, title: last.title, artist: last.artist, year: last.year, number: last.playlistNumber };
     },
     extraHtml: () => lyricsZoneHtml({ showList: Boolean(initial.playlistDisplay?.show) }),
     sideHtml: playedGridHtml,

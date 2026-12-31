@@ -6,6 +6,7 @@ const hitsterCustomCatalog = require('../../db/hitster-music');
 const musicbrainz = require('../musicbrainz-service');
 const { saveGame } = require('../../db/repositories');
 const { publicGame } = require('../../game');
+const { currentRound, hitsterOf, startRound, usedSoundtrackIds } = require('../../rounds');
 const { HITSTER_COLORS } = require('../../games-catalog');
 const { startPlayback, pausePlayback } = require('../../lyrics/playback');
 const { fail } = require('../errors');
@@ -50,7 +51,8 @@ async function finishHitsterRound(game, round) {
 }
 
 // Al deadline la cançó només es pausa (una vegada); la ronda segueix oberta fins que l'administrador la revela.
-async function pauseHitsterAtDeadline(game, round) {
+async function pauseHitsterAtDeadline(game, current) {
+  const round = hitsterOf(current);
   if (round.pauseRequestedAt) return false;
   round.pauseRequestedAt = Date.now();
   try {
@@ -58,11 +60,11 @@ async function pauseHitsterAtDeadline(game, round) {
     round.playbackPausedAt = Date.now();
     pausePlayback(game.playback);
     game.paused = true;
-    gameLog(game).info('hitster.round_deadline', { roundId: round.id, color: round.color, answers: round.answers.length });
+    gameLog(game).info('hitster.round_deadline', { roundId: current.id, color: round.color, answers: round.answers.length });
   } catch (error) {
     round.playbackPauseError = error.message;
     gameLog(game).warn('hitster.round_deadline', {
-      roundId: round.id,
+      roundId: current.id,
       color: round.color,
       answers: round.answers.length,
       pauseFailed: true,
@@ -73,13 +75,14 @@ async function pauseHitsterAtDeadline(game, round) {
 }
 
 async function hitsterTick(game) {
-  const round = game.hitster?.currentRound;
-  if (!round || round.status !== 'answering' || game.paused || round.timerPausedAt || Date.now() < round.deadlineAt) return false;
-  return pauseHitsterAtDeadline(game, round);
+  const current = currentRound(game);
+  const round = hitsterOf(current);
+  if (!round || round.status !== 'answering' || game.paused || current.timerPausedAt || Date.now() < current.deadlineAt) return false;
+  return pauseHitsterAtDeadline(game, current);
 }
 
 function setCorrectColor(game, playerId, color, correct) {
-  game.hitster ||= { usedSoundtrackIds: [], currentRound: null };
+  game.hitster ||= {};
   game.hitster.correctColors ||= {};
   const colors = new Set(game.hitster.correctColors[playerId] || []);
   if (correct) colors.add(color);
@@ -90,7 +93,7 @@ function setCorrectColor(game, playerId, color, correct) {
 async function prepareHitsterRound(game, organizer) {
   if (!isHitster(game)) fail(400, 'Aquesta acció només està disponible a Hitster BSO');
   if (game.status !== 'playing') fail(409, 'La partida encara no està iniciada');
-  const previous = game.hitster?.currentRound;
+  const previous = hitsterOf(currentRound(game));
   if (previous?.status === 'answering') fail(409, 'Ja hi ha una pregunta activa');
   const entries = isHitsterCustom(game)
     ? (game.playlist.songs || []).map(song => ({
@@ -104,7 +107,7 @@ async function prepareHitsterRound(game, organizer) {
         sourceSong: song
       }))
     : await hitsterCatalog.list({ active: true });
-  const used = new Set(game.hitster?.usedSoundtrackIds || []);
+  const used = new Set(usedSoundtrackIds(game));
   const skipped = new Set(game.hitster?.skippedTrackIds || []);
   const remaining = entries.filter(entry => !used.has(entry.id) && !skipped.has(entry.id));
   if (!remaining.length) fail(400, 'No queden entrades Hitster disponibles');
@@ -203,25 +206,21 @@ async function prepareHitsterRound(game, organizer) {
     const metadata = await loadHitsterTrackMetadata(game, song.spotifyId, organizer.id);
     if (metadata) playableSong = { ...song, uri: metadata.uri || song.uri, durationMs: metadata.durationMs, image: metadata.image || null };
   }
-  game.hitster ||= { usedSoundtrackIds: [], currentRound: null };
+  game.hitster ||= {};
   const difficulty = game.config.difficulty === 'expert' ? 'expert' : 'basic';
-  const round = {
-    id: prepareRoundId,
+  // Dades pròpies de Hitster d'aquesta ronda; el que és comú (cançó, temps, portada) viu a la ronda.
+  const extra = {
     kind: isHitsterCustom(game) ? 'music' : 'bso',
     soundtrack: entry,
     difficulty,
     color,
     question: isHitsterCustom(game) ? hitsterMusicQuestion(color, entry, difficulty) : hitsterQuestion(color, { ...entry, difficulty }),
-    startedAt,
-    deadlineAt: startedAt + game.config.songSeconds * 1000,
     status: 'answering',
-    image: playableSong.image || song.image || null,
     answers: [],
     requiredPlayerIds: game.players.map(player => player.id)
   };
   if (isHitsterCustom(game)) {
-    game.hitster.review = {
-      roundId: round.id,
+    extra.review = {
       spotifyId: entry.spotifyId,
       trackTitle: entry.trackTitle,
       artistName: entry.artistName,
@@ -234,19 +233,28 @@ async function prepareHitsterRound(game, organizer) {
       sourceStatus: isConfirmedTrack(selectedConfirmedCustom) ? 'confirmed' : entry.sourceStatus || 'matched'
     };
   }
+  const roundSong = {
+    spotifyId: playableSong.spotifyId || song.spotifyId,
+    uri: playableSong.uri,
+    title: playableSong.title,
+    artist: playableSong.artist,
+    year: playableSong.year || null,
+    cover: playableSong.image || song.image || null,
+    durationMs: playableSong.durationMs || null
+  };
   try {
     const playback = await playSpotifySong(game, playableSong, organizer.id);
     noteFallback(game, playback);
     game.playback = startPlayback(null, startedAt); // cada cançó comença amb la sincronització a zero
     game.paused = false;
-    round.playback = { uri: playback.uri, image: playback.image, durationMs: playback.durationMs };
-    round.image ||= playback.image || null;
+    roundSong.uri = playback.uri || roundSong.uri;
+    roundSong.durationMs = playback.durationMs || roundSong.durationMs;
+    roundSong.cover ||= playback.image || null;
   } catch (error) {
-    round.playbackError = error.message;
-    gameLog(game).warn('song.play_failed', { roundId: round.id, title: playableSong.title, reason: error.message, code: error.code });
+    extra.playbackError = error.message;
+    gameLog(game).warn('song.play_failed', { roundId: prepareRoundId, title: playableSong.title, reason: error.message, code: error.code });
   }
-  game.hitster.usedSoundtrackIds.push(entry.id);
-  game.hitster.currentRound = round;
+  startRound(game, { id: prepareRoundId, song: roundSong, startedAt, seconds: game.config.songSeconds, extra: { hitster: extra } });
   await saveGame(game);
   return publicGame(game);
 }
@@ -254,7 +262,7 @@ async function prepareHitsterRound(game, organizer) {
 async function startHitsterRound(game, organizer) {
   if (hitsterPrepareLocks.has(game.id)) fail(409, 'La cançó encara s’està preparant', { code: 'hitster_prepare_in_progress' });
   hitsterPrepareLocks.add(game.id);
-  game.hitster ||= { usedSoundtrackIds: [], skippedTrackIds: [], currentRound: null };
+  game.hitster ||= { skippedTrackIds: [] };
   const preparingSince = Date.now();
   game.hitster.prepare = { status: 'preparing', startedAt: preparingSince };
   await saveGame(game);
@@ -262,9 +270,10 @@ async function startHitsterRound(game, organizer) {
     await prepareHitsterRound(game, organizer);
     game.hitster.prepare = { status: 'ready', completedAt: Date.now() };
     await saveGame(game);
-    const round = game.hitster.currentRound;
+    const current = currentRound(game);
+    const round = hitsterOf(current);
     gameLog(game).info('hitster.round_prepared', {
-      roundId: round?.id,
+      roundId: current?.id,
       color: round?.color,
       questionType: round?.question?.type,
       durationMs: game.hitster.prepare.completedAt - preparingSince
@@ -282,7 +291,8 @@ async function startHitsterRound(game, organizer) {
 
 async function answerHitster(game, data) {
   if (!isHitster(game)) fail(400, 'Aquesta acció només està disponible a Hitster');
-  const round = game.hitster?.currentRound;
+  const current = currentRound(game);
+  const round = hitsterOf(current);
   if (!round) fail(409, 'No hi ha cap pregunta activa');
   if (await hitsterTick(game)) await saveGame(game);
   if (round.status !== 'answering') fail(409, 'El temps de resposta ja s’ha acabat');
@@ -310,7 +320,7 @@ async function answerHitster(game, data) {
   if (automaticCorrect !== null) setCorrectColor(game, player.id, round.color, automaticCorrect);
   await saveGame(game);
   gameLog(game).info('hitster.answer', {
-    roundId: round.id,
+    roundId: current.id,
     color: round.color,
     questionType: round.question?.type,
     playerId: player.id,
@@ -322,7 +332,8 @@ async function answerHitster(game, data) {
 
 async function resolveHitsterAnswer(game, data) {
   if (!isHitster(game)) fail(400, 'Aquesta acció només està disponible a Hitster BSO');
-  const round = game.hitster?.currentRound;
+  const current = currentRound(game);
+  const round = hitsterOf(current);
   const answer = round?.answers?.find(item => item.playerId === data.playerId);
   if (!answer) fail(404, 'Resposta no trobada');
   if (round.status === 'answering') fail(409, 'Cal revelar la cançó abans de validar les respostes');
@@ -333,7 +344,7 @@ async function resolveHitsterAnswer(game, data) {
   setCorrectColor(game, answer.playerId, round.color, answer.validatedCorrect);
   await saveGame(game);
   gameLog(game).info('hitster.answer_validated', {
-    roundId: round.id,
+    roundId: current.id,
     color: round.color,
     playerId: answer.playerId,
     playerName: answer.playerName,
@@ -344,7 +355,8 @@ async function resolveHitsterAnswer(game, data) {
 
 async function confirmHitsterRound(game) {
   if (!isHitster(game)) fail(400, 'Aquesta acció només està disponible a Hitster BSO');
-  const round = game.hitster?.currentRound;
+  const current = currentRound(game);
+  const round = hitsterOf(current);
   if (!round) fail(409, 'No hi ha cap pregunta activa');
   if (round.status === 'answering') fail(409, 'Cal revelar la cançó abans de confirmar la ronda');
   if (
@@ -359,17 +371,18 @@ async function confirmHitsterRound(game) {
   round.validationConfirmedAt ||= Date.now();
   round.status = 'confirmed';
   await saveGame(game);
-  gameLog(game).info('hitster.round_confirmed', { roundId: round.id, color: round.color, answers: round.answers.length });
+  gameLog(game).info('hitster.round_confirmed', { roundId: current.id, color: round.color, answers: round.answers.length });
   return publicGame(game);
 }
 
 async function revealHitsterRound(game) {
   if (!isHitster(game)) fail(400, 'Aquesta acció només està disponible a Hitster');
-  const round = game.hitster?.currentRound;
+  const current = currentRound(game);
+  const round = hitsterOf(current);
   if (!round) fail(409, 'No hi ha cap pregunta activa');
   if (await finishHitsterRound(game, round)) {
     await saveGame(game);
-    gameLog(game).info('hitster.round_revealed', { roundId: round.id, color: round.color, answers: round.answers.length });
+    gameLog(game).info('hitster.round_revealed', { roundId: current.id, color: round.color, answers: round.answers.length });
   }
   return publicGame(game);
 }

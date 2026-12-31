@@ -40,7 +40,7 @@ function applyProgress(playback, progressMs, now = Date.now()) {
 }
 
 function publicPlayback(game, now = Date.now()) {
-  if (!game.playback || game.status !== 'playing' || !game.drawn.length) return null;
+  if (!game.playback || game.status !== 'playing' || !game.rounds?.length) return null;
   return {
     elapsedMs: elapsedMs(game.playback, now),
     running: !game.playback.pausedAt && !game.paused,

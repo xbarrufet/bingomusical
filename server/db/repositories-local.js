@@ -48,7 +48,7 @@ async function listOpenGames(hostId) {
     status: game.status,
     createdAt: game.createdAt,
     playerCount: game.players.length,
-    drawnCount: game.drawn.length,
+    drawnCount: game.rounds?.length || 0,
     playlistName: game.playlist?.name || '',
     gameType: game.gameType || 'bingo'
   });

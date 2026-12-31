@@ -6,6 +6,7 @@ const { saveGame } = require('../../db/repositories');
 const { createCard, publicGame } = require('../../game');
 const { HITSTER_COLORS } = require('../../games-catalog');
 const { fail } = require('../errors');
+const { currentHitster } = require('../../rounds');
 const { assertPlaylistSize, isHitster, isSpotifyId, normalizePlaylistNumbers, spotifyPlaylistStub } = require('../game-support');
 const { allPlaylists } = require('../playlist-service');
 const { loadSpotifyPlaylist } = require('../spotify-service');
@@ -37,12 +38,12 @@ async function createHitsterGame({ data, config, gameType = 'hitster-bso' }, org
     maxSongs: entries.length,
     playlistDisplay: { show: false, onlyDiscovered: false },
     status: 'lobby',
-    drawn: [],
+    rounds: [],
     paused: false,
     revealed: false,
     createdAt: Date.now(),
     players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })),
-    hitster: { usedSoundtrackIds: [], currentRound: null }
+    hitster: {}
   };
   await saveGame(game);
   logGameCreated(game, organizer);
@@ -72,13 +73,13 @@ async function createHitsterCustomGame({ data, config }, organizer) {
     maxSongs: playlist.songs.length,
     playlistDisplay: { show: false, onlyDiscovered: false },
     status: 'lobby',
-    drawn: [],
+    rounds: [],
     paused: false,
     revealed: false,
     createdAt: Date.now(),
     musicbrainzContact: organizer.email || (organizer.testBypass ? 'test@example.com' : null),
     players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })),
-    hitster: { usedSoundtrackIds: [], skippedTrackIds: [], currentRound: null }
+    hitster: { skippedTrackIds: [] }
   };
   await saveGame(game);
   logGameCreated(game, organizer);
@@ -113,9 +114,9 @@ async function setHitsterCorrectColor(game, data) {
   if (!isHitster(game)) fail(400, 'Aquesta acció només està disponible a Hitster BSO');
   const player = game.players.find(item => item.id === data.playerId);
   if (!player) fail(404, 'Jugador no trobat');
-  const color = String(data.color || game.hitster?.currentRound?.color || '');
+  const color = String(data.color || currentHitster(game)?.color || '');
   if (!HITSTER_COLORS.includes(color)) fail(400, 'Color Hitster invàlid');
-  game.hitster ||= { usedSoundtrackIds: [], currentRound: null };
+  game.hitster ||= {};
   game.hitster.correctColors ||= {};
   const colors = new Set(game.hitster.correctColors[player.id] || []);
   if (data.correct === false || (data.correct === undefined && colors.has(color))) colors.delete(color);

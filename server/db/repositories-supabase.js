@@ -5,20 +5,22 @@ const { configForGame } = require('../games-catalog');
 const { loadQueue } = require('./karaoke-queue');
 const { normalizeId, hydrateGame, tokenHash, freshLyrics, lyricsFromRow } = require('./repositories-common');
 
+// De l'estat Hitster de partida només es desa el que cal per recuperar-la: `prepare` és transitori.
+const persistedHitster = ({ prepare, ...rest }) => rest;
+
 async function findGame(id) {
   const key = normalizeId(id);
   const { data: game, error } = await supabase.from('games').select('*').eq('id', key).maybeSingle();
   if (error) throw error;
   if (!game) return null;
-  const [group, participants, cards, draws] = await Promise.all([
+  const [group, participants, cards] = await Promise.all([
     supabase.from('groups').select('host_id').eq('id', game.group_id).maybeSingle(),
     supabase.from('participants').select('*').eq('group_id', game.group_id).order('created_at'),
-    supabase.from('cards').select('*').eq('game_id', key),
-    supabase.from('draws').select('*').eq('game_id', key).order('drawn_at')
+    supabase.from('cards').select('*').eq('game_id', key)
   ]);
-  for (const result of [group, participants, cards, draws]) if (result.error) throw result.error;
+  for (const result of [group, participants, cards]) if (result.error) throw result.error;
   game.host_id = group.data?.host_id || null;
-  const hydrated = hydrateGame(game, participants.data || [], cards.data || [], draws.data || []);
+  const hydrated = hydrateGame(game, participants.data || [], cards.data || []);
   if (hydrated.gameType === 'karaoke') await loadQueue(hydrated);
   return hydrated;
 }
@@ -48,12 +50,13 @@ async function saveGame(game) {
         ...configForGame(game),
         ...(game.playlistDisplay ? { playlistDisplay: game.playlistDisplay } : {}),
         ...(game.deviceId ? { deviceId: game.deviceId } : {}),
-        ...(game.hitster ? { hitster: game.hitster } : {}),
+        ...(game.hitster ? { hitster: persistedHitster(game.hitster) } : {}),
         ...(game.musicbrainzContact ? { musicbrainzContact: game.musicbrainzContact } : {})
       },
       status: game.status,
       paused: Boolean(game.paused),
       revealed: Boolean(game.revealed),
+      rounds: game.rounds || [],
       ...(game.playback ? { playback: game.playback } : {}),
       created_at: new Date(game.createdAt).toISOString()
     })
@@ -78,19 +81,6 @@ async function saveGame(game) {
       if (result.error) throw result.error;
     }
   }
-  if (game.drawn.length) {
-    const draws = await supabase.from('draws').upsert(
-      game.drawn.map(song => ({
-        game_id: game.id,
-        playlist_number: song.playlistNumber,
-        song_snapshot: song,
-        revealed: Boolean(song.revealed),
-        drawn_at: new Date(song.at || Date.now()).toISOString()
-      })),
-      { onConflict: 'game_id,playlist_number' }
-    );
-    if (draws.error) throw draws.error;
-  }
   const marks = game.players.flatMap(player =>
     (player.card?.cells || [])
       .filter(cell => cell.marked && !cell.empty)
@@ -111,38 +101,28 @@ async function listOpenGames(hostId) {
   if (!groupIds.length) return [];
   const gameRows = await supabase
     .from('games')
-    .select('id, group_id, status, created_at, playlist_snapshot, game_type')
+    .select('id, group_id, status, created_at, playlist_snapshot, game_type, rounds')
     .in('group_id', groupIds)
     .eq('status', 'playing')
     .order('created_at', { ascending: false });
   if (gameRows.error) throw gameRows.error;
   const rows = gameRows.data || [];
   if (!rows.length) return [];
-  const [participants, draws] = await Promise.all([
-    supabase
-      .from('participants')
-      .select('group_id')
-      .in(
-        'group_id',
-        rows.map(row => row.group_id)
-      ),
-    supabase
-      .from('draws')
-      .select('game_id')
-      .in(
-        'game_id',
-        rows.map(row => row.id)
-      )
-  ]);
+  const participants = await supabase
+    .from('participants')
+    .select('group_id')
+    .in(
+      'group_id',
+      rows.map(row => row.group_id)
+    );
   if (participants.error) throw participants.error;
-  if (draws.error) throw draws.error;
   const count = (list, key, value) => list.filter(item => item[key] === value).length;
   return rows.map(row => ({
     id: row.id,
     status: row.status,
     createdAt: new Date(row.created_at).getTime(),
     playerCount: count(participants.data || [], 'group_id', row.group_id),
-    drawnCount: count(draws.data || [], 'game_id', row.id),
+    drawnCount: Array.isArray(row.rounds) ? row.rounds.length : 0,
     playlistName: row.playlist_snapshot?.name || '',
     gameType: row.game_type || 'bingo'
   }));

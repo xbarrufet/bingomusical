@@ -252,7 +252,7 @@ async function main() {
     assert.strictEqual(lyrics.available, true);
     assert.strictEqual(lyrics.synced, true, 'lletra sempre visible en Karaoke');
     assert.strictEqual(
-      (await call(base, g('/karaoke/cancel'), { requestId: games.get(game.id).drawn.at(-1).requestId })).status,
+      (await call(base, g('/karaoke/cancel'), { requestId: games.get(game.id).rounds.at(-1).extra.karaoke.requestId })).status,
       409,
       'una petició que sona no es cancel·la'
     );

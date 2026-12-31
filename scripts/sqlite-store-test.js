@@ -19,20 +19,20 @@ try {
   assert.strictEqual(db.prepare('PRAGMA user_version').get().user_version, sqlite.MIGRATIONS.length);
 
   // Partides: desar, tornar a desar (sobreescriu) i carregar
-  const game = { id: 'ABC123', hostId: 'h1', status: 'playing', players: [{ id: 'p1', name: 'Ann' }], drawn: [] };
+  const game = { id: 'ABC123', hostId: 'h1', status: 'playing', players: [{ id: 'p1', name: 'Ann' }], rounds: [] };
   sqlite.saveGame(game);
-  game.drawn.push({ number: 1 });
+  game.rounds.push({ number: 1 });
   sqlite.saveGame(game);
-  const old = { id: 'OLD111', hostId: 'h1', status: 'playing', players: [], drawn: [] };
+  const old = { id: 'OLD111', hostId: 'h1', status: 'playing', players: [], rounds: [] };
   sqlite.saveGame(old);
-  sqlite.saveGame({ id: 'END222', hostId: 'h1', status: 'finished', players: [], drawn: [] });
+  sqlite.saveGame({ id: 'END222', hostId: 'h1', status: 'finished', players: [], rounds: [] });
   db.prepare('UPDATE games SET updated_at = ? WHERE id = ?').run(Date.now() - sqlite.INACTIVE_GAME_MS - 1000, 'OLD111');
   assert.strictEqual(sqlite.purgeGames(), 2, 'esborra l’acabada i la inactiva');
   assert.deepStrictEqual(
     sqlite.loadGames().map(item => item.id),
     ['ABC123']
   );
-  assert.deepStrictEqual(sqlite.loadGames()[0].drawn, [{ number: 1 }]);
+  assert.deepStrictEqual(sqlite.loadGames()[0].rounds, [{ number: 1 }]);
 
   // Lletres
   assert.strictEqual(sqlite.getLyrics('k1'), null);
