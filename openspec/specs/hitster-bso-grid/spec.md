@@ -28,11 +28,11 @@ Les 25 caselles SHALL distribuir-se aleatòriament per totes les posicions del t
 - **THEN** el sistema pot assignar ordres de colors diferents mantenint els cinc grups de cinc
 
 ### Requirement: Colors saturats i diferenciables
-La interfície SHALL mostrar els cinc colors amb saturació i contrast suficients per distingir-los en una pantalla mòbil, mantenint la identitat de color quan una casella està marcada.
+La interfície SHALL mostrar els cinc colors amb tons suaus i diferenciables en una pantalla mòbil, amb separació visible entre caselles i mantenint la identitat de color quan una casella està marcada.
 
 #### Scenario: Taulell sense marcar
 - **WHEN** el jugador obre el taulell
-- **THEN** verd, rosa, morat, groc i blau són visualment diferenciables sense dependre del text
+- **THEN** verd, rosa, morat, groc i blau són visualment diferenciables, amb les 25 caselles de la mateixa mida i separades entre si, sense dependre del text
 
 #### Scenario: Casella marcada
 - **WHEN** el jugador marca una casella
@@ -46,19 +46,19 @@ El sistema SHALL continuar permetent preguntes i respostes dels cinc colors actu
 - **THEN** la pregunta, la resposta i les caselles compatibles corresponen al mateix color
 
 ### Requirement: Controls de resposta a ample complet
-La zona de resposta del jugador SHALL presentar el control corresponent en una columna responsive que ocupi l’ample disponible i SHALL incloure un botó d’enviament a ample complet.
+La zona de resposta del jugador SHALL presentar un control responsive adequat al tipus de pregunta i SHALL incloure un botó d’enviament a ample complet.
 
 #### Scenario: Pregunta verda o rosa
-- **WHEN** la pregunta requereix una resposta de tipus sí/no o opció tancada
-- **THEN** el jugador veu radio buttons grans i fàcils de prémer que ocupen l’ample del contenidor
+- **WHEN** la pregunta correspon a un color verd o rosa
+- **THEN** el jugador veu les opcions de categoria del color verd o les opcions «Sí» i «No» del color rosa en controls grans; en rosa, «Sí» correspon a abans de 2000 i «No» a partir de 2000
 
 #### Scenario: Pregunta morada
 - **WHEN** la pregunta demana una dècada
-- **THEN** el jugador veu un dropdown a ample complet amb les opcions disponibles
+- **THEN** el jugador veu un desplegable a ample complet amb les dècades des dels anys 30 fins als anys 2020, limitada aquesta darrera a l’any actual
 
 #### Scenario: Pregunta groga o blava
 - **WHEN** la pregunta demana títol o any
-- **THEN** el jugador veu un textbox a ample complet adaptat al tipus de dada
+- **THEN** el jugador veu un camp de text a ample complet adaptat al tipus de dada
 
 #### Scenario: Enviar resposta
 - **WHEN** el jugador ha seleccionat o escrit una resposta vàlida

@@ -242,8 +242,11 @@ async function main() {
     assert.strictEqual(r.data.drawn.at(-1).title, 'Cançó 2', 'sona la primera de la cua');
     assert.strictEqual(r.data.drawn.at(-1).requestedBy, 'Organitzador');
     assert.strictEqual(r.data.drawn.at(-1).revealed, true);
+    assert.strictEqual(r.data.karaoke.current.year, '2000', 'Admin rep l’any per la fitxa comuna');
+    assert.strictEqual(r.data.karaoke.current.image, null, 'Admin rep el camp de portada encara que sigui buit');
     const screenNow = (await call(base, g('?view=screen'), null, 'GET')).data;
     assert.strictEqual(screenNow.karaoke.current.title, 'Cançó 2');
+    assert.ok(!('year' in screenNow.karaoke.current), 'la pantalla no rep camps addicionals de la fitxa d’Admin');
     assert.ok(screenNow.playback && screenNow.playback.running, 'rellotge en marxa');
     const lyrics = (await call(base, g('/lyrics'), null, 'GET')).data;
     assert.strictEqual(lyrics.available, true);

@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nova partida · Prototip</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Momo+Trust+Display&family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f7f5ef;
+        --muted: #b9b3bf;
+        --pink: #f572c9;
+        --pink-strong: #ed42b7;
+        --line: rgba(255, 255, 255, 0.13);
+        --font-display: 'Momo Trust Display', Inter, system-ui, sans-serif;
+        font-family: Inter, system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 50% -18%, rgba(245, 114, 201, 0.2), transparent 48%), linear-gradient(145deg, #19151d, #0c0b10 72%);
+      }
+      main {
+        width: min(100%, 1040px);
+        margin: auto;
+        padding: clamp(22px, 5vw, 56px) clamp(18px, 4vw, 42px) 48px;
+      }
+      .heading {
+        display: flex;
+        align-items: center;
+        gap: 17px;
+        margin: 0 0 30px;
+      }
+      .logo {
+        width: 48px;
+        height: 48px;
+        object-fit: contain;
+        flex: none;
+        filter: drop-shadow(0 3px 12px rgba(245, 114, 201, 0.2));
+      }
+      h1 {
+        margin: 0;
+        font: 400 clamp(2.2rem, 6vw, 3.8rem)/1 var(--font-display);
+        letter-spacing: -0.025em;
+      }
+      h1 span {
+        color: var(--pink);
+      }
+      .panel {
+        padding: clamp(20px, 4vw, 36px);
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        border-radius: 20px;
+        background: rgba(24, 21, 29, 0.84);
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
+      }
+      .step {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0 0 10px;
+        color: #e7c8dd;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .step b {
+        display: grid;
+        width: 27px;
+        height: 27px;
+        place-items: center;
+        border-radius: 50%;
+        color: #21131d;
+        background: var(--pink);
+        letter-spacing: 0;
+      }
+      h2 {
+        margin: 0 0 21px;
+        font-size: clamp(1.35rem, 3vw, 1.8rem);
+        letter-spacing: -0.035em;
+      }
+      .games {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 13px;
+      }
+      .game {
+        min-height: 132px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 17px 19px;
+        text-align: left;
+        color: var(--ink);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.035);
+        cursor: pointer;
+        transition: 0.16s ease;
+      }
+      .game:hover {
+        border-color: rgba(245, 114, 201, 0.58);
+        background: rgba(245, 114, 201, 0.08);
+        transform: translateY(-2px);
+      }
+      .game.selected {
+        border: 1px solid var(--pink);
+        background: linear-gradient(145deg, rgba(245, 114, 201, 0.17), rgba(245, 114, 201, 0.055));
+        box-shadow:
+          inset 0 0 0 1px rgba(245, 114, 201, 0.22),
+          0 8px 26px rgba(237, 66, 183, 0.08);
+      }
+      .game strong {
+        display: block;
+        margin: 0;
+        font-size: 1.55rem;
+        line-height: 1.1;
+      }
+      .game-logo {
+        display: block;
+        width: 72px;
+        height: 72px;
+        flex: none;
+        object-fit: contain;
+      }
+      .game-logo.hitster {
+        width: 84px;
+        height: 72px;
+      }
+      .options {
+        margin-top: 23px;
+      }
+      .options h3 {
+        margin: 0 0 12px;
+        color: #f7c4e3;
+        font-size: 0.86rem;
+      }
+      .option-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .option {
+        min-height: 54px;
+        padding: 12px 15px;
+        text-align: left;
+        color: var(--ink);
+        border: 1px solid rgba(245, 114, 201, 0.24);
+        border-radius: 9px;
+        background: rgba(245, 114, 201, 0.045);
+        font:
+          600 0.88rem Inter,
+          system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+      .option:hover,
+      .option.selected {
+        border-color: var(--pink);
+        background: rgba(245, 114, 201, 0.13);
+      }
+      .option.selected::after {
+        content: '✓';
+        float: right;
+        color: var(--pink);
+      }
+      .config {
+        margin-top: 30px;
+        padding-top: 24px;
+        border-top: 1px solid var(--line);
+      }
+      .config h3 {
+        margin: 0 0 17px;
+        color: #f7c4e3;
+        font-size: 0.96rem;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 13px;
+      }
+      label {
+        display: grid;
+        gap: 8px;
+        color: #ded8e1;
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+      input,
+      select {
+        width: 100%;
+        min-height: 48px;
+        padding: 0 13px;
+        color: var(--ink);
+        border: 1px solid rgba(245, 114, 201, 0.35);
+        border-radius: 8px;
+        outline: 0;
+        background: #141118;
+        font:
+          500 1rem Inter,
+          system-ui,
+          sans-serif;
+      }
+      input:focus,
+      select:focus {
+        border-color: var(--pink);
+        box-shadow: 0 0 0 3px rgba(245, 114, 201, 0.13);
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        margin-top: 26px;
+      }
+      .summary {
+        color: var(--muted);
+        font-size: 0.83rem;
+      }
+      .next {
+        min-height: 48px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 8px;
+        color: #21131d;
+        background: var(--pink);
+        font:
+          800 0.9rem Inter,
+          system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+      .next:hover {
+        background: #ff8ad7;
+      }
+      @media (max-width: 720px) {
+        .games {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 500px) {
+        main {
+          padding-top: 28px;
+        }
+        .heading {
+          gap: 12px;
+          margin-bottom: 22px;
+        }
+        .logo {
+          width: 39px;
+          height: 39px;
+        }
+        .games,
+        .fields {
+          grid-template-columns: 1fr;
+        }
+        .game {
+          min-height: 0;
+        }
+        .foot {
+          align-items: stretch;
+          flex-direction: column;
+        }
+        .next {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="heading">
+        <img class="logo" src="../public/imgs/bingo_logo_icon.png" alt="Bingo Musical" />
+        <h1>Nova <span>Partida</span></h1>
+      </header>
+      <section class="panel" aria-label="Configuració de la partida">
+        <p class="step"><b>1</b> Joc i configuració</p>
+        <h2>Quin joc vols jugar?</h2>
+        <div class="games" role="group" aria-label="Tria un joc">
+          <button class="game selected" type="button" data-game="bingo">
+            <img class="game-logo" src="../public/icons/bola_bingo_small.png" alt="Bola de bingo amb una nota musical" />
+            <strong>Bingo</strong>
+          </button>
+          <button class="game" type="button" data-game="hitster">
+            <img class="game-logo hitster" src="../public/icons/grid_hitster_small.png" alt="Graella Hitster de colors" />
+            <strong>Hitster</strong>
+          </button>
+        </div>
+        <section class="options" aria-label="Opcions del joc">
+          <h3 id="options-title">Com vols jugar al Bingo?</h3>
+          <div class="option-list" id="option-list">
+            <button class="option selected" type="button" data-option="digital">Cartró digital</button>
+            <button class="option" type="button" data-option="physical">Sense cartrons</button>
+          </div>
+        </section>
+        <section class="config" id="config">
+          <h3 id="config-title">Configuració del Bingo</h3>
+          <div class="fields">
+            <label>Files<input type="number" value="3" min="1" /></label>
+            <label>Columnes<input type="number" value="5" min="1" /></label>
+            <label>Caselles amb cançó per fila<input type="number" value="3" min="1" /></label>
+          </div>
+        </section>
+        <div class="foot">
+          <span class="summary">9 cançons per cartró (3 per fila).</span><button class="next" type="button">Següent</button>
+        </div>
+      </section>
+    </main>
+    <script>
+      const optionSets = {
+        bingo: [
+          ['digital', 'Cartró digital'],
+          ['physical', 'Sense cartrons']
+        ],
+        hitster: [
+          ['bso', 'BSO'],
+          ['hits', 'Hits']
+        ]
+      };
+      let activeGame = 'bingo';
+      const optionList = document.querySelector('#option-list');
+      const renderOptions = (game, selected = optionSets[game][0][0]) => {
+        activeGame = game;
+        const title = game === 'bingo' ? 'Bingo' : 'Hitster';
+        document.querySelector('#options-title').textContent = `Quina opció de ${title} vols?`;
+        optionList.innerHTML = optionSets[game]
+          .map(
+            ([value, label]) =>
+              `<button class="option ${value === selected ? 'selected' : ''}" type="button" data-option="${value}">${label}</button>`
+          )
+          .join('');
+        document.querySelector('#config-title').textContent =
+          game === 'bingo'
+            ? 'Configuració del Bingo'
+            : `Configuració de Hitster · ${selected === 'bso' ? 'BSO' : selected === 'hits' ? 'Hits' : 'Cartró digital'}`;
+        document.querySelector('#config').hidden = game === 'bingo' && selected === 'physical';
+        optionList
+          .querySelectorAll('.option')
+          .forEach(item => item.addEventListener('click', () => renderOptions(activeGame, item.dataset.option)));
+      };
+      document.querySelectorAll('.game').forEach(button =>
+        button.addEventListener('click', () => {
+          document.querySelectorAll('.game').forEach(item => item.classList.toggle('selected', item === button));
+          renderOptions(button.dataset.game);
+        })
+      );
+      renderOptions('bingo');
+    </script>
+  </body>
+</html>

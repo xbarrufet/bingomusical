@@ -87,8 +87,18 @@ async function main() {
     );
     const playerView = await call(`/api/games/${game.id}?view=player&playerId=${encodeURIComponent(ana.player.id)}`);
     assert.strictEqual(playerView.hitster.round.myAnswer.status, ['yellow', 'blue'].includes(color) ? 'pending' : 'correct');
-    await call(`/api/games/${game.id}/hitster/resolve`, json({ playerId: ana.player.id, correct: color === 'yellow' ? true : false }));
-    if (color !== 'yellow') await call(`/api/games/${game.id}/hitster/resolve`, json({ playerId: ana.player.id, correct: true }));
+    let score = await call(`/api/games/${game.id}`);
+    assert.strictEqual(
+      (score.hitster.correctColors[ana.player.id] || []).includes(color),
+      playerView.hitster.round.myAnswer.automaticCorrect === true,
+      'La resposta automàtica correcta apunta el color'
+    );
+    await call(`/api/games/${game.id}/hitster/resolve`, json({ playerId: ana.player.id, correct: false }));
+    score = await call(`/api/games/${game.id}`);
+    assert.ok(!(score.hitster.correctColors[ana.player.id] || []).includes(color), 'Marcar la resposta incorrecta treu el color');
+    await call(`/api/games/${game.id}/hitster/resolve`, json({ playerId: ana.player.id, correct: true }));
+    score = await call(`/api/games/${game.id}`);
+    assert.ok((score.hitster.correctColors[ana.player.id] || []).includes(color), 'Marcar la resposta correcta apunta el color');
     const beforeConfirm = await call(`/api/games/${game.id}`);
     const beforeCell = beforeConfirm.players.find(player => player.id === ana.player.id).card.cells.find(item => item.color === color);
     const markedBeforeConfirm = await call(
@@ -96,8 +106,6 @@ async function main() {
       json({ playerId: ana.player.id, joinToken: ana.joinToken, cellId: beforeCell.id, marked: true })
     );
     assert.strictEqual(markedBeforeConfirm.cell.marked, true, 'El marcatge no depèn de confirmar la ronda');
-    const ledger = await call(`/api/games/${game.id}/hitster/ledger`, json({ playerId: ana.player.id, color }));
-    assert.ok(ledger.hitster.correctColors[ana.player.id].includes(color), 'Admin ha de poder guardar el color encertat');
     const nextRound = await call(`/api/games/${game.id}/hitster/round`, json({}));
     assert.strictEqual(nextRound.hitster.round.status, 'answering', 'Es pot iniciar una pregunta sense confirmar l’anterior');
     assert.ok(bia.player.id);

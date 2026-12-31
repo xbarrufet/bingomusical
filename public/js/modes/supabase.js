@@ -26,4 +26,5 @@ const provider = {
   logout: async () => clearToken()
 };
 const { authLoadingEnabled, home } = createOrganizerMode(provider);
+export const isLocalMode = false;
 export { authLoadingEnabled, restoreOAuthSession, home };

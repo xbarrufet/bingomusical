@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#17151d" />
+    <title>Entrada de jugador · Bingo Musical</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Momo+Trust+Display&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f7f5fb;
+        --muted: #bbb7c4;
+        --panel: #211f25;
+        --pink: #f000ca;
+        --green: #82d27a;
+        --rose: #fa7aaa;
+        --purple: #bd58ce;
+        --yellow: #ffe66d;
+        --blue: #58b6f5;
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        padding: clamp(14px, 4vw, 38px);
+        display: grid;
+        place-items: center;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 4% 12%, rgba(196, 60, 236, 0.68), transparent 44%),
+          radial-gradient(ellipse at 98% 8%, rgba(27, 207, 220, 0.62), transparent 44%),
+          radial-gradient(ellipse at 70% 100%, rgba(75, 96, 238, 0.56), transparent 52%), #292333;
+      }
+      .entry-card {
+        width: min(100%, 480px);
+        padding: clamp(20px, 5vw, 30px);
+        border: 3px solid var(--pink);
+        border-radius: 20px;
+        background: linear-gradient(160deg, #29272b, #1d1b20 70%);
+        box-shadow:
+          0 24px 70px rgba(0, 0, 0, 0.4),
+          0 0 30px rgba(240, 0, 202, 0.13);
+      }
+      .topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+      }
+      .brand-logo {
+        display: block;
+        width: 64px;
+        height: 42px;
+        object-fit: contain;
+      }
+      .player-tag {
+        padding: 5px 8px;
+        border: 1px solid rgba(255, 255, 255, 0.17);
+        border-radius: 5px;
+        color: #c9c4cf;
+        font-size: 0.64rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+      }
+      h1 {
+        margin: 0;
+        font-family: 'Momo Trust Display', Inter, ui-sans-serif, system-ui, sans-serif;
+        font-size: clamp(2.15rem, 9vw, 3rem);
+        line-height: 0.96;
+        letter-spacing: -0.035em;
+        font-weight: 400;
+      }
+      h1 span {
+        color: #f572c9;
+      }
+      .lead {
+        max-width: 38ch;
+        margin: 12px 0 22px;
+        color: var(--muted);
+        font-size: 0.91rem;
+        line-height: 1.5;
+      }
+      form {
+        display: grid;
+        gap: 9px;
+      }
+      label {
+        margin-top: 6px;
+        color: #e0dce5;
+        font-size: 0.76rem;
+        font-weight: 800;
+      }
+      input {
+        width: 100%;
+        min-height: 50px;
+        padding: 0 14px;
+        border: 1px solid rgba(255, 255, 255, 0.19);
+        border-radius: 7px;
+        outline: none;
+        background: #141218;
+        color: var(--ink);
+        font: inherit;
+        font-size: 1rem;
+        letter-spacing: 0.04em;
+      }
+      input::placeholder {
+        color: #817c88;
+        letter-spacing: 0;
+      }
+      input:focus {
+        border-color: #ec64d6;
+        box-shadow: 0 0 0 3px rgba(240, 0, 202, 0.12);
+      }
+      .room-line {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+      }
+      .button {
+        min-height: 48px;
+        padding: 0 13px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 7px;
+        font: inherit;
+        font-size: 0.83rem;
+        font-weight: 850;
+        cursor: pointer;
+        transition:
+          transform 0.12s,
+          filter 0.12s,
+          background 0.12s;
+      }
+      .button:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.07);
+      }
+      .button:active {
+        transform: translateY(1px);
+      }
+      .scan {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        background: #302d35;
+        color: var(--ink);
+      }
+      .scan-icon {
+        display: grid;
+        width: 18px;
+        height: 18px;
+        place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: 3px;
+        font-size: 0.75rem;
+        line-height: 1;
+      }
+      .enter {
+        width: 100%;
+        margin-top: 8px;
+        border-color: #e500bc;
+        background: linear-gradient(100deg, #dd00be, #f12aa3);
+        color: #fff;
+        font-size: 0.98rem;
+      }
+      .helper {
+        margin: 9px 0 0;
+        color: #9e98a5;
+        font-size: 0.72rem;
+        text-align: center;
+      }
+      .status {
+        min-height: 1.3em;
+        margin: 7px 0 0;
+        color: #9de2a2;
+        font-size: 0.78rem;
+        text-align: center;
+      }
+      @media (max-width: 390px) {
+        .entry-card {
+          padding: 17px;
+          border-radius: 16px;
+        }
+        .room-line {
+          grid-template-columns: 1fr;
+        }
+        .scan {
+          justify-content: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="entry-card" aria-label="Entrada de jugador a una sala">
+      <div class="topline">
+        <div class="brand"><img class="brand-logo" src="../public/imgs/bingo_logo_icon.png" alt="Bingo Musical" /></div>
+        <span class="player-tag">PLAYER</span>
+      </div>
+
+      <h1>Entra a la<br /><span>sala.</span></h1>
+      <p class="lead">Escaneja el codi QR de la pantalla o introdueix el codi de sala i el teu nom.</p>
+
+      <form id="join-form">
+        <label for="room-code">Codi de sala</label>
+        <div class="room-line">
+          <input
+            id="room-code"
+            name="room"
+            maxlength="12"
+            autocomplete="off"
+            autocapitalize="characters"
+            placeholder="Ex. A1B2C3"
+            required
+          />
+          <button class="button scan" type="button" id="scan-qr"><span class="scan-icon" aria-hidden="true">▦</span> Escanejar QR</button>
+        </div>
+
+        <label for="player-name">Nom del jugador</label>
+        <input id="player-name" name="name" maxlength="32" autocomplete="name" placeholder="Ex. Laia" required />
+
+        <button class="button enter" type="submit">Entrar a la sala</button>
+        <p class="status" id="join-status" role="status" aria-live="polite"></p>
+        <p class="helper">El nom serà visible per a la resta de jugadors.</p>
+      </form>
+    </main>
+    <script>
+      const roomCode = document.querySelector('#room-code');
+      const playerName = document.querySelector('#player-name');
+      const status = document.querySelector('#join-status');
+
+      roomCode.addEventListener('input', () => {
+        roomCode.value = roomCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      });
+      document.querySelector('#scan-qr').addEventListener('click', () => {
+        roomCode.value = 'A1B2C3';
+        status.textContent = 'Codi de demostració afegit. Escriu el teu nom.';
+        playerName.focus();
+      });
+      document.querySelector('#join-form').addEventListener('submit', event => {
+        event.preventDefault();
+        if (!roomCode.value.trim() || !playerName.value.trim()) return;
+        status.textContent = `Prototip: ${playerName.value.trim()} entraria a la sala ${roomCode.value}.`;
+      });
+    </script>
+  </body>
+</html>

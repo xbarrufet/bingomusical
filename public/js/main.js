@@ -1,5 +1,5 @@
 // Arrencada: tria la vista segons la ruta i els paràmetres de la URL.
-import { authLoadingEnabled, restoreOAuthSession, home } from '/admin-home.js';
+import { authLoadingEnabled, restoreOAuthSession, home, isLocalMode } from '/admin-home.js';
 import { hostView } from '/js/admin/host.js';
 import { settingsMusicView, settingsView } from '/js/admin/settings.js';
 import { wizardView } from '/js/admin/wizard.js';
@@ -22,7 +22,7 @@ const pendingLoginFlow = isAdminEntry && authLoadingEnabled && (sessionStorage.g
     setupPwa();
     await restoreOAuthSession();
     if (isSmartTvEntry) await smartTvView();
-    else if (isPlayerEntry) { if (room && await songListView(room)) return; if (room) await mobileView(room); else await playerHome(); }
+    else if (isPlayerEntry) { if (room && await songListView(room)) return; if (room) await mobileView(room, '', isLocalMode); else await playerHome(isLocalMode); }
     else if (isAdminPc && pathname === '/settings') await settingsView();
     else if (isAdminPc && pathname === '/settings/music') await settingsMusicView();
     else if (params.get('screen')) await screenView(params.get('screen'));

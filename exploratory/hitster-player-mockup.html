@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#17151d" />
+    <title>Prova visual · Hitster</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f7f5fb;
+        --muted: #bbb7c4;
+        --panel: #211f25;
+        --pink: #f000ca;
+        --green: #82d27a;
+        --rose: #fa7aaa;
+        --purple: #bd58ce;
+        --yellow: #ffe66d;
+        --blue: #58b6f5;
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        padding: clamp(12px, 3vw, 32px);
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 4% 12%, rgba(196, 60, 236, 0.72), transparent 44%),
+          radial-gradient(ellipse at 98% 8%, rgba(27, 207, 220, 0.66), transparent 44%),
+          radial-gradient(ellipse at 70% 100%, rgba(75, 96, 238, 0.62), transparent 52%), #292333;
+        display: grid;
+        place-items: start center;
+      }
+      .phone {
+        width: min(100%, 560px);
+      }
+      .card {
+        position: relative;
+        padding: clamp(12px, 3.3vw, 21px);
+        overflow: hidden;
+        border: 3px solid var(--pink);
+        border-radius: 22px;
+        background: linear-gradient(160deg, #29272b, #1d1b20 70%);
+        box-shadow:
+          0 24px 70px rgba(0, 0, 0, 0.38),
+          0 0 30px rgba(240, 0, 202, 0.13);
+      }
+      .countdown {
+        position: absolute;
+        z-index: 2;
+        top: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 5px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 6px;
+        background: rgba(15, 14, 17, 0.9);
+        color: #fff;
+        font-size: 0.88rem;
+        font-weight: 850;
+        letter-spacing: 0.04em;
+        pointer-events: none;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-rows: repeat(5, minmax(0, 1fr));
+        gap: clamp(5px, 1.5vw, 9px);
+        width: 100%;
+        aspect-ratio: 1;
+        padding: 2px;
+      }
+      .tile {
+        appearance: none;
+        min-width: 0;
+        width: 100%;
+        height: 100%;
+        aspect-ratio: 1;
+        padding: 0;
+        border: 3px solid #111014;
+        border-radius: clamp(7px, 2vw, 12px);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.22),
+          0 2px 3px rgba(0, 0, 0, 0.2);
+        cursor: pointer;
+        transition:
+          transform 0.12s ease,
+          box-shadow 0.12s ease,
+          filter 0.12s ease;
+      }
+      .tile:hover {
+        transform: translateY(-2px);
+        filter: brightness(1.08);
+      }
+      .tile:focus-visible {
+        outline: 3px solid white;
+        outline-offset: 2px;
+      }
+      .tile.green {
+        background: linear-gradient(140deg, #9bdf8e, #67c36d);
+      }
+      .tile.pink {
+        background: linear-gradient(140deg, #ff91b4, #f16698);
+      }
+      .tile.purple {
+        background: linear-gradient(140deg, #d06bd8, #a846bd);
+      }
+      .tile.yellow {
+        background: linear-gradient(140deg, #fff17b, #ffdc53);
+      }
+      .tile.blue {
+        background: linear-gradient(140deg, #70c8ff, #3e9ee9);
+      }
+      .tile.marked {
+        box-shadow:
+          inset 0 0 0 4px #fff,
+          0 0 0 2px #f6e8ff;
+        filter: saturate(0.72) brightness(0.77);
+      }
+      .tile.marked::after {
+        content: '✓';
+        display: grid;
+        place-items: center;
+        height: 100%;
+        color: #fff;
+        font-size: clamp(1rem, 5vw, 2rem);
+        font-weight: 950;
+        text-shadow: 0 2px 4px #17151d;
+      }
+      .round {
+        margin-top: clamp(13px, 3vw, 19px);
+      }
+      .question-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+      }
+      .badge {
+        flex: 0 0 auto;
+        margin-top: 2px;
+        padding: 6px 10px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 6px;
+        background: linear-gradient(140deg, #d06bd8, #a846bd);
+        color: #fff;
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(1.1rem, 4vw, 1.45rem);
+        line-height: 1.25;
+        letter-spacing: -0.025em;
+      }
+      .hint {
+        margin: 7px 0 13px 2px;
+        color: var(--muted);
+        font-size: 0.84rem;
+      }
+      .answers {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .answer,
+      .submit {
+        min-height: 48px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 7px;
+        color: var(--ink);
+        font: inherit;
+        font-weight: 750;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          border-color 0.15s,
+          transform 0.15s;
+      }
+      .answer {
+        padding: 10px 12px;
+        background: #302d35;
+        text-align: left;
+      }
+      .answer:hover,
+      .answer.selected {
+        border-color: #e879dc;
+        background: #493244;
+      }
+      .answer.selected {
+        box-shadow: inset 0 0 0 1px #e879dc;
+      }
+      .decade-select {
+        width: 100%;
+        min-height: 52px;
+        padding: 10px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 7px;
+        background: #302d35;
+        color: var(--ink);
+        font: inherit;
+        font-weight: 750;
+      }
+      .decade-select:focus-visible {
+        outline: 3px solid #e879dc;
+        outline-offset: 2px;
+      }
+      .answer:active,
+      .submit:active {
+        transform: translateY(1px);
+      }
+      .submit {
+        width: 100%;
+        margin-top: 9px;
+        padding: 11px 14px;
+        border-color: #e500bc;
+        background: linear-gradient(100deg, #dd00be, #f12aa3);
+      }
+      .submit:hover {
+        background: linear-gradient(100deg, #ed13d0, #ff45b7);
+      }
+      .preview-tools {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin: 13px 0 0;
+        color: #aaa5b1;
+        font-size: 0.72rem;
+      }
+      .preview-mode {
+        padding: 6px 9px;
+        border: 1px solid rgba(255, 255, 255, 0.17);
+        border-radius: 5px;
+        background: #302d35;
+        color: #ddd8e2;
+        font: inherit;
+        cursor: pointer;
+      }
+      .preview-mode[aria-pressed='true'] {
+        border-color: #e879dc;
+        color: white;
+        background: #493244;
+      }
+      .footnote {
+        margin: 8px 3px 1px;
+        color: #9994a1;
+        font-size: 0.7rem;
+        text-align: center;
+      }
+      @media (max-width: 380px) {
+        .card {
+          border-radius: 16px;
+        }
+        .tile {
+          border-width: 2px;
+        }
+        .answers {
+          grid-template-columns: 1fr;
+        }
+        .answer {
+          min-height: 44px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="phone" aria-label="Prototip de la pantalla de jugador Hitster">
+      <section class="card">
+        <div class="countdown" aria-label="Temps restant">12 s</div>
+        <div class="grid" aria-label="Taulell Hitster de 25 caselles">
+          <button class="tile yellow" aria-label="Casella groga"></button>
+          <button class="tile blue" aria-label="Casella blava"></button>
+          <button class="tile purple" aria-label="Casella morada"></button>
+          <button class="tile green" aria-label="Casella verda"></button>
+          <button class="tile blue" aria-label="Casella blava"></button>
+
+          <button class="tile yellow" aria-label="Casella groga"></button>
+          <button class="tile pink" aria-label="Casella rosa"></button>
+          <button class="tile blue" aria-label="Casella blava"></button>
+          <button class="tile pink" aria-label="Casella rosa"></button>
+          <button class="tile yellow" aria-label="Casella groga"></button>
+
+          <button class="tile green" aria-label="Casella verda"></button>
+          <button class="tile purple" aria-label="Casella morada"></button>
+          <button class="tile green marked" aria-label="Casella verda marcada"></button>
+          <button class="tile yellow" aria-label="Casella groga"></button>
+          <button class="tile pink" aria-label="Casella rosa"></button>
+
+          <button class="tile pink" aria-label="Casella rosa"></button>
+          <button class="tile blue" aria-label="Casella blava"></button>
+          <button class="tile purple" aria-label="Casella morada"></button>
+          <button class="tile pink" aria-label="Casella rosa"></button>
+          <button class="tile purple" aria-label="Casella morada"></button>
+
+          <button class="tile yellow" aria-label="Casella groga"></button>
+          <button class="tile purple" aria-label="Casella morada"></button>
+          <button class="tile green" aria-label="Casella verda"></button>
+          <button class="tile blue" aria-label="Casella blava"></button>
+          <button class="tile green" aria-label="Casella verda"></button>
+        </div>
+
+        <section class="round" aria-labelledby="question">
+          <div class="question-head">
+            <span class="badge">Morat · dècada</span>
+            <h1 id="question">En quina dècada es va estrenar aquesta pel·lícula?</h1>
+          </div>
+          <p class="hint">Tria una resposta</p>
+          <div id="response-control">
+            <select class="decade-select" aria-label="Tria una dècada">
+              <option value="">Tria una dècada</option>
+              <option>Anys 30 (1930–1939)</option>
+              <option>Anys 40 (1940–1949)</option>
+              <option>Anys 50 (1950–1959)</option>
+              <option>Anys 60 (1960–1969)</option>
+              <option>Anys 70 (1970–1979)</option>
+              <option selected>Anys 80 (1980–1989)</option>
+              <option>Anys 90 (1990–1999)</option>
+              <option>Anys 2000 (2000–2009)</option>
+              <option>Anys 2010 (2010–2019)</option>
+              <option>Anys 2020 (2020–2026)</option>
+            </select>
+          </div>
+          <button class="submit">Enviar resposta</button>
+        </section>
+        <div class="preview-tools" aria-label="Canvia la mostra de pregunta">
+          <span>Vista prèvia</span>
+          <button class="preview-mode" data-mode="decade" aria-pressed="true">Dècada</button>
+          <button class="preview-mode" data-mode="boolean" aria-pressed="false">Sí / No</button>
+        </div>
+        <p class="footnote">Prototip visual · prem una casella o canvia el tipus de pregunta</p>
+      </section>
+    </main>
+    <script>
+      document.querySelectorAll('.tile').forEach(tile => {
+        tile.addEventListener('click', () => {
+          tile.classList.toggle('marked');
+          tile.setAttribute('aria-pressed', tile.classList.contains('marked'));
+        });
+      });
+      const badge = document.querySelector('.badge');
+      const question = document.querySelector('#question');
+      const responseControl = document.querySelector('#response-control');
+      const decadeMarkup = responseControl.innerHTML;
+      const booleanMarkup =
+        '<div class="answers" role="group" aria-label="Resposta sí o no"><button class="answer">Sí</button><button class="answer">No</button></div>';
+      document.querySelectorAll('.preview-mode').forEach(mode => {
+        mode.addEventListener('click', () => {
+          const isBoolean = mode.dataset.mode === 'boolean';
+          document.querySelectorAll('.preview-mode').forEach(item => item.setAttribute('aria-pressed', String(item === mode)));
+          badge.textContent = isBoolean ? 'Verd · Sí/No' : 'Morat · dècada';
+          question.textContent = isBoolean
+            ? 'La pel·lícula es va estrenar abans de l’any 2000?'
+            : 'En quina dècada es va estrenar aquesta pel·lícula?';
+          responseControl.innerHTML = isBoolean ? booleanMarkup : decadeMarkup;
+          responseControl.querySelectorAll('.answer').forEach(answer => {
+            answer.addEventListener('click', () => {
+              responseControl.querySelectorAll('.answer').forEach(item => item.classList.remove('selected'));
+              answer.classList.add('selected');
+            });
+          });
+        });
+      });
+      document.querySelector('.submit').addEventListener('click', event => {
+        event.currentTarget.textContent = 'Resposta enviada';
+        event.currentTarget.disabled = true;
+      });
+    </script>
+  </body>
+</html>

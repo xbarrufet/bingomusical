@@ -220,6 +220,10 @@ async function markCell(game, data) {
 
 async function pauseGame(game, organizer) {
   noteFallback(game, await pauseSpotify(organizer.id, game.deviceId));
+  if (isHitster(game)) {
+    const round = game.hitster?.currentRound;
+    if (round?.status === 'answering' && !round.timerPausedAt) round.timerPausedAt = Date.now();
+  }
   game.paused = true;
   pausePlayback(game.playback);
   await saveGame(game);
@@ -227,6 +231,13 @@ async function pauseGame(game, organizer) {
 }
 async function resumeGame(game, organizer) {
   noteFallback(game, await resumeSpotify(organizer.id, game.deviceId));
+  if (isHitster(game)) {
+    const round = game.hitster?.currentRound;
+    if (round?.status === 'answering' && round.timerPausedAt) {
+      round.deadlineAt += Date.now() - round.timerPausedAt;
+      round.timerPausedAt = null;
+    }
+  }
   game.paused = false;
   resumePlayback(game.playback);
   await saveGame(game);
