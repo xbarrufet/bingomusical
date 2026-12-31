@@ -279,7 +279,7 @@ async function drawSong(game, organizer) {
   noteFallback(game, playback);
   game.paused = false;
   game.revealed = false;
-  game.playback = startPlayback(game.playback, Date.now());
+  game.playback = startPlayback(null, Date.now()); // cada cançó comença amb la sincronització a zero
   game.drawn.push({
     number: game.drawn.length + 1,
     playlistNumber: selected.number,

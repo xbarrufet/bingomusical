@@ -249,7 +249,7 @@ async function prepareHitsterRound(game, organizer) {
   try {
     const playback = await playSpotifySong(game, playableSong, organizer.id, { positionMs: startOffsetMs });
     noteFallback(game, playback);
-    game.playback = startPlayback(game.playback, startedAt);
+    game.playback = startPlayback(null, startedAt); // cada cançó comença amb la sincronització a zero
     game.paused = false;
     round.playback = { uri: playback.uri, image: playback.image, durationMs: playback.durationMs };
     round.image ||= playback.image || null;
