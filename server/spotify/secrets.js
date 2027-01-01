@@ -1,40 +1,8 @@
 const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
-const { isLocal } = require('../mode');
 
-// Mode local: si falten a l'entorn, es generen una vegada i es desen a `secrets.json` al costat de la base SQLite
-// (permisos 0600). Amb base en memòria (tests) només viuen mentre dura el procés.
-let generated = null;
-function localSecrets() {
-  if (generated) return generated;
-  const { databasePath } = require('../db/sqlite');
-  const dbFile = databasePath();
-  const file = dbFile === ':memory:' ? null : path.join(path.dirname(dbFile), 'secrets.json');
-  let stored = {};
-  if (file) {
-    try {
-      stored = JSON.parse(fs.readFileSync(file, 'utf8'));
-    } catch {
-      stored = {};
-    }
-  }
-  const fresh = {
-    SPOTIFY_TOKEN_ENCRYPTION_KEY: stored.SPOTIFY_TOKEN_ENCRYPTION_KEY || crypto.randomBytes(32).toString('base64url'),
-    SPOTIFY_STATE_SECRET: stored.SPOTIFY_STATE_SECRET || crypto.randomBytes(32).toString('base64url')
-  };
-  if (file && (!stored.SPOTIFY_TOKEN_ENCRYPTION_KEY || !stored.SPOTIFY_STATE_SECRET)) {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(fresh), { mode: 0o600 });
-    fs.chmodSync(file, 0o600);
-  }
-  generated = fresh;
-  return generated;
-}
-
-// Claus dedicades: de l'entorn i, només en mode local, generades. Cap fallback a altres secrets.
+// Claus dedicades, sempre de l'entorn. Cap fallback a altres secrets.
 function requiredKey(name) {
-  const value = process.env[name] || (isLocal ? localSecrets()[name] : '');
+  const value = process.env[name];
   if (!value) throw new Error(`Falta ${name} a la configuració del servidor`);
   return value;
 }

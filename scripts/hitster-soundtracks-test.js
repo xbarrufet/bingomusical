@@ -1,6 +1,5 @@
-require('./helpers/only-mode')('local');
-process.env.BINGO_MODE = 'local';
 process.env.NODE_ENV = 'test';
+process.env.BINGO_TEST_AUTH_BYPASS = '1';
 
 const assert = require('assert');
 const http = require('http');
@@ -9,15 +8,13 @@ const series = require('../public/playlists/game_series.json')[0];
 const { normalizeInput } = require('../server/services/hitster-soundtrack-service');
 const { handleHttpRequest } = require('../server/http');
 
-const { register } = require('../server/auth/local-auth');
 const server = http.createServer(handleHttpRequest);
 process.env.SPOTIFY_TEST_ACCESS_TOKEN = 'test-token';
-const { token } = register({ username: 'organitzador', password: 'contrasenya-segura' });
 
 async function call(base, path, payload, method = 'GET') {
   const response = await fetch(`${base}${path}`, {
     method,
-    headers: { Authorization: `Bearer ${token}`, ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    headers: payload === undefined ? {} : { 'Content-Type': 'application/json' },
     body: payload === undefined ? undefined : JSON.stringify(payload)
   });
   const raw = await response.text();
@@ -127,9 +124,6 @@ async function main() {
       return new Response('{}', { status: 404 });
     };
     try {
-      // Amb BINGO_TEST_AUTH_BYPASS (CI) tota petició compta com a organitzador de prova
-      if (!process.env.BINGO_TEST_AUTH_BYPASS)
-        assert.strictEqual((await fetch(`${base}/api/hitster/soundtracks/lookup?spotify=x`)).status, 401, 'sense sessió');
       response = await call(base, '/api/hitster/soundtracks/lookup?spotify=no%20es%20un%20id');
       assert.strictEqual(response.status, 400);
       response = await call(

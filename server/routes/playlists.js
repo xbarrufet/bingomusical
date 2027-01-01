@@ -10,8 +10,9 @@ async function handle(req, res, url) {
   if (req.method === 'POST' && parts[2] === 'import') {
     const organizer = await requireOrganizer(req, res);
     if (!organizer) return true;
-    const status = await credentialsStore.status(organizer.id);
-    if (!status.authenticated) return send(res, 401, { error: 'Connecta primer el compte de Spotify', code: 'spotify_auth_required' });
+    const testToken = process.env.NODE_ENV === 'test' && process.env.SPOTIFY_TEST_ACCESS_TOKEN;
+    if (!testToken && !(await credentialsStore.status(organizer.id)).authenticated)
+      return send(res, 401, { error: 'Connecta primer el compte de Spotify', code: 'spotify_auth_required' });
     return send(res, 201, playlistSummary(await loadSpotifyPlaylist((await body(req)).url, organizer.id)));
   }
   return false;

@@ -1,4 +1,3 @@
-require('./helpers/only-mode')('local');
 const assert = require('assert');
 const http = require('http');
 const log = require('../server/logger');

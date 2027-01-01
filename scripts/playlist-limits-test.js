@@ -1,7 +1,5 @@
-require('./helpers/only-mode')('local');
 // Topall de cançons per joc: catàleg, llistat de Spotify, creació, càrrega i importació.
-// Mode local amb Spotify simulat sobre `fetch`.
-process.env.BINGO_MODE = 'local';
+// Spotify simulat sobre `fetch`.
 process.env.NODE_ENV = 'test';
 process.env.BINGO_TEST_AUTH_BYPASS = '1';
 process.env.SPOTIFY_TEST_ACCESS_TOKEN = 'token-de-prova';
@@ -67,7 +65,6 @@ const songs = count => Array.from({ length: count }, (_, i) => ({ number: i + 1,
 const counts = result => result.data.map(item => item.songCount);
 
 async function main() {
-  await require('../server/spotify/credentials').saveConnection('test-organizer', 'refresh'); // l'organitzador de prova té Spotify connectat
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {

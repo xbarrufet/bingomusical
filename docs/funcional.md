@@ -36,10 +36,6 @@ Cada rol només veu el que li correspon:
 
 ## 3. Comptes i accés
 
-L'aplicació funciona en dos modes (`BINGO_MODE`). El **mode local** és per a un servidor propi: l'organitzador crea un usuari amb nom i contrasenya (alta oberta, tancable amb `BINGO_ALLOW_SIGNUP=0`), cada usuari té les seves partides i credencials de Spotify (xifrades) i tot es desa en un fitxer SQLite local (una partida en curs sobreviu a un reinici; no hi ha historial de partides acabades). El **mode Supabase** usa Supabase per a les dades i el login, amb les regles següents.
-
-**Mode Supabase:**
-
 - L'organitzador **ha d'iniciar sessió**: amb **Google** o amb **correu i contrasenya**. Els comptes nous amb correu poden requerir confirmar l'adreça.
 - Els jugadors **no tenen compte**: només escriuen un nom.
 - Cada partida pertany a l'organitzador que la crea; un altre organitzador no la pot controlar.
@@ -49,7 +45,7 @@ L'aplicació funciona en dos modes (`BINGO_MODE`). El **mode local** és per a u
 
 La música sona a **Spotify de l'organitzador**, no a l'aplicació.
 
-En tots dos modes (local i Supabase) les credencials són **per organitzador**:
+Les credencials són **per organitzador**:
 
 - Cada organitzador té la seva **pròpia aplicació de Spotify Developer** i en introdueix el *Client ID* i el *Client Secret* al pas «Spotify» de la pantalla principal. Es guarden xifrats i no es tornen a mostrar.
 - Després connecta el seu compte de Spotify (permisos de lectura de playlists i de control de reproducció).

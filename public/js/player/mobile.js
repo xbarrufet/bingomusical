@@ -8,7 +8,7 @@ import { renderCard } from '/js/player/card.js';
 import { scanRoomQr } from '/js/player/scan-qr.js';
 import { songListView } from '/js/player/song-panel.js';
 
-export async function mobileView(id = '', playerName = '', isLocalMode = false) {
+export async function mobileView(id = '', playerName = '') {
   const savedPlayer = id && sessionStorage.getItem(`bingo-player-${id}`);
   if (id && savedPlayer) {
     try {
@@ -28,7 +28,7 @@ export async function mobileView(id = '', playerName = '', isLocalMode = false) 
   }
   const hostParts = location.hostname.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)?.slice(1).map(Number);
   const isLocal192168 = Boolean(hostParts && hostParts.every(part => part <= 255) && hostParts[0] === 192 && hostParts[1] === 168);
-  const canScanQr = !isLocalMode && !isLocal192168;
+  const canScanQr = !isLocal192168;
   const scanButton = canScanQr ? '<button class="button secondary" type="button" id="scan-qr">Escaneja QR</button>' : '';
   const joinLead = canScanQr ? 'Escaneja el codi QR de la pantalla o introdueix el codi de sala i el teu nom.' : 'Introdueix el codi de sala i el teu nom.';
   app.innerHTML = `<main class="mobile-page mobile-join-page" data-game-state="join"><div class="join-topline"><img class="join-logo" src="/imgs/bingo_logo_icon.png" alt="Bingo Musical" /><span class="join-player-tag">PLAYER</span></div><h1 class="mobile-title">Entra a la<br><span>sala.</span></h1><p class="join-lead">${joinLead}</p><form id="join-form" class="join-form"><label for="room-code">Codi de sala</label><div class="room-field"><input id="room-code" name="room" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="Ex. A1B2C3" value="${esc(String(id).toUpperCase())}" required />${scanButton}</div><label for="player-name">Nom del jugador</label><input id="player-name" name="name" maxlength="32" autocomplete="name" placeholder="Ex. Laia" value="${esc(playerName)}" required autofocus /><button class="button primary" type="submit">Entrar a la sala</button><p id="join-status" class="live-message" role="status" aria-live="polite"></p></form><div id="mobile-error" role="alert" aria-live="assertive"></div></main>`;
@@ -52,7 +52,7 @@ const ACTIVE_ROOM_KEY = 'bingo-active-room';
 // Oblida la sala d'aquesta pestanya (jugador, token i sala activa) perquè no es torni a recuperar.
 function forgetRoom(id) { sessionStorage.removeItem(`bingo-player-${id}`); sessionStorage.removeItem(`bingo-token-${id}`); sessionStorage.removeItem(ACTIVE_ROOM_KEY); }
 
-export async function playerHome(isLocalMode = false) { await mobileView(room || sessionStorage.getItem(ACTIVE_ROOM_KEY) || '', '', isLocalMode); }
+export async function playerHome() { await mobileView(room || sessionStorage.getItem(ACTIVE_ROOM_KEY) || ''); }
 
 function renderWaiting(id) {
   app.innerHTML = `<main class="mobile-page mobile-waiting" data-game-state="lobby"><div class="waiting-brand"><img src="/imgs/bingo_logo_icon.png" alt="" /><span>Bingo <em>Musical</em></span></div><div class="eyebrow">Sala ${esc(id)} · Entrada confirmada</div><h1 class="mobile-title"><span>${esc(state.player.name)}</span>, ets dins.</h1><p class="waiting-copy">La teva entrada està confirmada. Mantén aquesta pantalla oberta i espera que l’organitzador faci sonar la primera cançó.</p><div class="waiting-state" role="status" aria-live="polite"><span class="player-dot connected"></span>Connectat · Esperant l’inici</div><div class="waiting-loader" aria-hidden="true"><i></i><i></i><i></i></div>${exitButton()}</main>`;

@@ -27,10 +27,6 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        script: ['test:local', 'test:supabase-mode']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,7 +37,7 @@ jobs:
       - name: Executa els tests
         run: |
           set -o pipefail
-          npm run ${{ matrix.script }} 2>&1 | tee test.log
+          npm test 2>&1 | tee test.log
       - name: Comprova el nombre mínim de tests (evita que se'n perdin per error)
         run: |
           pass=$(grep -E '^ℹ pass ' test.log | awk '{print $3}')

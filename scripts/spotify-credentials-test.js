@@ -1,6 +1,4 @@
-require('./helpers/only-mode')('supabase');
 // Credencials de Spotify per organitzador, en procés, amb Supabase i Spotify simulats.
-process.env.BINGO_MODE = 'supabase'; // aquest test cobreix el mode supabase
 const assert = require('assert');
 const { Readable } = require('stream');
 

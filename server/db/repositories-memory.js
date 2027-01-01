@@ -1,36 +1,11 @@
-// Repositoris locals: partides, grups i cache de lletres en Maps en memòria (state.js). En mode local, a més,
-// cada canvi es desa a SQLite (sqlite.js) i en arrencar es carreguen les partides existents. Fora del mode local
-// (mode supabase sense Supabase configurat, com als tests) no hi ha cap fitxer: només memòria.
+// Repositoris en memòria: partides, grups i cache de lletres en Maps (state.js). És la cache viva que fan servir els serveis
+// i l'emmagatzematge quan Supabase no està configurat (com als tests): no s'escriu cap fitxer.
 const crypto = require('crypto');
 const { games, groups, importedPlaylists } = require('../state');
-const { isLocal } = require('../mode');
 const { normalizeId, tokenHash, hydrateGame, freshLyrics } = require('./repositories-common');
 const { canonicalGameType } = require('../games-catalog');
-const { normalizeRoundStatus } = require('../rounds');
 
-const store = isLocal ? require('./sqlite') : null;
-
-// Buidar la cache en memòria buida també la de SQLite (és com la fan servir els tests per partir de zero).
-class LyricsCache extends Map {
-  clear() {
-    super.clear();
-    if (store) store.clearLyrics();
-  }
-}
-const lyricsMemoryCache = new LyricsCache();
-
-if (store) {
-  store.purgeGames();
-  for (const game of store.loadGames()) {
-    if (game.gameType) game.gameType = canonicalGameType(game.gameType);
-    normalizeRoundStatus(game);
-    games.set(game.id, game);
-  }
-}
-
-const persist = game => {
-  if (store) store.saveGame(game);
-};
+const lyricsMemoryCache = new Map();
 
 async function findGame(id) {
   const game = games.get(normalizeId(id));
@@ -43,7 +18,6 @@ async function findGame(id) {
 
 async function saveGame(game) {
   games.set(game.id, game);
-  persist(game);
   return game;
 }
 
@@ -65,9 +39,7 @@ async function listOpenGames(hostId) {
 }
 
 // L'estat de reproducció viu dins de la partida: es desa amb ella.
-async function savePlayback(game) {
-  persist(game);
-}
+async function savePlayback() {}
 
 async function touchParticipant(gameId, playerId, token) {
   const game = games.get(normalizeId(gameId));
@@ -82,11 +54,7 @@ async function touchParticipant(gameId, playerId, token) {
 async function readLyricsCache(keys) {
   const result = new Map();
   for (const key of new Set(keys)) {
-    let record = lyricsMemoryCache.get(key);
-    if (!record && store) {
-      record = store.getLyrics(key);
-      if (record) lyricsMemoryCache.set(key, record);
-    }
+    const record = lyricsMemoryCache.get(key);
     if (freshLyrics(record)) result.set(key, record);
   }
   return result;
@@ -102,13 +70,11 @@ async function writeLyricsCache(key, found, { source = 'lrclib' } = {}) {
     fetchedAt: new Date().toISOString()
   };
   lyricsMemoryCache.set(key, record);
-  if (store) store.putLyrics(record);
   return record;
 }
 
 async function deleteLyricsCache(key) {
   lyricsMemoryCache.delete(key);
-  if (store) store.deleteLyrics(key);
   return true;
 }
 

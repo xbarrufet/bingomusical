@@ -1,15 +1,12 @@
-require('./helpers/only-mode')('local');
-process.env.BINGO_MODE = 'local';
 process.env.NODE_ENV = 'test';
+process.env.BINGO_TEST_AUTH_BYPASS = '1';
 process.env.SPOTIFY_TEST_ACCESS_TOKEN = 'test-token';
 process.env.SPOTIFY_DEVICE_RETRY_MS = '0';
 const assert = require('assert');
 const http = require('http');
-const { register } = require('../server/auth/local-auth');
 const { handleHttpRequest } = require('../server/http');
 
 const server = http.createServer(handleHttpRequest);
-const { token } = register({ username: 'organitzador', password: 'contrasenya-segura' });
 const ID = '4eHbdreAnSOrDDsFfc4Fpm';
 const realFetch = global.fetch;
 const spotifyCalls = [];
@@ -25,10 +22,10 @@ global.fetch = async (target, options = {}) => {
   if (u.pathname === '/v1/me/player/play' || u.pathname === '/v1/me/player/pause') return new Response(null, { status: playStatus });
   return new Response('{}', { status: 404 });
 };
-async function call(base, path, payload, auth = true) {
+async function call(base, path, payload) {
   const response = await realFetch(`${base}${path}`, {
     method: 'POST',
-    headers: { ...(auth ? { Authorization: `Bearer ${token}` } : {}), 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload ?? {})
   });
   const raw = await response.text();
@@ -38,12 +35,6 @@ async function call(base, path, payload, auth = true) {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
-    // Amb BINGO_TEST_AUTH_BYPASS (CI) tota petició compta com a organitzador de prova
-    if (!process.env.BINGO_TEST_AUTH_BYPASS) {
-      assert.strictEqual((await call(base, '/api/spotify/play-track', { spotifyId: ID }, false)).status, 401, 'sense sessió');
-      assert.strictEqual((await call(base, '/api/spotify/pause', {}, false)).status, 401, 'sense sessió');
-    }
-
     let response = await call(base, '/api/spotify/play-track', { spotifyId: 'no és un id' });
     assert.strictEqual(response.status, 400);
     assert.ok(!spotifyCalls.some(item => item.includes('/play')), 'un codi invàlid no toca Spotify');

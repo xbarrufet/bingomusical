@@ -1,7 +1,5 @@
 version: 2
-# Els tests del mode local registren usuaris amb contrasenyes generades a cada execució: no són secrets reals.
+# Els tests de registre d'esdeveniments usen valors generats: no són secrets reals.
 secret:
   ignored_paths:
-    - scripts/local-accounts-test.js
-    - scripts/local-mode-test.js
     - scripts/external-logging-test.js

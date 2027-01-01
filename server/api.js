@@ -1,6 +1,5 @@
 const { port } = require('./state');
 const { send } = require('./response');
-const { mode } = require('./mode');
 const { localIp } = require('./services/game-service');
 const { handle: handleGroups } = require('./routes/groups');
 const { handle: handleGames } = require('./routes/games');
@@ -28,7 +27,6 @@ async function api(req, res, url) {
       },
       { 'Cache-Control': 'no-store' }
     );
-  if (req.method === 'GET' && parts[1] === 'mode') return send(res, 200, { mode }, { 'Cache-Control': 'no-store' });
   if (req.method === 'GET' && parts[1] === 'network') return send(res, 200, { ip: localIp(), origin: `http://${localIp()}:${port}` });
   if (parts[1] === 'auth') await handleAuth(req, res, url);
   if (res.headersSent) return true;

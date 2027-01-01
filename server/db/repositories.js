@@ -1,9 +1,9 @@
 // FAÇANA dels repositoris de partides, grups i cache de lletres. Tria la implementació en un sol punt (com
-// auth/organizer-auth.js i spotify/credentials.js): Supabase si està configurat, la local (memòria, i SQLite al mode local) si no.
+// auth/organizer-auth.js i spotify/credentials.js): Supabase si està configurat, la de memòria si no.
 // Les exportacions són les mateixes sigui quina sigui la implementació; els Maps (`games`, `groups`...) són els de state.js.
 const { supabaseConfigured } = require('./supabase');
-const local = require('./repositories-local');
-const impl = supabaseConfigured ? require('./repositories-supabase') : local;
+const memory = require('./repositories-memory');
+const impl = supabaseConfigured ? require('./repositories-supabase') : memory;
 
 module.exports = {
   createGroup: impl.createGroup,
@@ -17,10 +17,10 @@ module.exports = {
   savePlayback: impl.savePlayback,
   listOpenGames: impl.listOpenGames,
   touchParticipant: impl.touchParticipant,
-  lyricsMemoryCache: local.lyricsMemoryCache,
-  games: local.games,
-  groups: local.groups,
-  importedPlaylists: local.importedPlaylists,
-  tokenHash: local.tokenHash,
-  hydrateGame: local.hydrateGame
+  lyricsMemoryCache: memory.lyricsMemoryCache,
+  games: memory.games,
+  groups: memory.groups,
+  importedPlaylists: memory.importedPlaylists,
+  tokenHash: memory.tokenHash,
+  hydrateGame: memory.hydrateGame
 };
