@@ -4,7 +4,7 @@ const service = require('../services/game-service');
 const karaoke = require('../services/karaoke-service');
 const { requireOrganizer } = require('../auth/organizer-auth');
 const { body, send, logRouteError } = require('../response');
-const { publicCatalog } = require('../games-catalog');
+const { isHitster, isKaraoke, publicCatalog } = require('../games-catalog');
 const log = require('../logger');
 
 // Accions de l'organitzador sobre una partida: ruta -> funció del servei (game, data, organitzador).
@@ -112,11 +112,7 @@ async function route(req, res, url) {
   // Credencial de TV: es resol abans de qualsevol altra autorització perquè mai pugui actuar com a organitzador.
   let tvOrganizer = null;
   if (req.headers['x-tv-secret']) {
-    if (
-      !TV_ACTIONS.has(action) ||
-      (action === 'karaoke/play' && game.gameType !== 'karaoke') ||
-      (action.startsWith('hitster/') && !['hitster-bso', 'hitster-custom'].includes(game.gameType))
-    ) {
+    if (!TV_ACTIONS.has(action) || (action === 'karaoke/play' && !isKaraoke(game)) || (action.startsWith('hitster/') && !isHitster(game))) {
       log.warn('tv.action_rejected', { gameId: game.id, gameType: game.gameType, action, reason: 'action_not_allowed' });
       return send(res, 403, { error: 'Aquesta acció no està permesa des de la TV' });
     }

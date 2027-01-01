@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const os = require('os');
 const { playlistSummary } = require('./playlists');
-const { configForGame } = require('./games-catalog');
+const { configForGame, familyOf, isHitster, isHitsterCustom, isKaraoke } = require('./games-catalog');
 const { publicPlayback } = require('./lyrics/playback');
 const { KARAOKE_MAX_QUEUE } = require('./config');
 const { HITSTER_COLORS } = require('./games-catalog');
@@ -43,6 +43,7 @@ function publicGame(game, audience = 'admin', { playerId = null, tv = false } = 
   const result = {
     id: game.id,
     gameType: game.gameType || 'bingo',
+    family: familyOf(game),
     config: configForGame(game),
     playlist: playlistSummary(game.playlist),
     cardFields: game.cardFields,
@@ -54,11 +55,11 @@ function publicGame(game, audience = 'admin', { playerId = null, tv = false } = 
     status: game.status,
     playlistDisplay: game.playlistDisplay || { show: false, onlyDiscovered: false },
     createdAt: game.createdAt,
-    ...(game.gameType === 'karaoke' ? { karaoke: karaokeView(game, audience, playerId) } : {}),
+    ...(isKaraoke(game) ? { karaoke: karaokeView(game, audience, playerId) } : {}),
     ...(audience === 'player' ? {} : { playback: publicPlayback(game) }),
     ...(audience === 'admin' ? { deviceId: game.deviceId || null, playbackWarning: game.playbackWarning || null } : {})
   };
-  if (['hitster-bso', 'hitster-custom'].includes(game.gameType)) result.hitster = hitsterView(game, audience, playerId, tv);
+  if (isHitster(game)) result.hitster = hitsterView(game, audience, playerId, tv);
   else if (audience !== 'player') result.timer = roundTimer(game);
   return result;
 }
@@ -112,7 +113,7 @@ function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
     base.cover = current.song.cover || round.soundtrack?.image || round.soundtrack?.cover || null;
   }
   if (round.status !== 'answering') {
-    if (game.gameType === 'hitster-custom' && (audience === 'admin' || isLinkedTv)) base.review = round.review || null;
+    if (isHitsterCustom(game) && (audience === 'admin' || isLinkedTv)) base.review = round.review || null;
     // Rondes revelades abans d'afegir els camps de cançó a la solució: es completen des de la pista.
     base.solution =
       round.solution && round.kind !== 'music' && round.solution.songTitle === undefined && round.soundtrack
@@ -207,7 +208,7 @@ function cardPattern(capacities, rowCount, numbersPerRow) {
 }
 
 function createCard(game, playerId) {
-  if (['hitster-bso', 'hitster-custom'].includes(game.gameType)) return createHitsterCard(playerId);
+  if (isHitster(game)) return createHitsterCard(playerId);
   const { columns, rows: rowCount, numbersPerRow } = configForGame(game);
   const songs = (game.playlist.songs || []).map((song, index) => ({ ...song, number: index + 1 }));
   if (songs.length < columns) throw new Error(`La playlist necessita almenys ${columns} cançons per omplir les columnes`);

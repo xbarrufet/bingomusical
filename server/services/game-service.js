@@ -9,7 +9,7 @@ const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, listS
 const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics/lyrics');
 const { startPlayback, pausePlayback, resumePlayback, setOffset } = require('../lyrics/playback');
 const { currentRound, currentHitster, pauseRoundTimer, resumeRoundTimer, startRound } = require('../rounds');
-const { getGame, normalizePlaylistDisplay, isKaraoke, playlistLimitsFor } = require('../games-catalog');
+const { familyOf, getGame, maxPlayersFor, normalizePlaylistDisplay, isKaraoke, playlistLimitsFor } = require('../games-catalog');
 const { GameError, fail } = require('./errors');
 const { gameLog, sourceOf, logCardGenerated } = require('./game-log');
 const {
@@ -19,7 +19,6 @@ const {
   capPlaylist,
   effectiveCount,
   hasStarted,
-  isHitster,
   isSpotifyId,
   normalizePlaylistNumbers,
   noteFallback,
@@ -42,12 +41,46 @@ const { createHitsterCustomGame, createHitsterGame, markHitsterCell, setHitsterC
 const { editHitsterCustomData, confirmHitsterCustomData } = require('./hitster/custom-review');
 const LYRICS_DRAW_WAIT_MS = 2500;
 
+// Comportament propi de cada família de joc (vegeu `family` a games-catalog.js); la resta de la façana és comuna.
+//   start(game, data, organizer) → inicia la partida i retorna la vista
+//   markCell(game, data, player) → marca una casella
+//   tick(game)                   → avança el temps de la partida; retorna `true` si ha canviat i cal desar
+//   timerRuns(game)              → el temps de la ronda corre (i per tant s'atura en pausar)
+const FAMILIES = {
+  bingo: {
+    start: startBingoGame,
+    markCell: markBingoCell,
+    tick: async () => false,
+    timerRuns: () => true
+  },
+  hitster: {
+    start: game => startHitsterGame(game),
+    markCell: markHitsterCell,
+    tick: hitsterTick,
+    timerRuns: game => currentHitster(game)?.status === 'answering'
+  }
+};
+const familyHandlers = game => FAMILIES[familyOf(game)];
+
 async function getGameView(game, audience, options = {}) {
   if (audience === 'screen') await syncPlayback(game);
-  if (isHitster(game) && (await hitsterTick(game))) await saveGame(game);
+  if (await familyHandlers(game)?.tick(game)) await saveGame(game);
   return publicGame(game, audience, options);
 }
 const getLyrics = game => lyricsPayload(game);
+
+// Playlist escollida per l'organitzador: local/importada o una de Spotify (es carrega en iniciar la partida).
+function resolvePlaylist(data, { spotifyFirst }) {
+  const local = allPlaylists().find(item => item.id === String(data.playlistId || ''));
+  const playlist = spotifyFirst
+    ? isSpotifyId(data)
+      ? spotifyPlaylistStub(data)
+      : local
+    : local || (isSpotifyId(data) ? spotifyPlaylistStub(data) : null);
+  if (!playlist) fail(400, 'Selecciona una playlist vàlida');
+  assertPlaylistSize(playlistCount(playlist));
+  return playlist;
+}
 
 async function createGame(data, organizer) {
   const gameType = String(data.gameType || 'bingo');
@@ -59,11 +92,8 @@ async function createGame(data, organizer) {
   const config = definition.normalizeConfig(configInput);
   if (gameType === 'hitster-bso') return createHitsterGame({ data, config, gameType }, organizer);
   if (gameType === 'hitster-custom') return createHitsterCustomGame({ data, config }, organizer);
-  let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
-  if (!playlist && isSpotifyId(data)) playlist = spotifyPlaylistStub(data);
-  if (!playlist) fail(400, 'Selecciona una playlist vàlida');
+  let playlist = resolvePlaylist(data, { spotifyFirst: false });
   const limits = playlistLimitsFor(gameType);
-  assertPlaylistSize(playlistCount(playlist));
   const count = effectiveCount(playlistCount(playlist), limits);
   playlist = capPlaylist(playlist, limits);
   const configErrors = definition.validate(config, { songCount: count });
@@ -135,7 +165,7 @@ async function startGame(game, data, organizer) {
   assertNotKaraoke(game);
   assertAcceptsPlayers(game);
   if (game.status === 'playing') fail(409, 'La partida ja ha començat');
-  const view = isHitster(game) ? await startHitsterGame(game) : await startBingoGame(game, data, organizer);
+  const view = await familyHandlers(game).start(game, data, organizer);
   gameLog(game).info('game.started', { source: sourceOf(organizer), players: game.players.filter(player => player.card).length });
   return view;
 }
@@ -155,7 +185,7 @@ async function joinGame(game, data) {
     game.players.find(p => p.id === data.playerId) ||
     game.players[Number(String(data.playerId || '').replace(/^p/, '')) - 1] ||
     game.players.find(p => p.name.toLowerCase() === requestedName.toLowerCase());
-  if (!player && requestedName && game.players.length < (isHitster(game) ? 10 : 40)) {
+  if (!player && requestedName && game.players.length < maxPlayersFor(game)) {
     if (game.players.some(p => p.name.toLowerCase() === requestedName.toLowerCase()))
       reject('name_taken', 409, 'Aquest nom ja està en ús. Tria’n un altre.');
     player = { id: crypto.randomUUID(), name: requestedName, connected: false, card: null };
@@ -220,12 +250,8 @@ async function joinGame(game, data) {
 
 async function changePlaylist(game, data) {
   assertNotKaraoke(game);
-  let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
-  if (isSpotifyId(data)) playlist = spotifyPlaylistStub(data);
-  if (!playlist) fail(400, 'Selecciona una playlist vàlida');
-  assertPlaylistSize(playlistCount(playlist));
-  playlist = normalizePlaylistNumbers(capPlaylist(playlist, playlistLimitsFor(game.gameType)));
   if (hasStarted(game)) fail(409, 'No pots canviar la playlist quan la partida ja ha començat');
+  const playlist = normalizePlaylistNumbers(capPlaylist(resolvePlaylist(data, { spotifyFirst: true }), playlistLimitsFor(game.gameType)));
   game.playlist = playlist;
   game.maxSongs = playlist.songs.length;
   await saveGame(game);
@@ -233,27 +259,29 @@ async function changePlaylist(game, data) {
   return publicGame(game);
 }
 
-async function heartbeat(game, data) {
-  assertAcceptsPlayers(game);
+async function assertParticipant(game, data) {
   if (!(await touchParticipant(game.id, data.playerId, data.joinToken)))
     fail(401, 'Token de jugador invàlid', { code: 'participant_auth_required' });
+}
+
+async function heartbeat(game, data) {
+  assertAcceptsPlayers(game);
+  await assertParticipant(game, data);
   return { ok: true, at: Date.now() };
 }
 
 async function markCell(game, data) {
   assertNotKaraoke(game);
   assertAcceptsPlayers(game);
-  if (!(await touchParticipant(game.id, data.playerId, data.joinToken)))
-    fail(401, 'Token de jugador invàlid', { code: 'participant_auth_required' });
+  await assertParticipant(game, data);
   const player = game.players.find(item => item.id === data.playerId);
-  if (isHitster(game)) return markHitsterCell(game, data, player);
-  return markBingoCell(game, data, player);
+  return familyHandlers(game).markCell(game, data, player);
 }
 
 async function pauseGame(game, organizer) {
   noteFallback(game, await pauseSpotify(organizer.id, game.deviceId));
   const current = currentRound(game);
-  if (!isHitster(game) || currentHitster(game)?.status === 'answering') pauseRoundTimer(current);
+  if (familyHandlers(game)?.timerRuns(game)) pauseRoundTimer(current);
   game.paused = true;
   pausePlayback(game.playback);
   await saveGame(game);

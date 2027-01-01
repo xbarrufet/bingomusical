@@ -1,7 +1,7 @@
 // Repositoris del mode supabase: només Supabase, sense estat en memòria (la implementació local és a repositories-local.js).
 const crypto = require('crypto');
 const { supabase } = require('./supabase');
-const { configForGame } = require('../games-catalog');
+const { configForGame, isKaraoke } = require('../games-catalog');
 const { loadQueue } = require('./karaoke-queue');
 const { normalizeId, hydrateGame, tokenHash, freshLyrics, lyricsFromRow } = require('./repositories-common');
 
@@ -21,7 +21,7 @@ async function findGame(id) {
   for (const result of [group, participants, cards]) if (result.error) throw result.error;
   game.host_id = group.data?.host_id || null;
   const hydrated = hydrateGame(game, participants.data || [], cards.data || []);
-  if (hydrated.gameType === 'karaoke') await loadQueue(hydrated);
+  if (isKaraoke(hydrated)) await loadQueue(hydrated);
   return hydrated;
 }
 

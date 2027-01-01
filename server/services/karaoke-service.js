@@ -10,6 +10,7 @@ const { ensureLyrics } = require('../lyrics/lyrics');
 const { startPlayback } = require('../lyrics/playback');
 const { startRound } = require('../rounds');
 const { KARAOKE_MAX_QUEUE } = require('../config');
+const { isKaraoke } = require('../games-catalog');
 const { GameError } = require('./errors');
 const { gameLog, logGameCreated, sourceOf } = require('./game-log');
 
@@ -22,7 +23,7 @@ const fail = (status, message, extra) => {
   throw new GameError(status, message, extra);
 };
 const assertKaraoke = game => {
-  if (game.gameType !== 'karaoke') fail(400, 'Aquesta partida no és una sessió de Karaoke');
+  if (!isKaraoke(game)) fail(400, 'Aquesta partida no és una sessió de Karaoke');
 };
 const viewFor = (game, actor) => (actor.player ? publicGame(game, 'player', { playerId: actor.player.id }) : publicGame(game, 'admin'));
 
