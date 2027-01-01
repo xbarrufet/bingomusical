@@ -15,7 +15,7 @@ export async function smartTvView() {
   const readStatus = async tv => { try { return await api(`/api/tv/sessions/${encodeURIComponent(tv.sessionId)}`, { headers: { 'X-TV-Secret': tv.secret } }); } catch { return null; } };
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const paint = (code, text = '') => {
-    if (!document.querySelector('#tv-code')) app.innerHTML = '<main class="tv-pair"><section class="tv-pair-card"><div class="eyebrow">Bingo Musical · Pantalla de TV</div><h1>Vincula aquesta pantalla</h1><div class="tv-pair-code" id="tv-code" aria-live="polite"></div><p class="tv-pair-help">Escriu aquest codi a «Vincular TV» al panell de control de la partida.</p><p class="tv-pair-status" id="tv-status" role="status"></p></section></main>';
+    if (!document.querySelector('#tv-code')) app.innerHTML = '<main class="tv-pair"><section class="tv-pair-card"><div class="eyebrow">Bingo Musical · Pantalla de TV</div><h1>Vincula aquesta pantalla</h1><div class="tv-pair-code" id="tv-code" aria-live="polite"></div><p class="tv-pair-help">Escriu aquest codi a «Monitor a la SmartTV» al panell de control de la partida.</p><p class="tv-pair-status" id="tv-status" role="status"></p></section></main>';
     document.querySelector('#tv-code').textContent = code || '······';
     document.querySelector('#tv-status').textContent = text;
   };

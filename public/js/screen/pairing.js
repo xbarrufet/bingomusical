@@ -1,4 +1,4 @@
-// Vinculació de la TV des del panell: manual (codi) i automàtica («Llençar SmartTV»).
+// Vinculació de la TV des del panell: manual (codi) i automàtica («Monitor en aquesta pantalla»).
 import { api, json } from '/js/core/api.js';
 import { setButtonFeedback } from '/js/core/dom.js';
 
@@ -13,7 +13,7 @@ export function launchLinkedTv(id, button) {
     if (event.origin !== location.origin || event.source !== tab || event.data?.type !== 'tv-pair-code') return;
     stop();
     try { await api(`/api/games/${encodeURIComponent(id)}/tv/pair`, json({ code: String(event.data.code || '').toUpperCase() })); finish('success', 'SmartTV vinculada'); }
-    catch { finish('error', 'No s’ha vinculat: usa «Vincular TV»'); }
+    catch { finish('error', 'No s’ha vinculat: usa «Monitor a la SmartTV»'); }
   };
   const timer = setTimeout(() => finish('idle'), 60000);
   window.addEventListener('message', listener);
@@ -24,7 +24,7 @@ export function pairTvDialog(id) {
   if (document.querySelector('#tv-pair-dialog')) return;
   const overlay = document.createElement('div');
   overlay.className = 'scan-overlay'; overlay.id = 'tv-pair-dialog';
-  overlay.innerHTML = '<div class="scan-box tv-pair-dialog" role="dialog" aria-modal="true" aria-label="Vincular TV"><h2>Vincular TV</h2><p class="scan-status">Obre <b>/smarttv</b> a la TV i escriu aquí el codi que hi surt.</p><input id="tv-pair-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="Codi de la TV" aria-label="Codi de la TV" /><p class="scan-status" id="tv-pair-msg" role="status"></p><div class="wizard-actions"><button class="button secondary" id="tv-pair-close" type="button">Tanca</button><button class="button primary" id="tv-pair-go" type="button">Vincula</button></div></div>';
+  overlay.innerHTML = '<div class="scan-box tv-pair-dialog" role="dialog" aria-modal="true" aria-label="Monitor a la SmartTV"><h2>Monitor a la SmartTV</h2><p class="scan-status">Obre <b>/smarttv</b> a la TV i escriu aquí el codi que hi surt.</p><input id="tv-pair-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="Codi de la TV" aria-label="Codi de la TV" /><p class="scan-status" id="tv-pair-msg" role="status"></p><div class="wizard-actions"><button class="button secondary" id="tv-pair-close" type="button">Tanca</button><button class="button primary" id="tv-pair-go" type="button">Vincula</button></div></div>';
   document.body.appendChild(overlay);
   const input = overlay.querySelector('#tv-pair-input'); const message = overlay.querySelector('#tv-pair-msg'); const go = overlay.querySelector('#tv-pair-go');
   const close = () => overlay.remove();
