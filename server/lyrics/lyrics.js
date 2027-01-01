@@ -1,6 +1,7 @@
 const { readLyricsCache: readCache, writeLyricsCache: writeCache, lyricsMemoryCache: memoryCache } = require('../db/repositories');
 const { configForGame } = require('../games-catalog');
 const { createLrclibClient, defaultClient } = require('./lrclib-client');
+const { currentRound } = require('../rounds');
 
 function normalizeText(value) {
   return String(value || '')
@@ -158,11 +159,11 @@ async function prefetchBatch(game, { offset = 0, size = PREFETCH_BATCH_SIZE, bud
 // Lletra que es pot mostrar ara a la TV; la política de visibilitat es decideix aquí, al servidor.
 async function lyricsPayload(game, options = {}) {
   const mode = lyricsMode(game);
-  const last = game.drawn.at(-1);
-  const base = { mode, available: false, number: game.drawn.length, offsetMs: game.playback?.offsetMs || 0 };
+  const last = currentRound(game);
+  const base = { mode, available: false, number: game.rounds?.length || 0, offsetMs: game.playback?.offsetMs || 0 };
   if (mode === 'off' || game.status !== 'playing' || !last) return base;
   if (mode === 'after-reveal' && !last.revealed) return base;
-  const song = { title: last.title, artist: last.artist, durationMs: last.durationMs };
+  const song = { title: last.song.title, artist: last.song.artist, durationMs: last.song.durationMs };
   const record = await ensureLyrics(song, options);
   if (record.status !== 'found') return base;
   const lines = parseLrc(record.syncedLrc);

@@ -119,12 +119,12 @@ async function unit() {
   );
 
   // Visibilitat segons el mode
-  const drawn = revealed => [{ number: 1, title: 'Cançó A', artist: 'Artista', durationMs: 200000, revealed }];
+  const rounds = revealed => [{ number: 1, song: { title: 'Cançó A', artist: 'Artista', durationMs: 200000 }, revealed }];
   const game = (mode, revealed) => ({
     gameType: 'bingo',
     config: { lyrics: mode },
     status: 'playing',
-    drawn: drawn(revealed),
+    rounds: rounds(revealed),
     playback: { offsetMs: 500 }
   });
   assert.strictEqual((await lyrics.lyricsPayload(game('after-reveal', false))).available, false);
@@ -136,10 +136,15 @@ async function unit() {
   assert.strictEqual((await lyrics.lyricsPayload(game('always', false))).available, true);
   assert.strictEqual((await lyrics.lyricsPayload(game('off', true))).available, false);
   assert.strictEqual(
-    (await lyrics.lyricsPayload({ ...game('always', false), drawn: [{ title: 'Inexistent', artist: 'Z', revealed: false }] })).available,
+    (
+      await lyrics.lyricsPayload({
+        ...game('always', false),
+        rounds: [{ number: 1, song: { title: 'Inexistent', artist: 'Z' }, revealed: false }]
+      })
+    ).available,
     false
   );
-  assert.strictEqual((await lyrics.lyricsPayload({ ...game('always', false), drawn: [] })).available, false);
+  assert.strictEqual((await lyrics.lyricsPayload({ ...game('always', false), rounds: [] })).available, false);
 
   // Rellotge de reproducció
   const clock = playback.startPlayback(null, 1000);

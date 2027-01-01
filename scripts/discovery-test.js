@@ -6,6 +6,7 @@ for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE
   process.env[key] = '';
 
 const http = require('http');
+const { startRound } = require('../server/rounds');
 const assert = require('assert');
 const { handleHttpRequest } = require('../server/http');
 const { normalizePlaylistDisplay } = require('../server/games-catalog');
@@ -91,7 +92,8 @@ async function main() {
     assert.deepStrictEqual(created.data.playlistDisplay, { show: true, onlyDiscovered: false });
     const id = created.data.id;
     const limitedGame = games.get(limited.data.id);
-    limitedGame.drawn.push({ title: 'first', artist: 'artist one' }, { title: 'second', artist: 'artist two' });
+    startRound(limitedGame, { song: { title: 'first', artist: 'artist one' } });
+    startRound(limitedGame, { song: { title: 'second', artist: 'artist two' } });
     const exhausted = await call(base, `/api/games/${limited.data.id}/draw`, {});
     assert.strictEqual(exhausted.status, 400);
     assert.match(exhausted.data.error, /límit de cançons/);
@@ -122,11 +124,9 @@ async function main() {
     ).data;
     assert.strictEqual((await call(base, `/api/games/${only.id}/songs`, null, 'GET')).data.songs.length, 0);
     const stored = games.get(only.id);
-    stored.drawn.push(
-      { number: 1, playlistNumber: 7, title: 'a', artist: 'b', revealed: true },
-      { number: 2, playlistNumber: 3, title: 'c', artist: 'd', revealed: true },
-      { number: 3, playlistNumber: 9, title: 'e', artist: 'f', revealed: false }
-    );
+    startRound(stored, { playlistNumber: 7, song: { title: 'a', artist: 'b' }, revealed: true });
+    startRound(stored, { playlistNumber: 3, song: { title: 'c', artist: 'd' }, revealed: true });
+    startRound(stored, { playlistNumber: 9, song: { title: 'e', artist: 'f' } });
     const partial = (await call(base, `/api/games/${only.id}/songs`, null, 'GET')).data.songs.map(song => song.number);
     assert.deepStrictEqual(partial, [3, 7]);
 
@@ -153,10 +153,8 @@ async function main() {
     assert.strictEqual(bingoSongs.songs.length, Math.min(playlist.songCount, 42));
     assert.deepStrictEqual(Object.keys(bingoSongs.songs[0]).sort(), ['artist', 'number', 'title']);
     const storedBingo = games.get(bingoList.id);
-    storedBingo.drawn.push(
-      { number: 1, playlistNumber: 5, title: 'a', artist: 'b', revealed: true },
-      { number: 2, playlistNumber: 2, title: 'c', artist: 'd', revealed: false }
-    );
+    startRound(storedBingo, { playlistNumber: 5, song: { title: 'a', artist: 'b' }, revealed: true });
+    startRound(storedBingo, { playlistNumber: 2, song: { title: 'c', artist: 'd' } });
     assert.deepStrictEqual(
       (await call(base, `/api/games/${bingoList.id}/songs`, null, 'GET')).data.songs.map(song => song.number),
       [5]

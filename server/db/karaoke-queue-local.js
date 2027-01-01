@@ -28,7 +28,7 @@ async function enqueueRequest(game, { participantId = null, name, song }) {
 async function cancelRequest(game, requestId, participantId = null) {
   const queue = (game.karaokeQueue ||= []);
   const index = queue.findIndex(item => item.id === requestId);
-  if (index < 0) return (game.drawn || []).some(song => song.requestId === requestId) ? 'started' : 'not_found';
+  if (index < 0) return (game.rounds || []).some(round => round.extra?.karaoke?.requestId === requestId) ? 'started' : 'not_found';
   if (participantId && queue[index].participantId !== participantId) return 'forbidden';
   queue.splice(index, 1);
   await saveGame(game);

@@ -5,10 +5,11 @@ const { configForGame } = require('./games-catalog');
 const { publicPlayback } = require('./lyrics/playback');
 const { KARAOKE_MAX_QUEUE } = require('./config');
 const { HITSTER_COLORS } = require('./games-catalog');
+const { currentRound, hitsterOf, drawnItems, roundTimer, usedSoundtrackIds } = require('./rounds');
 
 // Vista pública del Karaoke: cap token ni identificador de jugador. `mine` només es calcula si el jugador s'identifica.
 function karaokeView(game, audience, playerId) {
-  const current = game.drawn.at(-1);
+  const current = drawnItems(game).at(-1);
   return {
     maxQueue: KARAOKE_MAX_QUEUE,
     queue: (game.karaokeQueue || []).map(item => ({
@@ -31,12 +32,13 @@ function karaokeView(game, audience, playerId) {
 }
 
 function publicGame(game, audience = 'admin', { playerId = null, tv = false } = {}) {
+  const items = drawnItems(game);
   const drawn =
     audience === 'player'
-      ? game.drawn.map(song => ({ playlistNumber: song.playlistNumber }))
+      ? items.map(song => ({ playlistNumber: song.playlistNumber }))
       : audience === 'screen'
-        ? game.drawn.map(song => (song.revealed ? song : {}))
-        : game.drawn;
+        ? items.map(song => (song.revealed ? song : {}))
+        : items;
   const players = game.players.map(({ joinTokenHash, connectedAt, lastSeenAt, ...player }) => player);
   const result = {
     id: game.id,
@@ -57,12 +59,14 @@ function publicGame(game, audience = 'admin', { playerId = null, tv = false } = 
     ...(audience === 'admin' ? { deviceId: game.deviceId || null, playbackWarning: game.playbackWarning || null } : {})
   };
   if (['hitster-bso', 'hitster-custom'].includes(game.gameType)) result.hitster = hitsterView(game, audience, playerId, tv);
+  else if (audience !== 'player') result.timer = roundTimer(game);
   return result;
 }
 
 function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
-  const hitster = game.hitster || { usedSoundtrackIds: [], currentRound: null };
-  const round = hitster.currentRound;
+  const hitster = game.hitster || {};
+  const current = currentRound(game);
+  const round = hitsterOf(current);
   if (!round)
     return {
       colors: HITSTER_COLORS,
@@ -86,11 +90,11 @@ function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
       : {})
   }));
   const base = {
-    id: round.id,
+    id: current.id,
     color: round.color,
-    startedAt: round.startedAt,
-    deadlineAt: round.deadlineAt,
-    timerPausedAt: round.timerPausedAt || null,
+    startedAt: current.startedAt,
+    deadlineAt: current.deadlineAt,
+    timerPausedAt: current.timerPausedAt || null,
     pauseRequestedAt: round.pauseRequestedAt || null,
     playbackPausedAt: round.playbackPausedAt || null,
     playbackPauseError: round.playbackPauseError || null,
@@ -101,20 +105,20 @@ function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
     answers
   };
   base.prepare = hitster.prepare || null;
-  if (audience === 'admin') base.number = (hitster.usedSoundtrackIds || []).length;
+  if (audience === 'admin') base.number = usedSoundtrackIds(game).length;
   base.question = round.question;
   if (audience === 'admin') {
     base.soundtrack = round.soundtrack;
-    base.cover = round.image || round.playback?.image || round.soundtrack?.image || round.soundtrack?.cover || null;
+    base.cover = current.song.cover || round.soundtrack?.image || round.soundtrack?.cover || null;
   }
   if (round.status !== 'answering') {
-    if (game.gameType === 'hitster-custom' && (audience === 'admin' || isLinkedTv)) base.review = hitster.review || null;
+    if (game.gameType === 'hitster-custom' && (audience === 'admin' || isLinkedTv)) base.review = round.review || null;
     // Rondes revelades abans d'afegir els camps de cançó a la solució: es completen des de la pista.
     base.solution =
       round.solution && round.kind !== 'music' && round.solution.songTitle === undefined && round.soundtrack
         ? { ...round.solution, songTitle: round.soundtrack.trackTitle || null, songArtist: round.soundtrack.albumTitle || 'Banda sonora' }
         : round.solution;
-    base.cover = round.image || round.playback?.image || null;
+    base.cover = current.song.cover || null;
   }
   return {
     colors: HITSTER_COLORS,
@@ -230,7 +234,7 @@ function createCard(game, playerId) {
       .sort((first, second) => Number(first.number) - Number(second.number));
     selectedRows.forEach((row, index) => songByPosition.set(`${row}-${column}`, songs[index]));
   }
-  const drawnNumbers = new Set((game.drawn || []).map(song => String(song.playlistNumber ?? song.number ?? '')));
+  const drawnNumbers = new Set((game.rounds || []).map(round => String(round.playlistNumber ?? round.number ?? '')));
   const cells = [];
   for (let row = 0; row < rowCount; row++)
     for (let column = 0; column < columns; column++) {
@@ -269,7 +273,7 @@ function createHitsterCard(playerId) {
 }
 
 function syncDrawnMarks(game, card) {
-  const drawnNumbers = new Set((game.drawn || []).map(song => String(song.playlistNumber ?? song.number ?? '')));
+  const drawnNumbers = new Set((game.rounds || []).map(round => String(round.playlistNumber ?? round.number ?? '')));
   for (const cell of card.cells || []) if (!cell.empty && drawnNumbers.has(String(cell.number))) cell.marked = true;
   return card;
 }

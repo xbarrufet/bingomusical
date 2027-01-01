@@ -9,6 +9,7 @@
     "test:local-persistence": "BINGO_SQLITE_PATH=:memory: node scripts/local-persistence-test.js",
     "test:sqlite": "BINGO_SQLITE_PATH=:memory: node scripts/sqlite-store-test.js",
     "test:smoke": "BINGO_SQLITE_PATH=:memory: node scripts/smoke-test.js",
+    "test:rounds": "BINGO_SQLITE_PATH=:memory: node scripts/rounds-test.js",
     "test:wizard": "BINGO_SQLITE_PATH=:memory: node scripts/wizard-config-test.js",
     "test:tv-sessions": "BINGO_SQLITE_PATH=:memory: node scripts/tv-sessions-test.js",
     "test:smarttv": "BINGO_SQLITE_PATH=:memory: node scripts/smarttv-test.js",

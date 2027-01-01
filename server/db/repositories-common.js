@@ -11,16 +11,10 @@ function playlistFromSnapshot(snapshot) {
   return snapshot || { id: 'unknown', name: 'Playlist', songs: [], songCount: 0 };
 }
 
-function hydrateGame(gameRow, participantRows, cardRows, drawRows) {
+function hydrateGame(gameRow, participantRows, cardRows) {
   const gameType = gameRow.game_type || 'bingo';
   const config = configForGame({ gameType, config: gameRow.game_config });
   const cards = new Map(cardRows.map(row => [row.participant_id, row.cells]));
-  const draws = drawRows.map(row => ({
-    ...(row.song_snapshot || {}),
-    playlistNumber: row.playlist_number,
-    revealed: row.revealed,
-    at: new Date(row.drawn_at).getTime()
-  }));
   return {
     id: gameRow.id,
     groupId: gameRow.group_id,
@@ -33,7 +27,7 @@ function hydrateGame(gameRow, participantRows, cardRows, drawRows) {
     cardFields: gameRow.card_fields || ['number', 'title', 'artist'],
     maxSongs: playlistFromSnapshot(gameRow.playlist_snapshot).songs?.length || 0,
     status: gameRow.status,
-    drawn: draws,
+    rounds: Array.isArray(gameRow.rounds) ? gameRow.rounds : [],
     paused: Boolean(gameRow.paused),
     revealed: Boolean(gameRow.revealed),
     playback: gameRow.playback || null,

@@ -4,18 +4,19 @@ const { saveGame } = require('../../db/repositories');
 const { publicGame } = require('../../game');
 const { fail } = require('../errors');
 const { gameLog } = require('../game-log');
+const { currentHitster } = require('../../rounds');
 
 function currentReview(game) {
-  const round = game.hitster?.currentRound;
+  const round = currentHitster(game);
   if (!round || game.gameType !== 'hitster-custom') fail(409, 'No hi ha cap cançó Custom activa');
-  const review = game.hitster.review;
-  if (!review || review.roundId !== round.id) fail(409, 'Les dades de revisió ja no corresponen a la cançó actual');
-  return review;
+  // La revisió viu dins la ronda a la qual pertany: no pot correspondre a una altra cançó.
+  if (!round.review) fail(409, 'Les dades de revisió ja no corresponen a la cançó actual');
+  return round.review;
 }
 
 function applyReview(game, values) {
-  const round = game.hitster.currentRound;
   const review = currentReview(game);
+  const round = currentHitster(game);
   Object.assign(review, {
     trackTitle: values.track_title,
     artistName: values.artist_name,
@@ -31,7 +32,7 @@ function applyReview(game, values) {
 
 async function editHitsterCustomData(game, data) {
   if (game.gameType !== 'hitster-custom') fail(400, 'Aquesta acció només està disponible a Hitster Custom');
-  const normalized = normalizeReview({ ...data, spotifyId: data.spotifyId || game.hitster?.review?.spotifyId });
+  const normalized = normalizeReview({ ...data, spotifyId: data.spotifyId || currentHitster(game)?.review?.spotifyId });
   applyReview(game, normalized);
   await saveGame(game);
   gameLog(game).info('hitster.data_edited', { spotifyId: normalized.spotifyId });

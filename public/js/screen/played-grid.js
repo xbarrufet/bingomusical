@@ -15,7 +15,7 @@ export function createPlayedGrid() {
   const blinking = new Map();
 
   const box = () => document.querySelector('#screen-played');
-  const numberOf = song => String(song.playlistNumber || song.number);
+  const numberOf = song => String(song.playlistNumber);
 
   // Tots els números han de ser visibles sense scroll: es tria la cel·la més gran que hi càpiga.
   const fit = () => {

@@ -22,7 +22,6 @@ const client = createClient(process.env.SUPABASE_URL, secretKey, { auth: { persi
     'participants',
     'games',
     'cards',
-    'draws',
     'marks',
     'tv_sessions',
     'karaoke_requests'

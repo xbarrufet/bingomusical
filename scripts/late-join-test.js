@@ -5,6 +5,7 @@ for (const key of ['SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE
   process.env[key] = '';
 
 const http = require('http');
+const { startRound } = require('../server/rounds');
 const assert = require('assert');
 const { handleHttpRequest } = require('../server/http');
 const { games } = require('../server/state');
@@ -40,14 +41,7 @@ async function main() {
     const songCells = anaCells.cells.filter(cell => !cell.empty);
     const unmarkedOwn = songCells[0];
     const drawnCell = songCells[1];
-    game.drawn.push({
-      number: 1,
-      playlistNumber: drawnCell.number,
-      title: drawnCell.title,
-      artist: drawnCell.artist,
-      at: Date.now(),
-      revealed: false
-    });
+    startRound(game, { playlistNumber: drawnCell.number, song: { title: drawnCell.title, artist: drawnCell.artist } });
     const manual = await call(base, `/api/games/${id}/mark`, {
       playerId: ana.player.id,
       joinToken: ana.joinToken,

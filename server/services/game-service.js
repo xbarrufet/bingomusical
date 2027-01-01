@@ -8,6 +8,7 @@ const { publicGame, createCard, syncDrawnMarks } = core;
 const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, listSpotifyDevices } = require('./spotify-service');
 const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics/lyrics');
 const { startPlayback, pausePlayback, resumePlayback, setOffset } = require('../lyrics/playback');
+const { currentRound, currentHitster, pauseRoundTimer, resumeRoundTimer, startRound } = require('../rounds');
 const { getGame, normalizePlaylistDisplay, isKaraoke, playlistLimitsFor } = require('../games-catalog');
 const { GameError, fail } = require('./errors');
 const { gameLog, sourceOf, logCardGenerated } = require('./game-log');
@@ -80,7 +81,7 @@ async function createGame(data, organizer) {
 function getSongs(game) {
   if (!game.playlistDisplay?.show) fail(404, 'Llista no disponible');
   const onlyDiscovered = Boolean(game.playlistDisplay.onlyDiscovered);
-  const revealed = new Set(game.drawn.filter(song => song.revealed).map(song => Number(song.playlistNumber)));
+  const revealed = new Set((game.rounds || []).filter(round => round.revealed).map(round => Number(round.playlistNumber)));
   const songs = (game.playlist.songs || [])
     .filter(song => !onlyDiscovered || revealed.has(Number(song.number)))
     .map(song => ({ number: song.number, title: song.title, artist: song.artist }))
@@ -96,10 +97,12 @@ async function closeGame(game, organizer) {
       gameLog(game).warn('game.spotify_pause_failed', { err: error });
     }
   }
+  const songsDrawn = game.rounds.length;
   game.status = 'finished';
   game.paused = false;
+  game.rounds = []; // els resultats de partides tancades no es guarden
   await saveGame(game);
-  gameLog(game).info('game.closed', { source: sourceOf(organizer), songsDrawn: game.drawn.length, players: game.players.length });
+  gameLog(game).info('game.closed', { source: sourceOf(organizer), songsDrawn, players: game.players.length });
   return publicGame(game);
 }
 
@@ -249,10 +252,8 @@ async function markCell(game, data) {
 
 async function pauseGame(game, organizer) {
   noteFallback(game, await pauseSpotify(organizer.id, game.deviceId));
-  if (isHitster(game)) {
-    const round = game.hitster?.currentRound;
-    if (round?.status === 'answering' && !round.timerPausedAt) round.timerPausedAt = Date.now();
-  }
+  const current = currentRound(game);
+  if (!isHitster(game) || currentHitster(game)?.status === 'answering') pauseRoundTimer(current);
   game.paused = true;
   pausePlayback(game.playback);
   await saveGame(game);
@@ -261,13 +262,7 @@ async function pauseGame(game, organizer) {
 }
 async function resumeGame(game, organizer) {
   noteFallback(game, await resumeSpotify(organizer.id, game.deviceId));
-  if (isHitster(game)) {
-    const round = game.hitster?.currentRound;
-    if (round?.status === 'answering' && round.timerPausedAt) {
-      round.deadlineAt += Date.now() - round.timerPausedAt;
-      round.timerPausedAt = null;
-    }
-  }
+  resumeRoundTimer(currentRound(game));
   game.paused = false;
   resumePlayback(game.playback);
   await saveGame(game);
@@ -291,15 +286,15 @@ async function setDevice(game, data, organizer) {
 
 async function revealSong(game, organizer) {
   assertNotKaraoke(game);
-  if (!game.drawn.length) fail(400, 'Encara no hi ha cap cançó per revelar');
+  const round = currentRound(game);
+  if (!round) fail(400, 'Encara no hi ha cap cançó per revelar');
   game.revealed = true;
-  const song = game.drawn.at(-1);
-  song.revealed = true;
+  round.revealed = true;
   await saveGame(game);
   gameLog(game).info('song.revealed', {
-    number: song.number,
-    playlistNumber: song.playlistNumber,
-    title: song.title,
+    number: round.number,
+    playlistNumber: round.playlistNumber,
+    title: round.song.title,
     source: sourceOf(organizer)
   });
   return publicGame(game);
@@ -307,10 +302,12 @@ async function revealSong(game, organizer) {
 
 async function drawSong(game, organizer) {
   assertNotKaraoke(game);
-  if (game.gameType === 'discovery' && game.config?.songLimitEnabled === true && game.drawn.length >= game.config.songLimit)
+  if (game.gameType === 'discovery' && game.config?.songLimitEnabled === true && game.rounds.length >= game.config.songLimit)
     fail(400, 'Ja s’ha assolit el límit de cançons configurat');
-  if (game.drawn.length >= game.maxSongs) fail(400, 'Ja s’han extret totes les cançons configurades');
-  const remaining = game.playlist.songs.filter(song => !game.drawn.some(d => d.title === song.title && d.artist === song.artist));
+  if (game.rounds.length >= game.maxSongs) fail(400, 'Ja s’han extret totes les cançons configurades');
+  const remaining = game.playlist.songs.filter(
+    song => !game.rounds.some(r => r.song.title === song.title && r.song.artist === song.artist)
+  );
   const selected = remaining[Math.floor(Math.random() * remaining.length)];
   // La lletra es busca en paral·lel a la reproducció; no la retarda i, si falla, la jugada continua.
   const lyricsTask = lyricsMode(game) === 'off' ? null : ensureLyrics(selected);
@@ -330,22 +327,22 @@ async function drawSong(game, organizer) {
   game.paused = false;
   game.revealed = false;
   game.playback = startPlayback(null, Date.now()); // cada cançó comença amb la sincronització a zero
-  game.drawn.push({
-    number: game.drawn.length + 1,
+  startRound(game, {
     playlistNumber: selected.number,
-    title: selected.title,
-    artist: selected.artist,
-    year: playback.year || selected.year || null,
-    image: playback.image,
-    spotifyUri: playback.uri,
-    durationMs: playback.durationMs || selected.durationMs || null,
-    at: Date.now(),
-    revealed: false
+    song: {
+      spotifyId: selected.spotifyId,
+      title: selected.title,
+      artist: selected.artist,
+      year: playback.year || selected.year || null,
+      cover: playback.image,
+      uri: playback.uri,
+      durationMs: playback.durationMs || selected.durationMs || null
+    }
   });
   if (lyricsTask) await Promise.race([lyricsTask, new Promise(resolve => setTimeout(resolve, LYRICS_DRAW_WAIT_MS))]);
   await saveGame(game);
   gameLog(game).info('song.drawn', {
-    number: game.drawn.length,
+    number: game.rounds.length,
     playlistNumber: selected.number,
     title: selected.title,
     source: sourceOf(organizer)

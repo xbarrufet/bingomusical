@@ -33,7 +33,7 @@ async function createDiscoveryGame({ gameType, config, playlist, playlistDisplay
     maxSongs: playlist.songs.length || count,
     playlistDisplay,
     status: 'playing',
-    drawn: [],
+    rounds: [],
     paused: false,
     revealed: false,
     createdAt: Date.now(),
