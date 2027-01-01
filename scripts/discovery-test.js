@@ -124,8 +124,8 @@ async function main() {
     ).data;
     assert.strictEqual((await call(base, `/api/games/${only.id}/songs`, null, 'GET')).data.songs.length, 0);
     const stored = games.get(only.id);
-    startRound(stored, { playlistNumber: 7, song: { title: 'a', artist: 'b' }, revealed: true });
-    startRound(stored, { playlistNumber: 3, song: { title: 'c', artist: 'd' }, revealed: true });
+    startRound(stored, { playlistNumber: 7, song: { title: 'a', artist: 'b' }, status: 'revealed' });
+    startRound(stored, { playlistNumber: 3, song: { title: 'c', artist: 'd' }, status: 'revealed' });
     startRound(stored, { playlistNumber: 9, song: { title: 'e', artist: 'f' } });
     const partial = (await call(base, `/api/games/${only.id}/songs`, null, 'GET')).data.songs.map(song => song.number);
     assert.deepStrictEqual(partial, [3, 7]);
@@ -153,7 +153,7 @@ async function main() {
     assert.strictEqual(bingoSongs.songs.length, Math.min(playlist.songCount, 42));
     assert.deepStrictEqual(Object.keys(bingoSongs.songs[0]).sort(), ['artist', 'number', 'title']);
     const storedBingo = games.get(bingoList.id);
-    startRound(storedBingo, { playlistNumber: 5, song: { title: 'a', artist: 'b' }, revealed: true });
+    startRound(storedBingo, { playlistNumber: 5, song: { title: 'a', artist: 'b' }, status: 'revealed' });
     startRound(storedBingo, { playlistNumber: 2, song: { title: 'c', artist: 'd' } });
     assert.deepStrictEqual(
       (await call(base, `/api/games/${bingoList.id}/songs`, null, 'GET')).data.songs.map(song => song.number),

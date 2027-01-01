@@ -140,8 +140,10 @@ Tots els jocs desen l'historial a `game.rounds[]` i la ronda actual és l'últim
 
 ```text
 { id, number, playlistNumber|null, song: { spotifyId, uri, title, artist, year, cover, durationMs },
-  startedAt, revealed, deadlineAt?, timerPausedAt?, extra?: { hitster } }
+  startedAt, status, deadlineAt?, timerPausedAt?, extra?: { hitster } }
 ```
+
+`status` és l'única font de veritat del revelat, igual per a tots els jocs: `answering` (sense revelar), `revealed` i, a Hitster, `confirmed` (respostes validades i confirmades). Una ronda és revelada quan no és `answering`. El `revealed` que veuen els clients (a la partida i a cada element de `drawn`) es deriva d'aquest estat; ja no es desa cap `revealed` ni a la ronda ni a la partida. Les partides desades amb el format antic (`round.revealed`, `extra.hitster.status`, `game.revealed`) es normalitzen en carregar-les (`normalizeRoundStatus`).
 
 - `startRound(game, {...})` afegeix la ronda i fixa `deadlineAt` si el joc té temps per cançó (`config.songSeconds`).
 - `pauseRoundTimer` / `resumeRoundTimer` són el mateix mecanisme per a Hitster i per al compte enrere informatiu de Bingo i Descobriment.
@@ -202,7 +204,7 @@ hitster_hits_tracks                   (catàleg pla de Hits, un registre per spo
 | `spotify_credentials` | `client_id` en clar i `client_secret_encrypted` (AES-256-GCM). |
 | `spotify_connections` | `refresh_token_encrypted`, `spotify_user_id` i *scopes*. |
 | `groups`, `participants` | Sala i jugadors. `participants` té `join_token_hash` i `last_seen_at` (presència). |
-| `games` | Estat, snapshot de la playlist, camps del cartró, `game_type`, `game_config`, `paused`, `revealed`, `playback` i `rounds` (jsonb: historial de rondes, només per recuperar partides obertes; s'esborra en tancar la partida). |
+| `games` | Estat, snapshot de la playlist, camps del cartró, `game_type`, `game_config`, `paused`, `playback` i `rounds` (jsonb: historial de rondes, només per recuperar partides obertes; s'esborra en tancar la partida). La columna `revealed` ja no s'escriu ni es llegeix; es conserva sense ús fins a una migració posterior. |
 | `cards`, `marks` | Cartrons (JSON de caselles) i marques idempotents. |
 | `song_lyrics` | Lletres LRC per cançó, incloent cache negatiu. |
 | `tv_sessions` | Sessions de Smart TV: codi de vinculació, `secret_hash` (només el hash) i `game_id`. |
@@ -313,8 +315,8 @@ POST /draw   : tria a l'atzar una cançó no extreta
                Spotify: usa el dispositiu triat (game.deviceId) si és disponible i no restringit; si no, el dispositiu actiu
                (i la resposta porta playbackWarning); la reprodueix. Si la llista és buida, reintenta (3 cops,
                700 ms); si el play dona 404 (dispositiu adormit), hi transfereix la reproducció i ho repeteix 1 cop
-               afegeix una ronda (`startRound`, revealed = false), paused = false, reinicia el rellotge de playback
-POST /reveal : marca l'última com a revelada  (la TV ja en mostra les dades)
+               afegeix una ronda (`startRound`, status = `answering`), paused = false, reinicia el rellotge de playback
+POST /reveal : la ronda actual passa a `revealed`  (la TV ja en mostra les dades)
 POST /pause, /resume : ordre a Spotify (al dispositiu triat, amb el mateix fallback) + actualitza paused i el rellotge
 POST /device : { deviceId } tria el dispositiu de Spotify (null = automàtic); 400 si no és al llistat o és restringit;
                es desa a game_config.deviceId; la TV no el pot canviar (403)

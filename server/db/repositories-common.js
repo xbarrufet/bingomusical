@@ -2,6 +2,7 @@
 // partides des de files de Supabase, hash dels tokens de jugador i regles de caducitat de la cache de lletres.
 const crypto = require('crypto');
 const { configForGame, canonicalGameType } = require('../games-catalog');
+const { normalizeRoundStatus } = require('../rounds');
 
 function normalizeId(id) {
   return String(id || '').toUpperCase();
@@ -15,7 +16,7 @@ function hydrateGame(gameRow, participantRows, cardRows) {
   const gameType = canonicalGameType(gameRow.game_type || 'bingo');
   const config = configForGame({ gameType, config: gameRow.game_config });
   const cards = new Map(cardRows.map(row => [row.participant_id, row.cells]));
-  return {
+  return normalizeRoundStatus({
     id: gameRow.id,
     groupId: gameRow.group_id,
     hostId: gameRow.host_id || null,
@@ -29,7 +30,6 @@ function hydrateGame(gameRow, participantRows, cardRows) {
     status: gameRow.status,
     rounds: Array.isArray(gameRow.rounds) ? gameRow.rounds : [],
     paused: Boolean(gameRow.paused),
-    revealed: Boolean(gameRow.revealed),
     playback: gameRow.playback || null,
     hitster: gameRow.game_config?.hitster || null,
     musicbrainzContact: gameRow.game_config?.musicbrainzContact || null,
@@ -50,7 +50,7 @@ function hydrateGame(gameRow, participantRows, cardRows) {
           }
         : null
     }))
-  };
+  });
 }
 
 function tokenHash(token) {

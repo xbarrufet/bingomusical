@@ -1,7 +1,7 @@
 const { readLyricsCache: readCache, writeLyricsCache: writeCache, lyricsMemoryCache: memoryCache } = require('../db/repositories');
 const { configForGame, canonicalGameType } = require('../games-catalog');
 const { createLrclibClient, defaultClient } = require('./lrclib-client');
-const { currentRound } = require('../rounds');
+const { currentRound, isRevealed } = require('../rounds');
 
 function normalizeText(value) {
   return String(value || '')
@@ -162,7 +162,7 @@ async function lyricsPayload(game, options = {}) {
   const last = currentRound(game);
   const base = { mode, available: false, number: game.rounds?.length || 0, offsetMs: game.playback?.offsetMs || 0 };
   if (mode === 'off' || game.status !== 'playing' || !last) return base;
-  if (mode === 'after-reveal' && !last.revealed) return base;
+  if (mode === 'after-reveal' && !isRevealed(last)) return base;
   const song = { title: last.song.title, artist: last.song.artist, durationMs: last.song.durationMs };
   const record = await ensureLyrics(song, options);
   if (record.status !== 'found') return base;

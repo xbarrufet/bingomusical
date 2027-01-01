@@ -8,7 +8,7 @@ const { publicGame, createCard, syncDrawnMarks } = core;
 const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, listSpotifyDevices } = require('./spotify-service');
 const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics/lyrics');
 const { startPlayback, pausePlayback, resumePlayback, setOffset } = require('../lyrics/playback');
-const { currentRound, currentHitster, pauseRoundTimer, resumeRoundTimer, startRound } = require('../rounds');
+const { currentRound, isRevealed, pauseRoundTimer, resumeRoundTimer, startRound } = require('../rounds');
 const { familyOf, getGame, maxPlayersFor, normalizePlaylistDisplay, playlistLimitsFor } = require('../games-catalog');
 const { GameError, fail } = require('./errors');
 const { gameLog, sourceOf, logCardGenerated } = require('./game-log');
@@ -56,7 +56,7 @@ const FAMILIES = {
     start: game => startHitsterGame(game),
     markCell: markHitsterCell,
     tick: hitsterTick,
-    timerRuns: game => currentHitster(game)?.status === 'answering'
+    timerRuns: game => currentRound(game)?.status === 'answering'
   }
 };
 const familyHandlers = game => FAMILIES[familyOf(game)];
@@ -109,7 +109,7 @@ async function createGame(data, organizer) {
 function getSongs(game) {
   if (!game.playlistDisplay?.show) fail(404, 'Llista no disponible');
   const onlyDiscovered = Boolean(game.playlistDisplay.onlyDiscovered);
-  const revealed = new Set((game.rounds || []).filter(round => round.revealed).map(round => Number(round.playlistNumber)));
+  const revealed = new Set((game.rounds || []).filter(isRevealed).map(round => Number(round.playlistNumber)));
   const songs = (game.playlist.songs || [])
     .filter(song => !onlyDiscovered || revealed.has(Number(song.number)))
     .map(song => ({ number: song.number, title: song.title, artist: song.artist }))
@@ -311,8 +311,7 @@ async function setDevice(game, data, organizer) {
 async function revealSong(game, organizer) {
   const round = currentRound(game);
   if (!round) fail(400, 'Encara no hi ha cap cançó per revelar');
-  game.revealed = true;
-  round.revealed = true;
+  round.status = 'revealed';
   await saveGame(game);
   gameLog(game).info('song.revealed', {
     number: round.number,
@@ -347,7 +346,6 @@ async function drawSong(game, organizer) {
   }
   noteFallback(game, playback);
   game.paused = false;
-  game.revealed = false;
   game.playback = startPlayback(null, Date.now()); // cada cançó comença amb la sincronització a zero
   startRound(game, {
     playlistNumber: selected.number,

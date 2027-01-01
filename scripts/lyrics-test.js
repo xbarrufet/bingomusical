@@ -115,7 +115,9 @@ async function unit() {
   assert.strictEqual(lyrics.lyricsMode({ gameType: 'hitster-hits', config: { lyrics: 'always' } }), 'off', 'Hitster no descarrega lletres');
 
   // Visibilitat segons el mode
-  const rounds = revealed => [{ number: 1, song: { title: 'Cançó A', artist: 'Artista', durationMs: 200000 }, revealed }];
+  const rounds = revealed => [
+    { number: 1, song: { title: 'Cançó A', artist: 'Artista', durationMs: 200000 }, status: revealed ? 'revealed' : 'answering' }
+  ];
   const game = (mode, revealed) => ({
     gameType: 'bingo',
     config: { lyrics: mode },
@@ -129,13 +131,16 @@ async function unit() {
   assert.strictEqual(afterReveal.synced, true);
   assert.strictEqual(afterReveal.lines.length, 3);
   assert.strictEqual(afterReveal.offsetMs, 500);
+  const confirmed = game('after-reveal', true);
+  confirmed.rounds[0].status = 'confirmed';
+  assert.strictEqual((await lyrics.lyricsPayload(confirmed)).available, true, 'una ronda confirmada també compta com a revelada');
   assert.strictEqual((await lyrics.lyricsPayload(game('always', false))).available, true);
   assert.strictEqual((await lyrics.lyricsPayload(game('off', true))).available, false);
   assert.strictEqual(
     (
       await lyrics.lyricsPayload({
         ...game('always', false),
-        rounds: [{ number: 1, song: { title: 'Inexistent', artist: 'Z' }, revealed: false }]
+        rounds: [{ number: 1, song: { title: 'Inexistent', artist: 'Z' }, status: 'answering' }]
       })
     ).available,
     false

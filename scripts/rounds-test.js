@@ -18,7 +18,6 @@ const baseGame = (gameType, config = {}) => ({
   config,
   status: 'lobby',
   paused: false,
-  revealed: false,
   playlist: { id: 'p', name: 'P', songs: [] },
   cardFields: [],
   maxSongs: 10,
@@ -44,7 +43,7 @@ function testHistoryAndCurrent() {
 
 function testPublicDrawnIsDerived() {
   const game = baseGame('bingo');
-  rounds.startRound(game, { playlistNumber: 7, song: { title: 'A', artist: 'X' }, revealed: true });
+  rounds.startRound(game, { playlistNumber: 7, song: { title: 'A', artist: 'X' }, status: 'revealed' });
   rounds.startRound(game, { playlistNumber: 3, song: { title: 'B', artist: 'Y' } });
   const admin = publicGame(game, 'admin');
   assert.deepStrictEqual(
@@ -60,7 +59,7 @@ function testPublicDrawnIsDerived() {
 
 function testPlaylistNumberFallsBackToOrder() {
   const game = baseGame('discovery');
-  rounds.startRound(game, { song: { title: 'K', artist: 'Z' }, revealed: true });
+  rounds.startRound(game, { song: { title: 'K', artist: 'Z' }, status: 'revealed' });
   const [item] = publicGame(game, 'admin').drawn;
   assert.strictEqual(item.playlistNumber, 1);
   assert.ok(!('requestedBy' in item) && !('requestId' in item), 'drawn ja no porta camps de Karaoke');
@@ -71,7 +70,7 @@ function testHitsterRoundsAreNotDrawn() {
   game.hitster = {};
   rounds.startRound(game, {
     song: { title: 'H', artist: 'Q' },
-    extra: { hitster: { kind: 'music', soundtrack: { id: 'abc', trackTitle: 'H' }, color: 'green', status: 'answering', answers: [] } }
+    extra: { hitster: { kind: 'music', soundtrack: { id: 'abc', trackTitle: 'H' }, color: 'green', answers: [] } }
   });
   game.status = 'playing';
   game.playback = { startedAt: Date.now(), pausedAt: null, pausedMs: 0, offsetMs: 0 };
@@ -142,6 +141,66 @@ function testHydrateReadsRounds() {
   assert.deepStrictEqual(hydrateGame(row, [], []).rounds, []);
   const stored = [{ id: 'r', number: 1, song: { title: 'A' } }];
   assert.deepStrictEqual(hydrateGame({ ...row, rounds: stored }, [], []).rounds, stored);
+  // Fila de Supabase amb rondes antigues (`revealed` a la ronda): es carreguen amb `status` i sense el camp antic
+  const old = hydrateGame({ ...row, revealed: true, rounds: [{ id: 'o', number: 1, song: { title: 'A' }, revealed: true }] }, [], []);
+  assert.strictEqual(old.rounds[0].status, 'revealed');
+  assert.strictEqual('revealed' in old.rounds[0], false);
+  assert.strictEqual('revealed' in old, false, 'la partida ja no porta `revealed`');
+}
+
+function testRevealStatus() {
+  const bingo = baseGame('bingo');
+  assert.strictEqual(publicGame(bingo, 'admin').revealed, false, 'sense ronda no hi ha res revelat');
+  const round = rounds.startRound(bingo, { playlistNumber: 1, song: { title: 'A', artist: 'X' } });
+  assert.strictEqual(round.status, 'answering');
+  assert.strictEqual('revealed' in round, false, 'la ronda ja no desa `revealed`');
+  assert.strictEqual(publicGame(bingo, 'admin').revealed, false);
+  round.status = 'revealed';
+  assert.strictEqual(publicGame(bingo, 'admin').revealed, true);
+  assert.strictEqual(publicGame(bingo, 'admin').drawn[0].revealed, true);
+
+  // Hitster: «revelada» és qualsevol estat que no sigui `answering` (inclòs `confirmed`)
+  const hitster = baseGame('hitster-bso');
+  hitster.hitster = {};
+  const hitsterRound = rounds.startRound(hitster, {
+    song: { title: 'H', artist: 'Q' },
+    extra: { hitster: { kind: 'bso', soundtrack: { id: 'x' }, color: 'green', answers: [] } }
+  });
+  assert.strictEqual(publicGame(hitster, 'admin').revealed, false);
+  assert.strictEqual(publicGame(hitster, 'admin').hitster.round.status, 'answering');
+  for (const status of ['revealed', 'confirmed']) {
+    hitsterRound.status = status;
+    assert.strictEqual(publicGame(hitster, 'admin').revealed, true, status);
+    assert.strictEqual(publicGame(hitster, 'admin').hitster.round.status, status);
+  }
+}
+
+function testNormalizeLegacyRoundStatus() {
+  const legacy = () => ({
+    revealed: true,
+    rounds: [
+      { number: 1, song: {}, revealed: true },
+      { number: 2, song: {}, revealed: false, extra: { hitster: { status: 'confirmed', color: 'green' } } },
+      { number: 3, song: {}, revealed: false },
+      { number: 4, song: {}, revealed: false }
+    ]
+  });
+  const game = rounds.normalizeRoundStatus(legacy());
+  assert.deepStrictEqual(
+    game.rounds.map(round => round.status),
+    ['revealed', 'confirmed', 'answering', 'revealed'],
+    "cada ronda es deriva de round.revealed, de extra.hitster.status o, a l'última, de game.revealed"
+  );
+  assert.ok(
+    game.rounds.every(round => !('revealed' in round)),
+    "el camp antic de la ronda s'elimina"
+  );
+  assert.strictEqual('status' in game.rounds[1].extra.hitster, false, "extra.hitster.status s'elimina");
+  assert.strictEqual('revealed' in game, false, "game.revealed s'elimina");
+  const again = JSON.stringify(game);
+  assert.strictEqual(JSON.stringify(rounds.normalizeRoundStatus(game)), again, 'és idempotent');
+  const fresh = rounds.normalizeRoundStatus({ rounds: [{ number: 1, song: {}, status: 'answering' }] });
+  assert.strictEqual(fresh.rounds[0].status, 'answering', 'una ronda amb estat no es toca');
 }
 
 async function main() {
@@ -153,6 +212,8 @@ async function main() {
   testSongSecondsConfig();
   await testCloseDropsRounds();
   testHydrateReadsRounds();
+  testRevealStatus();
+  testNormalizeLegacyRoundStatus();
   console.log('Rounds test OK · historial, vista derivada, temps opcional, tancament i hidratació');
 }
 

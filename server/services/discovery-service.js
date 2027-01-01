@@ -35,7 +35,6 @@ async function createDiscoveryGame({ gameType, config, playlist, playlistDisplay
     status: 'playing',
     rounds: [],
     paused: false,
-    revealed: false,
     createdAt: Date.now(),
     players: []
   };

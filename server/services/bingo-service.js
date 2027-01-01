@@ -41,7 +41,6 @@ async function createBingoGame({ data, gameType, config, playlist, playlistDispl
     status: 'lobby',
     rounds: [],
     paused: false,
-    revealed: false,
     createdAt: Date.now(),
     players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null }))
   };

@@ -22,7 +22,6 @@ const game = (id, players, deadlineAt = Date.now() + 60000) => ({
   config: { difficulty: 'basic', songSeconds: 25 },
   status: 'playing',
   paused: false,
-  revealed: false,
   playlist: { id: 'unit', name: 'Unit', songs: [] },
   cardFields: [],
   maxSongs: 0,
@@ -33,7 +32,7 @@ const game = (id, players, deadlineAt = Date.now() + 60000) => ({
       playlistNumber: null,
       song: { title: 'Cançó', artist: 'Banda sonora' },
       startedAt: Date.now(),
-      revealed: false,
+      status: 'answering',
       deadlineAt,
       extra: {
         hitster: {
@@ -41,7 +40,6 @@ const game = (id, players, deadlineAt = Date.now() + 60000) => ({
           soundtrack,
           color: 'yellow',
           question: { type: 'title', text: 'Títol?' },
-          status: 'answering',
           answers: [],
           requiredPlayerIds: players.map(player => player.id)
         }
@@ -61,7 +59,7 @@ async function main() {
   await answerHitster(active, { playerId: 'p1', value: 'Resposta 1' });
   await answerHitster(active, { playerId: 'p2', value: 'Resposta 2' });
   // Tots han respost: la ronda continua oberta fins que es revela.
-  assert.strictEqual(hitsterOf(currentRound(active)).status, 'answering');
+  assert.strictEqual(currentRound(active).status, 'answering');
   await assert.rejects(() => resolveHitsterAnswer(active, { playerId: 'p1', correct: true }), /revelar/);
 
   // Deadline: només es pausa (una vegada) i la ronda segueix oberta.
@@ -78,10 +76,10 @@ async function main() {
 
   // Revela: tanca respostes, mostra solució, idempotent.
   await revealHitsterRound(expired);
-  assert.strictEqual(hitsterOf(currentRound(expired)).status, 'revealed');
+  assert.strictEqual(currentRound(expired).status, 'revealed');
   assert.ok(hitsterOf(currentRound(expired)).solution);
   await revealHitsterRound(expired);
-  assert.strictEqual(hitsterOf(currentRound(expired)).status, 'revealed');
+  assert.strictEqual(currentRound(expired).status, 'revealed');
   await assert.rejects(() => answerHitster(expired, { playerId: 'p2', value: 'Molt tard' }), /temps de resposta|ronda/);
 
   // La cançó següent queda bloquejada fins revelar.
