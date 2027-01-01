@@ -593,3 +593,6 @@ body:has(.card-page) #app { max-width:none; width:100%; margin:0; padding:0; }
 .screen-sync-box .tv-control:focus-visible { outline:3px solid #fff; outline-offset:2px; background:#ec197f; }
 .screen-played-zone { align-self:stretch; width:100%; }
 #screen-play-box .tv-controls-row[hidden] { display:none; }
+
+.wizard-field-time input { width:5ch; box-sizing:content-box; text-align:center; }
+.wizard-field-time { margin-top:16px; align-items:flex-start; }

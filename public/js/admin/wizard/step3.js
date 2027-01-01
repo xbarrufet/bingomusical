@@ -4,7 +4,6 @@ import { adminUrl } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { poll } from '/js/core/state.js';
 import { launchLinkedTv, pairTvDialog } from '/js/screen/pairing.js';
-import { LYRICS_MODES } from '/js/admin/wizard/config.js';
 import { prefetchLyrics } from '/js/admin/wizard/lyrics-progress.js';
 import { frame, json } from '/js/admin/wizard/ui.js';
 
@@ -18,8 +17,7 @@ function recapText(data) {
   const playlistName = data.playlist?.name || 'Playlist de Spotify';
   if (data.gameType === 'hitster-bso') return `Hitster BSO · ${difficultyLabel(config)} · ${config.songSeconds} segons · Catàleg Hitster`;
   if (data.gameType === 'hitster-custom') return `Hitster Custom · ${difficultyLabel(config)} · ${config.songSeconds} segons · ${playlistName}`;
-  const lyrics = (LYRICS_MODES.find(([value]) => value === config.lyrics) || LYRICS_MODES[0])[1].toLowerCase();
-  return `Bingo · ${config.rows}×${config.columns} · ${config.numbersPerRow} cançons per fila · ${playlistName} · lletra: ${lyrics}`;
+  return `Bingo · ${config.rows}×${config.columns} · ${config.numbersPerRow} cançons per fila · ${playlistName}`;
 }
 
 const step3Html = id =>

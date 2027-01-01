@@ -69,6 +69,7 @@ registerHooks({ resolve: (spec, ctx, next) => next(spec.startsWith('/js/') ? pub
   // Descobriment: límit de cançons i cap comprovació de la mida de la playlist.
   const discovery = wizard('discovery');
   assert.deepStrictEqual(configErrors(discovery), {});
+  discovery.config.songLimitEnabled = true;
   discovery.config.songLimit = '0';
   assert.deepStrictEqual(Object.keys(configErrors(discovery)), ['songLimit']);
   discovery.config.songLimitEnabled = false;
@@ -77,8 +78,21 @@ registerHooks({ resolve: (spec, ctx, next) => next(spec.startsWith('/js/') ? pub
 
   // Configuració enviada al servidor.
   bingo.config.roundSeconds = '30';
-  bingo.config.lyricsOn = false;
-  assert.deepStrictEqual(playlistGameConfig(bingo), { rows: 3, columns: 5, numbersPerRow: 5, songSeconds: 30, lyrics: 'off' });
+  assert.deepStrictEqual(playlistGameConfig(bingo), {
+    rows: 3,
+    columns: 5,
+    numbersPerRow: 5,
+    songLimitEnabled: false,
+    songSeconds: 30,
+    lyrics: 'after-reveal'
+  });
+  bingo.config.songLimitEnabled = true;
+  bingo.config.songLimit = '4';
+  assert.deepStrictEqual(Object.keys(configErrors(bingo)), ['songLimit']);
+  bingo.config.songLimit = '20';
+  assert.deepStrictEqual(configErrors(bingo), {});
+  assert.deepStrictEqual(playlistGameConfig(bingo).songLimit, 20);
+  assert.ok(playlistIssue(bingo, { songCount: 50 }) === '' && playlistIssue(bingo, { songCount: 3 }) !== '');
   assert.ok(Number.isNaN(parse('x')) && parse(' 12 ') === 12);
 
   console.log('Wizard form test OK · defaults, validació per joc i configuració de la petició');

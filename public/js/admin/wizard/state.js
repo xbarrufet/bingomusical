@@ -5,7 +5,7 @@ export function createWizard(existingId = '') {
     gameType: 'bingo',
     gameGroup: 'bingo',
     gameSelections: { bingo: 'bingo', hitster: 'hitster-bso' },
-    config: { rows: '', columns: '', numbersPerRow: '', lyrics: 'after-reveal', lyricsOn: true },
+    config: { rows: '', columns: '', numbersPerRow: '' },
     playlist: null,
     gameId: existingId,
     game: null,

@@ -1,7 +1,7 @@
 // Pas 1: tria del joc i configuració.
 import { homeUrl } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
-import { LYRICS_MODES, configErrors, numericConfig } from '/js/admin/wizard/config.js';
+import { configErrors, numericConfig } from '/js/admin/wizard/config.js';
 import { isDiscovery, isHitster, isHitsterCustom } from '/js/admin/wizard/state.js';
 import { ensurePlaylists } from '/js/admin/wizard/step2.js';
 import { frame, showFieldError } from '/js/admin/wizard/ui.js';
@@ -23,7 +23,7 @@ const VARIANTS = {
 const BINGO_FIELDS = [
   { key: 'rows', label: 'Files', values: [2, 3, 4, 5] },
   { key: 'columns', label: 'Columnes', values: [5, 6, 7, 8, 9] },
-  { key: 'numbersPerRow', label: 'Caselles amb cançó per fila', values: [5, 6, 7, 8, 9] }
+  { key: 'numbersPerRow', label: 'Cel·les', values: [5, 6, 7, 8, 9] }
 ];
 
 const hiddenIf = condition => (condition ? 'hidden' : '');
@@ -46,21 +46,24 @@ function gameChoiceHtml(w) {
   } vols?</h3><div class="wizard-variants" role="group" aria-labelledby="wizard-variant-title">${variants}</div></div>`;
 }
 
-const discoveryConfigHtml = w =>
-  `<div id="discovery-config" ${hiddenIf(!isDiscovery(w))}><h2 class="wizard-subtitle">Configuració de Descobriment</h2><div class="wizard-discovery-limit"><label class="wizard-check"><input type="checkbox" id="cfg-songLimitEnabled" ${checkedIf(
+const songLimitRow = w =>
+  `<div class="wizard-discovery-limit"><label class="wizard-check"><input type="checkbox" id="cfg-songLimitEnabled" ${checkedIf(
     w.config.songLimitEnabled
-  )} /><span>Limitar el nombre de cançons</span></label><label class="wizard-field wizard-discovery-song-limit" id="discovery-song-limit" ${hiddenIf(
+  )} /><span>Limitar el nombre de cançons</span></label><label class="wizard-field wizard-field-time wizard-discovery-song-limit" id="discovery-song-limit" ${hiddenIf(
     !w.config.songLimitEnabled
-  )}><span>Nombre de cançons</span><input type="number" inputmode="numeric" min="1" step="1" id="cfg-songLimit" value="${esc(w.config.songLimit)}" ${
+  )}><input type="text" inputmode="numeric" maxlength="3" id="cfg-songLimit" aria-label="Nombre de cançons" value="${esc(w.config.songLimit)}" ${
     w.config.songLimitEnabled ? '' : 'disabled'
-  } /><small class="wizard-error" id="err-songLimit" role="alert"></small></label></div></div>`;
+  } /><small class="wizard-error" id="err-songLimit" role="alert"></small></label></div>`;
+
+const discoveryConfigHtml = w =>
+  `<div id="discovery-config" ${hiddenIf(!isDiscovery(w))}><h2 class="wizard-subtitle">Configuració de Descobriment</h2>${isDiscovery(w) ? `${roundSecondsField(w)}${songLimitRow(w)}` : ''}</div>`;
 
 function bingoConfigHtml(w) {
   const fields = BINGO_FIELDS.map(({ key, label, values }) => {
     const options = values.map(value => `<option value="${value}" ${selectedIf(Number(w.config[key]) === value)}>${value}</option>`).join('');
     return `<label class="wizard-field"><span>${label}</span><select id="cfg-${key}" data-config="${key}">${options}</select><small class="wizard-error" id="err-${key}" role="alert"></small></label>`;
   }).join('');
-  return `<div id="bingo-config" ${hiddenIf(isDiscovery(w) || isHitster(w))}><h2 class="wizard-subtitle">Configuració del Bingo</h2><div class="wizard-fields">${fields}</div></div>`;
+  return `<div id="bingo-config" ${hiddenIf(isDiscovery(w) || isHitster(w))}><h2 class="wizard-subtitle">Configuració del Bingo</h2><div class="wizard-fields">${fields}</div>${!isDiscovery(w) && !isHitster(w) ? `${roundSecondsField(w)}${songLimitRow(w)}` : ''}</div>`;
 }
 
 const hitsterConfigHtml = w =>
@@ -74,27 +77,15 @@ const hitsterConfigHtml = w =>
     w.config.songSeconds
   )}" /><small class="wizard-error" id="err-songSeconds" role="alert"></small></label></div></div>`;
 
-const roundSecondsHtml = w =>
-  `<div id="round-seconds-config" ${hiddenIf(isHitster(w))}><label class="wizard-field"><span>Temps per cançó (segons, opcional)</span><input type="number" inputmode="numeric" min="1" max="600" step="1" id="cfg-roundSeconds" placeholder="Sense temps" value="${esc(
+const roundSecondsField = w =>
+  `<label class="wizard-field wizard-field-time"><span>Temps</span><input type="text" inputmode="numeric" maxlength="3" id="cfg-roundSeconds" placeholder="—" title="Segons per cançó (opcional)" value="${esc(
     w.config.roundSeconds ?? ''
-  )}" /><small class="wizard-error" id="err-roundSeconds" role="alert"></small></label></div>`;
-
-function lyricsConfigHtml(w) {
-  const radios = LYRICS_MODES.map(
-    ([value, label]) =>
-      `<label><input type="radio" name="cfg-lyrics" value="${value}" ${checkedIf(value === w.config.lyrics)} /><span>${label}</span></label>`
-  ).join('');
-  return `<div id="lyrics-config" ${hiddenIf(isDiscovery(w) || isHitster(w))}><div class="wizard-lyrics-row"><label class="wizard-lyrics-toggle" for="cfg-lyrics-on"><span>Mostra lletra</span><input type="checkbox" id="cfg-lyrics-on" ${checkedIf(
-    w.config.lyricsOn
-  )} /></label><fieldset class="wizard-lyrics-timing" id="lyrics-timing" ${hiddenIf(
-    !w.config.lyricsOn
-  )}><legend>Quan es mostra la lletra?</legend><div class="wizard-lyrics-radios">${radios}</div></fieldset></div></div>`;
-}
+  )}" /><small class="wizard-error" id="err-roundSeconds" role="alert"></small></label>`;
 
 const step1Html = w =>
   `<section class="panel wizard-panel"><div class="wizard-step-label">Pas 1 · Joc i configuració</div>${gameChoiceHtml(w)}${discoveryConfigHtml(w)}${bingoConfigHtml(
     w
-  )}${hitsterConfigHtml(w)}${roundSecondsHtml(w)}${lyricsConfigHtml(w)}<div id="bingo-preview" ${hiddenIf(
+  )}${hitsterConfigHtml(w)}<div id="bingo-preview" ${hiddenIf(
     isDiscovery(w) || isHitster(w)
   )}><p class="form-hint" id="wizard-summary"></p></div><div class="wizard-actions"><a class="button secondary" href="${homeUrl}">Cancel·la</a><button class="button primary" id="wizard-next" type="button">Següent</button></div></section>`;
 
@@ -103,7 +94,7 @@ function refreshValidation(w) {
   const errors = configErrors(w);
   for (const key of ['rows', 'columns', 'numbersPerRow', 'roundSeconds']) showFieldError(key, errors[key]);
   if (isHitster(w)) showFieldError('songSeconds', errors.songSeconds);
-  if (isDiscovery(w)) showFieldError('songLimit', errors.songLimit);
+  if (!isHitster(w)) showFieldError('songLimit', errors.songLimit);
   const valid = Object.keys(errors).length === 0;
   if (!isDiscovery(w) && !isHitster(w)) {
     const { rows, numbersPerRow } = numericConfig(w);
@@ -132,6 +123,9 @@ export function renderStep1(w, nav) {
   document.querySelectorAll('.wizard-variant').forEach(button =>
     button.addEventListener('click', () => {
       w.gameType = button.dataset.variant;
+      // El límit de cançons ve activat per defecte a Descoberta i desactivat al Bingo amb cartrons.
+      if (w.gameType === 'discovery') w.config.songLimitEnabled = w.discoveryLimitDefault ?? true;
+      else if (w.gameType === 'bingo') w.config.songLimitEnabled = false;
       w.gameSelections[w.gameGroup] = w.gameType;
       nav.step1();
     })
@@ -145,15 +139,6 @@ export function renderStep1(w, nav) {
   on('#cfg-difficulty', 'change', event => {
     w.config.difficulty = event.target.value;
     refresh();
-  });
-  document.querySelectorAll('input[name="cfg-lyrics"]').forEach(input =>
-    input.addEventListener('change', event => {
-      if (event.target.checked) w.config.lyrics = event.target.value;
-    })
-  );
-  on('#cfg-lyrics-on', 'change', event => {
-    w.config.lyricsOn = event.target.checked;
-    document.querySelector('#lyrics-timing').hidden = !event.target.checked;
   });
   onInput('#cfg-songSeconds', 'songSeconds');
   on('#cfg-songLimitEnabled', 'change', event => {

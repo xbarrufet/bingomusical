@@ -93,7 +93,7 @@ async function createGame(data, organizer) {
   if (gameType === 'hitster-bso') return createHitsterGame({ data, config, gameType }, organizer);
   if (gameType === 'hitster-custom') return createHitsterCustomGame({ data, config }, organizer);
   let playlist = resolvePlaylist(data, { spotifyFirst: false });
-  const limits = playlistLimitsFor(gameType);
+  const limits = playlistLimitsFor(gameType, config);
   const count = effectiveCount(playlistCount(playlist), limits);
   playlist = capPlaylist(playlist, limits);
   const configErrors = definition.validate(config, { songCount: count });
@@ -144,7 +144,7 @@ async function prefetchLyricsFor(game, data, organizer) {
     game.playlist = await loadSpotifyPlaylist(
       game.playlist.spotifyUrl || game.playlist.id.replace(/^spotify-/, ''),
       organizer.id,
-      playlistLimitsFor(game.gameType)
+      playlistLimitsFor(game.gameType, game.config)
     );
     if (game.gameType === 'discovery') game.playlist = limitDiscoveryPlaylist(game.playlist, game.config);
     game.maxSongs = game.playlist.songs.length;
@@ -251,7 +251,9 @@ async function joinGame(game, data) {
 async function changePlaylist(game, data) {
   assertNotKaraoke(game);
   if (hasStarted(game)) fail(409, 'No pots canviar la playlist quan la partida ja ha començat');
-  const playlist = normalizePlaylistNumbers(capPlaylist(resolvePlaylist(data, { spotifyFirst: true }), playlistLimitsFor(game.gameType)));
+  const playlist = normalizePlaylistNumbers(
+    capPlaylist(resolvePlaylist(data, { spotifyFirst: true }), playlistLimitsFor(game.gameType, game.config))
+  );
   game.playlist = playlist;
   game.maxSongs = playlist.songs.length;
   await saveGame(game);
