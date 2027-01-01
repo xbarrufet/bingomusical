@@ -2,7 +2,7 @@
 import { api, json } from '/js/core/api.js';
 import { exitButton, renderFinished } from '/js/core/dom.js';
 import { app } from '/js/core/env.js';
-import { esc } from '/js/core/format.js';
+import { esc, hitsterRoundOf } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
 
 export function renderHitsterPlayer(id) {
@@ -39,7 +39,7 @@ export function renderHitsterPlayer(id) {
     });
   };
   const paint = () => {
-    const round = state.game.hitster?.round;
+    const round = hitsterRoundOf(state.game);
     const currentKey = `${round?.id || 'none'}:${round?.status || ''}:${round?.validationConfirmedAt || ''}:${round?.myAnswer?.status || ''}:${round?.myAnswer?.validatedCorrect ?? ''}`;
     if (currentKey === paintedRound && document.querySelector('#hitster-player-countdown')) {
       const current = document.querySelector('#hitster-player-countdown');

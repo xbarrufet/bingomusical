@@ -65,12 +65,12 @@ async function main() {
   // Deadline: només es pausa (una vegada) i la ronda segueix oberta.
   const expired = game('UNIT02', players, Date.now() - 1);
   const view = await getGameView(expired, 'admin');
-  assert.strictEqual(view.hitster.round.status, 'answering');
+  assert.strictEqual(view.round.status, 'answering');
   assert.ok(hitsterOf(currentRound(expired)).pauseRequestedAt);
   const firstPause = hitsterOf(currentRound(expired)).pauseRequestedAt;
   await getGameView(expired, 'admin');
   assert.strictEqual(hitsterOf(currentRound(expired)).pauseRequestedAt, firstPause);
-  assert.strictEqual(view.hitster.round.startOffsetMs, undefined);
+  assert.strictEqual(view.round.hitster.startOffsetMs, undefined);
   // Es pot respondre després de la pausa fins que es revela.
   await answerHitster(expired, { playerId: 'p1', value: 'Tard' });
 

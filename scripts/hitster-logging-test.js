@@ -43,7 +43,7 @@ async function main() {
     const round = (await call(base, `/api/games/${game.id}/hitster/round`, {})).data;
     const [prepared] = events('hitster.round_prepared');
     assert.strictEqual(prepared.gameId, game.id);
-    assert.strictEqual(prepared.color, round.hitster.round.color);
+    assert.strictEqual(prepared.color, round.round.hitster.color);
     assert.ok(prepared.questionType);
     assert.ok(Number.isInteger(prepared.durationMs));
     assert.strictEqual(events('song.play_failed')[0].level, 'warn');
@@ -55,7 +55,7 @@ async function main() {
     assert.ok(failed.reason.includes('pregunta activa'));
 
     // Resposta d'un jugador
-    const color = round.hitster.round.color;
+    const color = round.round.hitster.color;
     const value = { green: 'movie', pink: 'before', purple: 1990, yellow: 'Film', blue: 1996 }[color];
     assert.strictEqual(
       (await call(base, `/api/games/${game.id}/hitster/answer`, { playerId: ana.player.id, joinToken: ana.joinToken, value })).status,

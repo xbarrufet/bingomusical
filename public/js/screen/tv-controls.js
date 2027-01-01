@@ -4,6 +4,7 @@
 //  - Mode barra: barra flotant que s'amaga sola per no tapar la lletra (només l'ajust de sincronització, sense token de TV).
 //  - `syncOnly`: només l'ajust de la sincronització de la lletra (pantalla TV oberta per l'organitzador, sense token de TV).
 import { api } from '/js/core/api.js';
+import { isRoundRevealed } from '/js/core/format.js';
 
 const HIDE_AFTER_MS = 7000;
 
@@ -27,14 +28,14 @@ export const isLobby = data => data.status === 'lobby';
 
 // Estat dels botons del Bingo/Descobriment: etiqueta i si estan inactius.
 export function classicControlState(data) {
-  const started = data.status === 'playing' && data.drawn.length > 0;
+  const started = data.status === 'playing' && Boolean(data.round);
   return {
     toggle: { label: data.paused ? 'Reprèn' : 'Pausa', off: !started },
-    reveal: { off: !started || data.revealed },
+    reveal: { off: !started || isRoundRevealed(data.round) },
     next: {
       label: 'Nova cançó',
       busyLabel: 'Reproduint…',
-      off: data.status !== 'playing' || data.drawn.length >= data.maxSongs
+      off: data.status !== 'playing' || data.rounds.length >= data.maxSongs
     }
   };
 }

@@ -1,7 +1,7 @@
 // Adaptador de la TV per a Hitster BSO i Hits: pregunta amb compte enrere, targetes de resposta dels jugadors i informació de la solució.
 // La revisió i edició de dades de la cançó es fa només a la consola d'administració, no a la TV.
 import { api, json } from '/js/core/api.js';
-import { esc, gameStateLabel, hitsterInfoHtml, hitsterPlayerState, hitsterStateBadge } from '/js/core/format.js';
+import { esc, gameStateLabel, hitsterInfoHtml, hitsterPlayerState, hitsterRoundOf, hitsterStateBadge } from '/js/core/format.js';
 import { connectedPlayers, startButtonLabel } from '/js/screen/lobby.js';
 import { classicActions, isLobby } from '/js/screen/tv-controls.js';
 
@@ -10,8 +10,8 @@ const COLORS = Object.keys(COLOR_LABELS);
 
 // Ronda visible: durant la preparació (o si falla) encara no hi ha ronda que mostrar.
 function roundState(data) {
-  const round = data.hitster?.round;
-  const prepare = round?.prepare || data.hitster?.prepare;
+  const round = hitsterRoundOf(data);
+  const prepare = data.hitster?.prepare;
   const preparing = prepare?.status === 'preparing';
   const failed = prepare?.status === 'failed';
   return { prepare, preparing, failed, round: preparing || failed ? null : round, raw: round };

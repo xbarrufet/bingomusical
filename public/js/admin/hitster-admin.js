@@ -1,7 +1,7 @@
 // Control de la partida de Hitster.
 import { api, json } from '/js/core/api.js';
 import { adminUrl, app, isAdminPc } from '/js/core/env.js';
-import { esc, hitsterCreditsHtml, hitsterPlayerState, hitsterStateBadge, hitsterKindLabel } from '/js/core/format.js';
+import { esc, hitsterCreditsHtml, hitsterPlayerState, hitsterStateBadge, hitsterKindLabel, hitsterRoundOf } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
 import { deviceSelectorHtml, mountDeviceSelector } from '/js/device-selector.js';
 import { adminConsoleDashboard, adminConsoleFrame, mountAdminConsoleNext, mountAdminConsoleReveal, setAdminConsoleReveal, mountAdminConsolePause, mountAdminConsoleTvControls, renderAdminConsoleSong, setAdminConsoleNextDisabled, setAdminConsolePause } from '/js/admin/console.js';
@@ -20,8 +20,8 @@ export async function hitsterAdminView(id, first) {
   const render = data => {
     window.deviceSelectorUpdate?.(data);
     state.game = data;
-    const round = data.hitster?.round;
-    const prepare = data.hitster?.round?.prepare || data.hitster?.prepare;
+    const round = hitsterRoundOf(data);
+    const prepare = data.hitster?.prepare;
     const preparing = prepare?.status === 'preparing';
     const prepareFailed = prepare?.status === 'failed';
     const visibleRound = preparing || prepareFailed ? null : round;
@@ -85,7 +85,7 @@ export async function hitsterAdminView(id, first) {
   document.querySelector('#admin-players').addEventListener('click', onToggleClick);
   document.querySelector('#hitster-hits-review')?.addEventListener('click', async event => {
     const box = document.querySelector('#hitster-hits-review');
-    const review = state.game?.hitster?.round?.review;
+    const review = hitsterRoundOf(state.game)?.review;
     if (!review) return;
     if (event.target.closest('[data-hits-review-edit]')) {
       reviewEditing = true;

@@ -65,8 +65,8 @@ async function main() {
     );
     assert.strictEqual(unmarked.cell.marked, false, 'El jugador ha de poder desmarcar una casella');
     const round = await call(`/api/games/${game.id}/hitster/round`, json({}));
-    const color = round.hitster.round.color;
-    const solution = round.hitster.round.soundtrack;
+    const color = round.round.hitster.color;
+    const solution = round.round.hitster.soundtrack;
     const values = {
       green: solution.mediaType,
       pink: Number(solution.releaseYear) < 2000 ? 'before' : 'after',
@@ -77,24 +77,24 @@ async function main() {
     await call(`/api/games/${game.id}/hitster/answer`, json({ playerId: ana.player.id, joinToken: ana.joinToken, value: values[color] }));
     await new Promise(resolve => setTimeout(resolve, 2200));
     const paused = await call(`/api/games/${game.id}?view=screen`);
-    assert.strictEqual(paused.hitster.round.status, 'answering', 'El deadline només pausa la cançó');
+    assert.strictEqual(paused.round.status, 'answering', 'El deadline només pausa la cançó');
     await assert.rejects(() => call(`/api/games/${game.id}/hitster/round`, json({})), /409/, 'No es pot passar a la següent sense revelar');
     await call(`/api/games/${game.id}/hitster/reveal`, json({}));
     const revealed = await call(`/api/games/${game.id}?view=screen`);
-    assert.strictEqual(revealed.hitster.round.status, 'revealed');
-    assert.ok(revealed.hitster.round.pauseRequestedAt, 'El deadline ha de sol·licitar la pausa');
+    assert.strictEqual(revealed.round.status, 'revealed');
+    assert.ok(revealed.round.hitster.pauseRequestedAt, 'El deadline ha de sol·licitar la pausa');
     const revealedAgain = await call(`/api/games/${game.id}?view=screen`);
     assert.strictEqual(
-      revealedAgain.hitster.round.pauseRequestedAt,
-      revealed.hitster.round.pauseRequestedAt,
+      revealedAgain.round.hitster.pauseRequestedAt,
+      revealed.round.hitster.pauseRequestedAt,
       'La pausa ha de ser idempotent'
     );
     const playerView = await call(`/api/games/${game.id}?view=player&playerId=${encodeURIComponent(ana.player.id)}`);
-    assert.strictEqual(playerView.hitster.round.myAnswer.status, ['yellow', 'blue'].includes(color) ? 'pending' : 'correct');
+    assert.strictEqual(playerView.round.hitster.myAnswer.status, ['yellow', 'blue'].includes(color) ? 'pending' : 'correct');
     let score = await call(`/api/games/${game.id}`);
     assert.strictEqual(
       (score.hitster.correctColors[ana.player.id] || []).includes(color),
-      playerView.hitster.round.myAnswer.automaticCorrect === true,
+      playerView.round.hitster.myAnswer.automaticCorrect === true,
       'La resposta automàtica correcta apunta el color'
     );
     await call(`/api/games/${game.id}/hitster/resolve`, json({ playerId: ana.player.id, correct: false }));
@@ -111,7 +111,7 @@ async function main() {
     );
     assert.strictEqual(markedBeforeConfirm.cell.marked, true, 'El marcatge no depèn de confirmar la ronda');
     const nextRound = await call(`/api/games/${game.id}/hitster/round`, json({}));
-    assert.strictEqual(nextRound.hitster.round.status, 'answering', 'Es pot iniciar una pregunta sense confirmar l’anterior');
+    assert.strictEqual(nextRound.round.status, 'answering', 'Es pot iniciar una pregunta sense confirmar l’anterior');
     assert.ok(bia.player.id);
     console.log('hitster BSO HTTP flow ok');
   } finally {
