@@ -4,6 +4,7 @@
 //  - Mode barra (Karaoke): barra flotant que s'amaga sola per no tapar la lletra.
 //  - `syncOnly`: només l'ajust de la sincronització de la lletra (pantalla TV oberta per l'organitzador, sense token de TV).
 import { api } from '/js/core/api.js';
+import { isKaraoke } from '/js/core/games.js';
 
 const HIDE_AFTER_MS = 7000;
 
@@ -29,7 +30,7 @@ export const isLobby = data => data.status === 'lobby';
 // Estat dels botons del Bingo/Descobriment i Karaoke: etiqueta, si estan inactius i si s'amaguen.
 export function classicControlState(data) {
   const started = data.status === 'playing' && data.drawn.length > 0;
-  const karaoke = data.gameType === 'karaoke';
+  const karaoke = isKaraoke(data);
   return {
     toggle: { label: data.paused ? 'Reprèn' : 'Pausa', off: !started },
     reveal: { off: !started || data.revealed, hidden: karaoke },
@@ -146,7 +147,7 @@ export function mountTvControls(id, headers, { syncOnly = false, panel = null, p
 
   // Amb el comandament, OK ha de fer sonar la cua de Karaoke: el focus inicial és «Reprodueix», no «Pausa».
   const focusKaraokePlay = data => {
-    if (panel || data.gameType !== 'karaoke' || focusedOnce) return;
+    if (panel || !isKaraoke(data) || focusedOnce) return;
     focusedOnce = true;
     lastFocus = 0;
     const free = buttons.includes(document.activeElement) || document.activeElement === document.body;

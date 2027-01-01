@@ -47,20 +47,17 @@ const googleLogo = '<svg class="google-logo" viewBox="0 0 48 48" width="20" heig
 
 async function home(provider) {
   const signupOpen = await provider.signupOpen();
-  let playlists = [];
   let spotify = { configured: false, authenticated: false };
   let auth = { authenticated: false };
   const loginWasPending = sessionStorage.getItem('pending-login-flow') === '1';
   let homeLoadError = '';
   try { [spotify, auth] = await Promise.all([api('/api/spotify/status'), api('/api/auth/me')]); } catch { if (loginWasPending) homeLoadError = 'No s’ha pogut validar la sessió. Torna-ho a provar.'; }
-  try { playlists = spotify.authenticated ? await api('/api/spotify/playlists') : []; } catch { playlists = []; }
   let openGames = [];
   try { openGames = auth.authenticated ? (await api('/api/games')).games || [] : []; } catch { openGames = []; }
   const formatDate = ms => new Date(ms).toLocaleString('ca-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const openGamesHtml = () => openGames.length ? `<section class="open-games" id="open-games"><h2>Partides obertes</h2>${openGames.map(item => `<article class="open-game"><div><strong>${item.gameType === 'karaoke' ? 'Karaoke · ' : ''}Sala ${esc(item.id)}</strong><small>${esc(formatDate(item.createdAt))}</small><span>${esc(item.playerCount)} jugadors · ${esc(item.drawnCount)} cançons reproduïdes</span></div><div class="open-game-actions"><button class="button primary" type="button" data-recover="${esc(item.id)}" data-status="${esc(item.status)}">Recuperar</button><button class="button secondary" type="button" data-close="${esc(item.id)}">Tancar</button></div></article>`).join('')}</section>` : '';
   const homeActionLabel = () => spotify.authenticated ? 'Nova Partida' : (spotify.configured ? 'Connecta Spotify' : 'Configura Spotify');
   const topbar = document.querySelector('#site-topbar');
-  const userName = auth.authenticated ? (auth.user?.displayName || auth.user?.email || 'Usuari') : 'Convidat';
   const renderTopbar = () => { const name = auth.authenticated ? (auth.user?.displayName || auth.user?.email || 'Usuari') : 'Convidat'; if (topbar) topbar.innerHTML = `<a class="home-brand" href="${homeUrl}"><img src="/imgs/bingo_logo_icon.png" alt="Bingo Musical" /><span>Bingo <em>Musical</em></span></a><div class="topbar-user"><span class="session-state ${auth.authenticated ? 'is-connected' : ''}"><i></i>${auth.authenticated ? 'Connectat' : 'No connectat'}</span><strong title="${esc(name)}">${esc(name)}</strong>${auth.authenticated && isAdminPc ? '<a class="settings-top" href="/settings" aria-label="Settings" title="Settings">⚙</a>' : ''}<button class="spotify-top ${spotify.authenticated ? 'is-connected' : ''}" id="spotify-top" type="button"><svg class="spotify-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7 10.1c3.6-1 6.9-.7 10 .8M7.8 13c2.8-.7 5.4-.5 7.9.6M9 15.6c2-.4 3.8-.2 5.5.5" fill="none" stroke="#15161a" stroke-linecap="round" stroke-width="1.5"/></svg><span>Reconnecta</span></button>${auth.authenticated ? '<button class="topbar-logout" id="topbar-logout" type="button" aria-label="Tanca la sessió">Tanca sessió</button>' : ''}</div>`; document.querySelector('#topbar-logout')?.addEventListener('click', async () => { await provider.logout(); sessionStorage.removeItem('pending-login-flow'); location.reload(); }); };
   renderTopbar();
   const authPanel = auth.authenticated

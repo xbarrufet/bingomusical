@@ -1,0 +1,85 @@
+// Lògica del formulari de l'assistent (sense DOM): valors per defecte, validació per joc i dades de la petició.
+const assert = require('assert');
+const path = require('path');
+const { pathToFileURL } = require('url');
+const { registerHooks } = require('module');
+const { publicCatalog } = require('../server/games-catalog');
+
+// Els mòduls del navegador s'importen amb rutes absolutes (/js/...): aquí es resolen dins de public/.
+const publicUrl = pathToFileURL(path.join(__dirname, '..', 'public')).href;
+registerHooks({ resolve: (spec, ctx, next) => next(spec.startsWith('/js/') ? publicUrl + spec : spec, ctx) });
+
+(async () => {
+  const { createWizard, isDiscovery, isHitster, isHitsterCustom, songLimits } = await import('../public/js/admin/wizard/state.js');
+  const { applyCatalogDefaults, configErrors, playlistGameConfig, playlistIssue, parse } =
+    await import('../public/js/admin/wizard/config.js');
+
+  const wizard = gameType => {
+    const w = createWizard();
+    w.catalog = JSON.parse(JSON.stringify(publicCatalog()));
+    applyCatalogDefaults(w);
+    w.gameType = gameType;
+    return w;
+  };
+
+  // Defaults del catàleg i família de cada joc.
+  const bingo = wizard('bingo');
+  assert.deepStrictEqual([bingo.config.rows, bingo.config.columns, bingo.config.numbersPerRow], ['3', '9', '5']);
+  assert.deepStrictEqual(configErrors(bingo), {});
+  assert.ok(!isHitster(bingo) && !isDiscovery(bingo));
+  assert.ok(isHitster(wizard('hitster-bso')) && !isHitsterCustom(wizard('hitster-bso')));
+  assert.ok(isHitster(wizard('hitster-custom')) && isHitsterCustom(wizard('hitster-custom')));
+  assert.ok(isDiscovery(wizard('discovery')));
+  assert.ok(songLimits(bingo).max > 0);
+  assert.strictEqual(songLimits(wizard('discovery')), null);
+
+  // Sense catàleg (partida ja creada) la família ve de la partida.
+  const existing = createWizard('ABC');
+  existing.game = { family: 'hitster' };
+  assert.ok(isHitster(existing));
+  assert.strictEqual(existing.step, 3);
+
+  // Validació de Bingo.
+  bingo.config.rows = '1';
+  assert.deepStrictEqual(Object.keys(configErrors(bingo)), ['rows']);
+  bingo.config.rows = '3';
+  bingo.config.columns = '5';
+  bingo.config.numbersPerRow = '6';
+  assert.deepStrictEqual(Object.keys(configErrors(bingo)), ['numbersPerRow']);
+  bingo.config.numbersPerRow = '5';
+  bingo.config.roundSeconds = '700';
+  assert.deepStrictEqual(Object.keys(configErrors(bingo)), ['roundSeconds']);
+  bingo.config.roundSeconds = '';
+  assert.strictEqual(playlistIssue(bingo, { songCount: 4 }).includes('almenys 5'), true);
+  assert.strictEqual(playlistIssue(bingo, { songCount: 30 }), '');
+
+  // Hitster: dificultat i segons; el temps per cançó del Bingo no s'hi aplica.
+  const hitster = wizard('hitster-bso');
+  assert.deepStrictEqual(configErrors(hitster), {});
+  hitster.config.songSeconds = '0';
+  assert.deepStrictEqual(Object.keys(configErrors(hitster)), ['songSeconds']);
+  hitster.config.songSeconds = '25';
+  hitster.config.difficulty = 'x';
+  assert.deepStrictEqual(Object.keys(configErrors(hitster)), ['songSeconds']);
+  hitster.config.roundSeconds = '9999';
+  hitster.config.difficulty = 'basic';
+  assert.deepStrictEqual(configErrors(hitster), {});
+  assert.ok(!('songSeconds' in playlistGameConfig(hitster)));
+
+  // Descobriment: límit de cançons i cap comprovació de la mida de la playlist.
+  const discovery = wizard('discovery');
+  assert.deepStrictEqual(configErrors(discovery), {});
+  discovery.config.songLimit = '0';
+  assert.deepStrictEqual(Object.keys(configErrors(discovery)), ['songLimit']);
+  discovery.config.songLimitEnabled = false;
+  assert.deepStrictEqual(configErrors(discovery), {});
+  assert.strictEqual(playlistIssue(discovery, { songCount: 1 }), '');
+
+  // Configuració enviada al servidor.
+  bingo.config.roundSeconds = '30';
+  bingo.config.lyricsOn = false;
+  assert.deepStrictEqual(playlistGameConfig(bingo), { rows: 3, columns: 5, numbersPerRow: 5, songSeconds: 30, lyrics: 'off' });
+  assert.ok(Number.isNaN(parse('x')) && parse(' 12 ') === 12);
+
+  console.log('Wizard form test OK · defaults, validació per joc i configuració de la petició');
+})();
