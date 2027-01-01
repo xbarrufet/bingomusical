@@ -24,7 +24,7 @@ const expected = [
 assert.deepStrictEqual(Object.keys(facade).sort(), expected);
 
 const functions = expected.filter(name => typeof facade[name] === 'function');
-for (const file of ['repositories-local', 'repositories-supabase']) {
+for (const file of ['repositories-memory', 'repositories-supabase']) {
   const impl = require(`../server/db/${file}`);
   for (const name of [
     'addMember',

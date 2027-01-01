@@ -11,14 +11,14 @@ L'aplicació té tres rols, tots dins del mateix domini:
 
 | Rol | Pantalla | Què fa |
 |---|---|---|
-| **Organitzador** | `/admin` (PC) o `/admin/mobile` (mòbil) | Connecta el seu Spotify, crea la partida i va extraient cançons (en mode Supabase, inicia sessió abans). |
+| **Organitzador** | `/admin` (PC) o `/admin/mobile` (mòbil) | Connecta el seu Spotify, crea la partida i va extraient cançons, després d'iniciar sessió. |
 | **Pantalla TV** | `/?screen=<codi>` | Es projecta a la sala: codi de sala, QR per entrar, cançó que sona i, opcionalment, la lletra. |
 | **Smart TV** | `/smarttv` | Una TV amb navegador la vincula amb un codi i permet pausar, reprendre, revelar i passar de cançó amb el comandament. |
 | **Jugadors** | `/player` | Entren amb nom i codi de sala, reben un cartró i el marquen a mesura que sonen les cançons. |
 
 ### Com es juga
 
-1. L'organitzador connecta el seu compte de Spotify (en mode Supabase, abans inicia sessió amb Google o correu i contrasenya).
+1. L'organitzador connecta el seu compte de Spotify (abans inicia sessió amb Google o correu i contrasenya).
 2. Prem **Nova Partida** i tria el joc, la mida del cartró i una playlist de Spotify.
 3. Es crea una sala amb un **codi**. Els jugadors hi entren escrivint el codi, escanejant el QR de la pantalla TV, o prement «Escaneja QR» dins de l'app de jugador.
 4. Cada jugador rep un cartró aleatori fet amb cançons de la playlist.
@@ -35,145 +35,14 @@ Per a quan el grup ja té cartrons físics (de bingo o Hitster) i només cal ana
 - Al pas de playlist, **Mostrar playlist** fa que la TV mostri un QR cap a `/player?room=<codi>`, una pàgina de només lectura amb `número - títol - intèrpret` ordenat per número. Amb **Mostrar només cançons ja descobertes** només hi surten les revelades; sense aquesta opció hi surt tota la playlist, com a pistes.
 - La llista pública es serveix a `GET /api/games/:id/songs` i només existeix per a partides de Descobriment amb la playlist visible.
 
-## Dos modes de funcionament
-
-L'aplicació és la mateixa; el mode es tria amb `BINGO_MODE` (vegeu `.env.example`).
-
-| | **Mode local** (`BINGO_MODE=local`) | **Mode Supabase** (`BINGO_MODE=supabase`) |
-|---|---|---|
-| Pensat per a | Allotjar-la tu mateix (casa, servidor propi) | Servei amb diversos organitzadors |
-| Login | Usuari i contrasenya propis (alta oberta, es pot tancar amb `BINGO_ALLOW_SIGNUP=0`) | Google o correu (Supabase Auth) |
-| Spotify | Cada usuari desa les seves credencials des de la interfície, xifrades | Cada organitzador desa les seves credencials, xifrades |
-| Dades | **SQLite local** (`data/bingo.sqlite`): usuaris, sessions, credencials, partides en curs, cache de lletres i TV vinculades sobreviuen a un reinici; no hi ha historial de partides acabades | Persistents a Supabase, amb recuperació de partides |
-| Desplegament | Node o Docker, procés de llarga durada | Local o Vercel |
-| Requereix | Node 22.13+ i un compte de Spotify Premium | A més, un projecte de Supabase |
-
-Si `BINGO_MODE` no està definit: mode Supabase quan hi ha `SUPABASE_URL`, mode local en cas contrari. `simple` s'accepta temporalment com a àlies de `local`.
-
-## Mode local (self-hosting)
-
-### Preparació pas a pas
-
-Segueix aquests passos per ordre la primera vegada. Al final tindràs l'aplicació funcionant, un usuari creat, Spotify connectat i el catàleg de Hitster BSO carregat.
-
-#### Pas 1. Instal·la les dependències
-
-Cal **Node.js 22.13 o superior** (`node -v`) i un compte de **Spotify Premium**.
-
-```bash
-npm ci --omit=optional   # el mode local no necessita Supabase
-```
-
-#### Pas 2. Configura l'entorn (`.env` o `config.env`)
-
-L'aplicació llegeix `.env` o, si no existeix, `config.env` a l'arrel del projecte (tots dos estan ignorats per git; no els pugis mai al repositori). No sobreescriu variables que ja estiguin definides a l'entorn.
-
-```bash
-cp .env.example .env
-```
-
-Per al mode local, el fitxer mínim és:
-
-```bash
-BINGO_MODE=local          # força el mode local (si no hi ha SUPABASE_URL, ja és el valor per defecte)
-PORT=3000                 # opcional; per defecte 3000
-BINGO_ALLOW_SIGNUP=1      # alta d'usuaris oberta; posa 0 per tancar-la un cop creats els usuaris
-```
-
-| Variable | Per a què serveix |
-|---|---|
-| `BINGO_MODE` | `local` o `supabase`. Si està buida i no hi ha `SUPABASE_URL`, es fa servir el mode local. |
-| `PORT` | Port del servidor (per defecte `3000`). Si no és `3000`, defineix també `SPOTIFY_REDIRECT_URI`. |
-| `BINGO_ALLOW_SIGNUP` | `1` (per defecte) permet crear usuaris des de la pantalla de login; `0` ho tanca. |
-| `BINGO_SQLITE_PATH` | Ruta de la base SQLite (per defecte `data/bingo.sqlite`). |
-| `SPOTIFY_REDIRECT_URI` | Només si el servidor no és `http://127.0.0.1:<PORT>`. Ha de coincidir amb la de l'app de Spotify. |
-| `SPOTIFY_TOKEN_ENCRYPTION_KEY`, `SPOTIFY_STATE_SECRET` | Opcionals en mode local: si falten, es generen i es desen a `data/secrets.json`. Per definir-les tu: `openssl rand -base64 32`. |
-| `BINGO_MAX_PLAYLIST_SONGS`, `BINGO_NUM_COLUMS`, `BINGO_NUM_ROWS` | Regles del bingo (valors per defecte a `.env.example`). |
-
-Les credencials de Spotify (**Client ID** i **Client Secret**) **no van al fitxer d'entorn**: s'introdueixen per usuari a la interfície (pas 5). Les variables `SUPABASE_*` no s'han de definir en mode local: si hi són, l'aplicació arrenca en mode Supabase tret que fixis `BINGO_MODE=local`.
-
-#### Pas 3. Arrenca l'aplicació
-
-```bash
-npm start
-```
-
-Obre `http://127.0.0.1:3000/admin` (fes servir `127.0.0.1`, no `localhost`, perquè coincideixi amb la Redirect URI de Spotify). A la primera arrencada es crea `data/bingo.sqlite` (i `data/secrets.json` si no has definit les claus).
-
-#### Pas 4. Crea els usuaris
-
-1. A `/admin` prem **Login** i després **Sign up**. Indica el nom d'usuari i una contrasenya d'almenys 8 caràcters.
-2. Repeteix-ho per a cada organitzador. Cada usuari té les seves pròpies credencials de Spotify i les seves partides.
-3. Quan tinguis tots els usuaris, tanca l'alta: posa `BINGO_ALLOW_SIGNUP=0` a l'entorn i reinicia el servidor. Els usuaris existents continuen entrant amb normalitat.
-
-Les contrasenyes es desen amb `scrypt`, les sessions duren 30 dies i no hi ha recuperació de contrasenya (si cal, afegeix un usuari nou o esborra'l de la base SQLite).
-
-#### Pas 5. Crea l'aplicació de Spotify i connecta-la
-
-1. Entra a [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) i prem **Create app**. Posa-hi un nom qualsevol.
-2. A **Redirect URI** posa `http://127.0.0.1:3000/api/spotify/callback`. Ha de coincidir **exactament** amb la que mostra l'aplicació al pas «Spotify»: Spotify només accepta `http://` per a `127.0.0.1`, per a qualsevol altre domini cal `https://`. Si el port no és el 3000, defineix `SPOTIFY_REDIRECT_URI`.
-3. Marca l'API **Web API** i desa. A **Settings** de l'app copia el **Client ID** i el **Client Secret** (*View client secret*).
-4. Si l'app és en mode desenvolupament, a **User Management** afegeix el correu del teu compte de Spotify (si no, Spotify respon 403 en reproduir).
-5. A Bingo Musical, amb la sessió iniciada, enganxa el Client ID i el Client Secret al pas «Spotify» de la pantalla principal i prem **Desa les credencials**. Es validen amb Spotify abans de desar-se.
-6. Prem **Connecta Spotify** i accepta els permisos.
-
-Les credencials i el refresh token es desen **xifrats** (AES-256-GCM) a SQLite i associats al teu usuari: només cal connectar una vegada, també després d'un reinici.
-
-> **Connecta Spotify des de la mateixa màquina** on has registrat la Redirect URI (el navegador és qui fa la redirecció). Un cop connectat, pots fer servir l'aplicació des de qualsevol dispositiu.
-
-#### Pas 6. Carrega el catàleg de Hitster BSO (JSON)
-
-El joc **Hitster BSO** no fa servir una playlist: utilitza totes les entrades actives del catàleg de bandes sonores, que cal carregar abans de crear la primera partida d'aquest tipus.
-
-1. Inicia sessió a `/admin` des del PC i prem la roda ⚙ de la barra superior, o obre directament `http://127.0.0.1:3000/settings`.
-2. Enganxa el JSON a l'àrea de text i prem **Importar JSON**. Accepta un objecte o un array no buit, ja sigui amb el format dels JSON de pel·lícules/sèries (`spotify_id`, `pista`, `titulo`, `anio`, `director`, `reparto`, `tmdb_tipo`...) o amb el format normalitzat:
-
-   ```json
-   [{ "media_type": "movie", "spotify_id": "<id de la pista a Spotify>", "track_title": "<títol de la pista>", "title": "<pel·lícula o sèrie>" }]
-   ```
-
-   Camps obligatoris: `media_type` (`movie` o `series`), `spotify_id`, `track_title` i `title`. Els JSON de pel·lícules (`titulo_es`/`titulo_en`) i de sèries (`serie`) ja generats es poden enganxar tal qual; a `tools/catalog-prep/hister/game_series.json` hi ha un exemple de sèries.
-3. La importació és **atòmica**: si una entrada és invàlida o el `spotify_id` ja existeix, no s'importa res i es mostra l'error. Corregeix el JSON i torna-ho a provar.
-4. A la llista de la dreta pots cercar, filtrar per tipus i activar o desactivar entrades (no s'esborren).
-5. El catàleg de Hits (Hitster Hits) es manté a `/settings/hits`: s'hi importa i exporta un array JSON de cançons (`spotify_id`, `cancion`, `nombre`, `tipo`, `anio_publicacion`). `tools/catalog-prep/flatten_hitster_blocks.py` converteix els JSON antics per blocs.
-
-> **Important (mode local):** els catàlegs de Hitster es guarden **en memòria**, no a SQLite. Es perden en reiniciar el servidor i cal tornar a importar els JSON cada vegada que arrenquis. Guarda els JSON a mà per enganxar-los de nou.
-
-#### Pas 7. Comprova-ho i juga
-
-1. **Obre Spotify en un dispositiu** (mòbil, PC o altaveu) i deixa'l actiu: la música sona allà, no a l'aplicació.
-2. A `/admin` prem **Nova Partida**, tria el joc (Bingo, Descobriment, Hitster BSO...), el cartró i, si cal, la playlist.
-3. Els jugadors entren des de `http://<ip-del-pc>:3000/player` amb el codi de sala (vegeu «Executar-la des del mòbil»).
-
-### Amb Docker
-
-```bash
-docker build -t bingo-musical .
-docker run -d --name bingo -p 3000:3000 --env-file .env -v bingo-data:/data bingo-musical
-```
-
-El volum `/data` conserva la base SQLite (usuaris, credencials, partides, lletres, TV vinculades) i el fitxer `secrets.json` amb les claus de xifratge.
-
-### Claus, seguretat i limitacions del mode local
-
-- **Claus de xifratge.** `SPOTIFY_TOKEN_ENCRYPTION_KEY` i `SPOTIFY_STATE_SECRET` es llegeixen de l'entorn; si falten, es generen una vegada i es desen a `secrets.json` al costat de la base SQLite (permís `0600`). **Fes còpia de tot `data/`**: si perds aquest fitxer, hauràs de tornar a introduir les credencials de Spotify.
-- **Alta oberta.** Per defecte qualsevol persona que arribi al servidor pot crear un usuari. Si l'exposes fora de la teva xarxa, defineix `BINGO_ALLOW_SIGNUP=0` després de crear els usuaris necessaris.
-- Les contrasenyes es desen amb `scrypt` i les sessions duren 30 dies; hi ha un límit de 5 intents de login fallits cada 15 minuts. No hi ha recuperació de contrasenya.
-- **Les dades es desen en un fitxer SQLite** (`data/bingo.sqlite`, o `BINGO_SQLITE_PATH`). En arrencar s'esborren les partides acabades i les inactives des de fa 7 dies (no hi ha historial); els usuaris es conserven. Amb Docker, munta el volum `/data`. El mode local no és per a Vercel (no té disc persistent): allà usa el mode Supabase.
-- Per al mòbil i les PWA cal HTTPS: posa-hi un proxy invers (Caddy, nginx) o un túnel.
-
-### Migració des del mode simple
-
-El mode simple ja no existeix com a organitzador únic. Crea un usuari i introdueix les credencials de Spotify a la interfície; `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN` i `spotify-token.json` ja no es llegeixen (pots esborrar-los). Les partides creades abans no tenen propietari i s'esborraran amb la neteja habitual.
-
-## Requisits (mode Supabase)
+## Requisits
 
 - **Node.js 18 o superior** (`node -v`).
 - Un projecte de **Supabase** (gratuït). Fa servir l'autenticació i la base de dades; sense ell no es pot iniciar sessió com a organitzador.
 - Un compte de **Spotify Premium** per a cada organitzador, amb una aplicació creada a [Spotify for Developers](https://developer.spotify.com/dashboard) (la crea cada organitzador, vegeu més avall).
 - Per al mòbil i les PWA: un lloc amb **HTTPS**. El pla escollit és [Vercel](https://vercel.com) (gratuït).
 
-## 1. Mode Supabase: configuració inicial (una sola vegada)
+## 1. Configuració inicial (una sola vegada)
 
 ### 1.1 Supabase
 
@@ -250,7 +119,7 @@ L'aplicació queda disponible a `http://localhost:3000`:
 
 Per organitzar una partida:
 
-1. Obre `http://localhost:3000/admin`, connecta Spotify (en mode Supabase, inicia sessió abans; apartat 1.3).
+1. Obre `http://localhost:3000/admin`, inicia sessió i connecta Spotify (apartat 1.3).
 2. **Obre Spotify en algun dispositiu** (mòbil, PC o altaveu) i deixa'l actiu: la música sona allà, no a l'aplicació.
 3. Prem **Nova Partida**, tria el joc, el cartró i la playlist, i prem **Inici Partida** quan els jugadors hagin entrat.
 4. Arrossega la finestra de la pantalla TV al projector o a la televisió.
@@ -265,7 +134,29 @@ Si la TV té navegador, no cal portar-hi la finestra des del PC: pots vincular-l
 
 La vinculació dona a la TV un permís limitat: només pot pausar, reprendre, revelar, passar de cançó i ajustar la sincronització de la lletra, i només sobre aquesta partida. No pot tancar-la, canviar-ne la playlist ni tocar Spotify o el compte de l'organitzador; la música continua sonant al dispositiu de Spotify de l'organitzador. La vinculació es manté si la TV es reinicia i es revoca en tancar la partida, moment en què la TV torna a mostrar un codi nou. A les partides de Descobriment funciona igual.
 
-En mode Supabase cal aplicar la migració `supabase/migrations/202612280001_tv_sessions.sql` (taula `tv_sessions`).
+Cal aplicar la migració `supabase/migrations/202612280001_tv_sessions.sql` (taula `tv_sessions`).
+
+### Carregar el catàleg de Hitster BSO (JSON)
+
+El joc **Hitster BSO** no fa servir una playlist: utilitza totes les entrades actives del catàleg de bandes sonores, que cal carregar abans de crear la primera partida d'aquest tipus.
+
+1. Inicia sessió a `/admin` des del PC i prem la roda ⚙ de la barra superior, o obre directament `http://127.0.0.1:3000/settings`.
+2. Enganxa el JSON a l'àrea de text i prem **Importar JSON**. Accepta un objecte o un array no buit, ja sigui amb el format dels JSON de pel·lícules/sèries (`spotify_id`, `pista`, `titulo`, `anio`, `director`, `reparto`, `tmdb_tipo`...) o amb el format normalitzat:
+
+   ```json
+   [{ "media_type": "movie", "spotify_id": "<id de la pista a Spotify>", "track_title": "<títol de la pista>", "title": "<pel·lícula o sèrie>" }]
+   ```
+
+   Camps obligatoris: `media_type` (`movie` o `series`), `spotify_id`, `track_title` i `title`. Els JSON de pel·lícules (`titulo_es`/`titulo_en`) i de sèries (`serie`) ja generats es poden enganxar tal qual; a `tools/catalog-prep/hister/game_series.json` hi ha un exemple de sèries.
+3. La importació és **atòmica**: si una entrada és invàlida o el `spotify_id` ja existeix, no s'importa res i es mostra l'error. Corregeix el JSON i torna-ho a provar.
+4. A la llista de la dreta pots cercar, filtrar per tipus i activar o desactivar entrades (no s'esborren).
+5. El catàleg de Hits (Hitster Hits) es manté a `/settings/hits`: s'hi importa i exporta un array JSON de cançons (`spotify_id`, `cancion`, `nombre`, `tipo`, `anio_publicacion`). `tools/catalog-prep/flatten_hitster_blocks.py` converteix els JSON antics per blocs.
+
+### Comprovar-ho i jugar
+
+1. **Obre Spotify en un dispositiu** (mòbil, PC o altaveu) i deixa'l actiu: la música sona allà, no a l'aplicació.
+2. A `/admin` prem **Nova Partida**, tria el joc (Bingo, Descobriment, Hitster BSO...), el cartró i, si cal, la playlist.
+3. Els jugadors entren des de `http://<ip-del-pc>:3000/player` amb el codi de sala (vegeu «Executar-la des del mòbil»).
 
 ## 3. Executar-la des del mòbil
 
@@ -359,19 +250,13 @@ Com que el service worker va amb xarxa primer, els canvis es veuen en tornar a o
 ## 5. Proves
 
 ```bash
-npm test                         # tots els tests, en els dos modes (local i Supabase simulat)
-npm run test:local               # només el mode local
-npm run test:supabase-mode       # només el mode Supabase (sense base de dades real)
+npm test                         # tots els tests (sense base de dades real: l'estat va en memòria)
 npm run test:persistence         # integració: necessita un Supabase REAL (config.env); escriu a la base de dades
 
 # Els tests es descobreixen sols: qualsevol scripts/<nom>-test.js entra a `npm test`.
-# Si només té sentit en un mode, la seva primera línia és `require('./helpers/only-mode')('local' | 'supabase')`.
 
 # Tests individuals (p. ex. npm run test:discovery per al joc Descobriment):
-npm run test:mode                # selecció de BINGO_MODE
-npm run test:local-mode          # usuaris, sessions i claus en procés real
-npm run test:local-accounts      # registre, login, propietat de partides i credencials per usuari
-npm run test:smoke               # partida completa (SQLite en memòria)
+npm run test:smoke               # partida completa (en memòria)
 npm run test:wizard              # configuració del cartró
 npm run test:lyrics              # lletres (LRCLIB simulat)
 npm run test:lrclib-client       # límits de LRCLIB: ritme, 429, prioritats
@@ -394,9 +279,7 @@ npm run test:supabase            # esquema de Supabase (necessita config.env)
 
 | Símptoma | Causa probable |
 |---|---|
-| La home demana les credencials de Spotify (mode local) | Cada usuari les introdueix al pas «Spotify» de la pantalla principal; ja no es llegeixen de l'entorn. |
-| «BINGO_MODE invàlid» en arrencar | El valor ha de ser `local` (o l'àlies `simple`) o `supabase`. |
-| «Falta SPOTIFY_TOKEN_ENCRYPTION_KEY» (mode Supabase) o «SPOTIFY_STATE_SECRET» | Falta una de les dues claus a `config.env` o a Vercel. |
+| «Falta SPOTIFY_TOKEN_ENCRYPTION_KEY» o «SPOTIFY_STATE_SECRET» | Falta una de les dues claus a `config.env` o a Vercel. |
 | «Torna-les a introduir» en connectar Spotify | Han canviat o s'ha perdut `SPOTIFY_TOKEN_ENCRYPTION_KEY`: cal tornar a enganxar les credencials. |
 | Spotify diu *INVALID_CLIENT: Invalid redirect URI* | La Redirect URI de l'app de Spotify no coincideix exactament amb la que mostra l'aplicació. |
 | Spotify respon 403 en reproduir | L'usuari no és a **User Management** de l'app en mode desenvolupament, o no és Premium. |

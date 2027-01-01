@@ -1,6 +1,5 @@
-require('./helpers/only-mode')('local');
-process.env.BINGO_MODE = 'local';
 process.env.NODE_ENV = 'test';
+process.env.BINGO_TEST_AUTH_BYPASS = '1';
 process.env.SPOTIFY_TEST_ACCESS_TOKEN = 'test-token';
 const assert = require('assert');
 const http = require('http');

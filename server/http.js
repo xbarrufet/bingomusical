@@ -5,14 +5,13 @@ const { publicDir } = require('./state');
 const { api } = require('./api');
 const { spotifyCallback } = require('./services/spotify-service');
 const { send } = require('./response');
-const { mode } = require('./mode');
 const log = require('./logger');
 
 // Errors de programació: són bugs, no missatges per a l'usuari. La resta d'errors conserven estat i text.
 const PROGRAMMING_ERRORS = [TypeError, ReferenceError, RangeError, EvalError, URIError, SyntaxError];
 
 // Rutes molt freqüents (polling) o sense interès de negoci: es registren a debug quan van bé.
-const QUIET_GET = /^\/api\/(health|mode|network|auth\/(config|me)|tv\/.*|games\/[^/]+)$/;
+const QUIET_GET = /^\/api\/(health|network|auth\/(config|me)|tv\/.*|games\/[^/]+)$/;
 const QUIET_POST = /^\/api\/games\/[^/]+\/heartbeat$/;
 const GAME_PATH = /^\/api\/games\/([^/]+)/;
 
@@ -79,8 +78,8 @@ async function handleRequest(req, res) {
       url.pathname.startsWith('/smarttv/') ||
       url.pathname === '/settings' ||
       url.pathname.startsWith('/settings/');
-    // /admin-home.js és l'única peça del front que depèn del mode: se serveix el fitxer del mode actiu.
-    const requested = url.pathname === '/admin-home.js' ? `/js/modes/${mode}.js` : shellRoute ? '/index.html' : url.pathname;
+    // /admin-home.js és el punt d'entrada de la pantalla d'inici de l'organitzador (Supabase).
+    const requested = url.pathname === '/admin-home.js' ? '/js/modes/supabase.js' : shellRoute ? '/index.html' : url.pathname;
     const file = path.normalize(path.join(publicDir, requested));
     if (!file.startsWith(publicDir)) {
       res.writeHead(403);

@@ -3,18 +3,8 @@ const { supabase } = require('./supabase');
 const { hitsterHitsTracks } = require('../state');
 const crypto = require('crypto');
 const { toPublicTrack } = require('../services/hitster-hits-service');
-const { isLocal } = require('../mode');
-const sqlite = isLocal ? require('./sqlite') : null;
 const isMemory = () => !supabase;
 
-if (sqlite) {
-  for (const row of sqlite.loadHitsterHitsTracks())
-    hitsterHitsTracks.set(row.id, {
-      ...row,
-      is_active: Boolean(row.is_active),
-      manual_review: row.manual_review === null ? null : Boolean(row.manual_review)
-    });
-}
 const dbError = error => {
   const result = new Error(error?.message || 'No s’ha pogut accedir al catàleg musical');
   result.dbCode = error?.code;
@@ -28,9 +18,6 @@ const duplicateError = () => {
 };
 const isConfirmed = row => row?.manual_review === true && row?.source_status === 'confirmed';
 
-function persistLocalTrack(row) {
-  if (sqlite) sqlite.saveHitsterHitsTrack(row);
-}
 async function listTracks({ active = true, search = '' } = {}) {
   const needle = String(search || '').toLowerCase();
   if (isMemory())
@@ -86,7 +73,6 @@ async function upsertHitsTrack(input) {
       updated_at: now
     };
     hitsterHitsTracks.set(row.id, row);
-    persistLocalTrack(row);
     return toPublicTrack(row);
   }
   const row = {
@@ -122,7 +108,6 @@ async function importTracks(tracks) {
     }));
     stored.forEach(row => {
       hitsterHitsTracks.set(row.id, row);
-      persistLocalTrack(row);
     });
     return { tracks: stored.map(toPublicTrack) };
   }
@@ -138,7 +123,6 @@ async function updateTrack(id, patch) {
     const row = hitsterHitsTracks.get(String(id));
     if (!row) return null;
     Object.assign(row, changes, { updated_at: new Date().toISOString() });
-    persistLocalTrack(row);
     return toPublicTrack(row);
   }
   const { data, error } = await supabase.from('hitster_hits_tracks').update(changes).eq('id', id).select('*').maybeSingle();

@@ -14,8 +14,8 @@ function listJs(dir) {
   });
 }
 
-// El mode actiu es serveix com a /admin-home.js: es valida com a fitxer del mode local.
-const resolveUrl = url => (url === '/admin-home.js' ? path.join(jsDir, 'modes', 'local.js') : path.join(publicDir, url));
+// /admin-home.js es serveix com el fitxer del mode Supabase.
+const resolveUrl = url => (url === '/admin-home.js' ? path.join(jsDir, 'modes', 'supabase.js') : path.join(publicDir, url));
 const exportsOf = source => {
   const names = new Set();
   for (const m of source.matchAll(/^export (?:async )?(?:function|const|let|class) (\w+)/gm)) names.add(m[1]);
@@ -73,7 +73,7 @@ for (const sw of ['admin-sw.js', 'player-sw.js']) {
   const source = fs.readFileSync(path.join(publicDir, sw), 'utf8');
   const assets = [...source.match(/_ASSETS = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   for (const asset of assets) {
-    if (asset === '/admin-home.js') continue; // el serveix el servidor segons el mode
+    if (asset === '/admin-home.js') continue; // el serveix el servidor
     assert.ok(fs.existsSync(path.join(publicDir, asset)), `${sw} precarrega ${asset}, que no existeix`);
   }
   for (const file of files.filter(f => !f.includes(`${path.sep}modes${path.sep}`))) {

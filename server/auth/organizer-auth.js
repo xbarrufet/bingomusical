@@ -1,4 +1,2 @@
-// COSTURA: tria la implementació d'autenticació de l'organitzador segons BINGO_MODE.
-const { isLocal } = require('../mode');
-
-module.exports = isLocal ? require('./local-auth') : require('./supabase-auth');
+// Autenticació de l'organitzador: Supabase Auth (amb bypass només per a tests, vegeu supabase-auth.js).
+module.exports = require('./supabase-auth');

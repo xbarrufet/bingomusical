@@ -1,7 +1,4 @@
-// Catàleg pla de Hits: cerca per spotify_id i confirmació de dades de referència (mode local, en memòria).
-require('./helpers/only-mode')('local');
-process.env.BINGO_MODE = 'local';
-process.env.BINGO_SQLITE_PATH = ':memory:';
+// Catàleg pla de Hits: cerca per spotify_id i confirmació de dades de referència (en memòria).
 const assert = require('assert');
 const catalog = require('../server/db/hitster-hits');
 

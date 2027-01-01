@@ -1,4 +1,3 @@
-require('./helpers/only-mode')('local');
 // Esdeveniments de rondes de Hitster als logs: preparació, error, resposta, deadline, revelació, validació i confirmació.
 process.env.NODE_ENV = 'test';
 process.env.BINGO_TEST_AUTH_BYPASS = '1';

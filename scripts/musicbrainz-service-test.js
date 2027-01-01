@@ -1,4 +1,3 @@
-require('./helpers/only-mode')('local');
 const assert = require('assert');
 const musicbrainz = require('../server/services/musicbrainz-service');
 const { captureLogs } = require('./helpers/log-capture');

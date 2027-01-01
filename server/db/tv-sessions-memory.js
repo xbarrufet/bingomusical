@@ -1,20 +1,11 @@
-// Sessions de Smart TV (implementació local): Map en memòria (state.js) i, en mode local, també a SQLite perquè una
-// TV vinculada sobrevisqui a un reinici. Només es guarda el hash del secret.
+// Sessions de Smart TV en memòria (Map de state.js): fallback quan Supabase no està configurat. Només es guarda el hash del secret.
 const crypto = require('crypto');
 const { tvSessions } = require('../state');
-const { isLocal } = require('../mode');
 const { PENDING_TTL_MS, hashSecret, normalizeCode, generateCode, sameHash, isExpired, publicSession } = require('./tv-sessions-common');
-
-const store = isLocal ? require('./sqlite') : null;
-if (store) {
-  store.purgeTvSessions();
-  for (const session of store.loadTvSessions()) tvSessions.set(session.id, session);
-}
 
 async function purgeExpired() {
   const now = Date.now();
   for (const [id, session] of tvSessions) if (isExpired(session, now)) tvSessions.delete(id);
-  if (store) store.purgeTvSessions(now);
 }
 
 // Crea una sessió pendent. Retorna el secret en clar una sola vegada; mai es persisteix.
@@ -32,7 +23,6 @@ async function createTvSession() {
     };
     if ([...tvSessions.values()].some(item => item.pairCode === session.pairCode)) continue;
     tvSessions.set(session.id, session);
-    if (store) store.saveTvSession(session);
     return { ...publicSession(session), secret };
   }
   throw new Error('No s’ha pogut generar un codi de vinculació');
@@ -40,7 +30,6 @@ async function createTvSession() {
 
 async function deleteTvSession(id) {
   tvSessions.delete(id);
-  if (store) store.deleteTvSession(id);
 }
 
 // Retorna la sessió si l'id i el secret coincideixen i no ha caducat; si ha caducat, l'esborra.
@@ -68,7 +57,6 @@ async function pairTvSession(code, gameId) {
   session.gameId = gameId;
   session.pairCode = null;
   session.expiresAt = null;
-  if (store) store.saveTvSession(session);
   return publicSession(session);
 }
 

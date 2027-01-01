@@ -1,5 +1,3 @@
-require('./helpers/only-mode')('local');
-process.env.BINGO_MODE = 'local';
 process.env.NODE_ENV = 'test';
 const assert = require('assert');
 const { hitsterHitsQuestion, hitsterHitsExpected, hitsterHitsAnswerCorrect } = require('../server/services/game-service');

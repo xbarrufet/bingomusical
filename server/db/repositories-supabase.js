@@ -1,4 +1,4 @@
-// Repositoris del mode supabase: només Supabase, sense estat en memòria (la implementació local és a repositories-local.js).
+// Repositoris de Supabase: només Supabase, sense estat en memòria (l'estat en memòria és a repositories-memory.js).
 const crypto = require('crypto');
 const { supabase } = require('./supabase');
 const { configForGame, canonicalGameType } = require('../games-catalog');

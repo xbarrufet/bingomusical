@@ -1,18 +1,15 @@
-require('./helpers/only-mode')('local');
-process.env.BINGO_MODE = 'local';
 process.env.NODE_ENV = 'test';
+process.env.BINGO_TEST_AUTH_BYPASS = '1';
 const assert = require('assert');
 const http = require('http');
 const fs = require('fs');
 const { normalizeDocument } = require('../server/services/hitster-hits-service');
 const { handleHttpRequest } = require('../server/http');
-const { register } = require('../server/auth/local-auth');
 const server = http.createServer(handleHttpRequest);
-const { token } = register({ username: 'organitzador', password: 'contrasenya-segura' });
 async function call(base, path, payload, method = 'GET') {
   const response = await fetch(`${base}${path}`, {
     method,
-    headers: { Authorization: `Bearer ${token}`, ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    headers: payload === undefined ? {} : { 'Content-Type': 'application/json' },
     body: payload === undefined ? undefined : JSON.stringify(payload)
   });
   const raw = await response.text();

@@ -1,4 +1,4 @@
-// Mode supabase: login amb Supabase Auth (Google i correu/contrasenya). El servidor el serveix com a /admin-home.js quan BINGO_MODE=supabase.
+// Login amb Supabase Auth (Google i correu/contrasenya). El servidor el serveix com a /admin-home.js.
 // supabase-js només es descarrega quan hi ha un login en curs. La pantalla d'inici és a admin/organizer-home.js.
 import { createOrganizerMode, clearToken, storeToken } from '/js/admin/organizer-home.js';
 import { api } from '/js/core/api.js';
@@ -26,5 +26,4 @@ const provider = {
   logout: async () => clearToken()
 };
 const { authLoadingEnabled, home } = createOrganizerMode(provider);
-export const isLocalMode = false;
 export { authLoadingEnabled, restoreOAuthSession, home };

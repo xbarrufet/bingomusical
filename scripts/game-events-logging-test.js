@@ -1,4 +1,3 @@
-require('./helpers/only-mode')('local');
 // Esdeveniments de partida als logs: creació, jugadors, cartrons, cançons, pausa/represa, canvis i tancament (Spotify simulat).
 process.env.NODE_ENV = 'test';
 process.env.BINGO_TEST_AUTH_BYPASS = '1';

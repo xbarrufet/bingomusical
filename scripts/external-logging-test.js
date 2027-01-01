@@ -1,4 +1,3 @@
-require('./helpers/only-mode')('local');
 // Logs de les integracions externes: Spotify, LRCLIB i TMDB (errors, 429 i detall només a debug). Sense xarxa real.
 process.env.NODE_ENV = 'test';
 // Valors de prova generats a cada execució (cap secret literal al repositori).

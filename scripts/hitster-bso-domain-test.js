@@ -1,4 +1,3 @@
-require('./helpers/only-mode')('local');
 const assert = require('assert');
 const { createHitsterCard } = require('../server/game');
 const { hitsterHitsAnswerCorrect } = require('../server/services/game-service');
