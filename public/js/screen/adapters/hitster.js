@@ -3,6 +3,7 @@
 import { api, json } from '/js/core/api.js';
 import { esc, gameStateLabel, hitsterInfoHtml, hitsterPlayerState, hitsterRoundOf, hitsterStateBadge } from '/js/core/format.js';
 import { connectedPlayers, startButtonLabel } from '/js/screen/lobby.js';
+import { createLyricsZone, lyricsZoneHtml } from '/js/screen/lyrics-zone.js';
 import { classicActions, isLobby } from '/js/screen/tv-controls.js';
 
 const COLOR_LABELS = { green: 'Verd', pink: 'Rosa', purple: 'Morat', yellow: 'Groc', blue: 'Blau' };
@@ -74,9 +75,37 @@ function playerCardHtml({ player, data, round, canValidate }) {
     </div>`;
 }
 
-export function hitsterAdapter() {
+// Franja inferior de la TV: la informació de la solució i la lletra (només un dels dos es veu).
+// A Hits, la lletra substitueix la informació quan n'hi ha; a BSO es veu la informació i un swap (a la barra de controls) alterna.
+export function hitsterAdapter({ initial = {} } = {}) {
+  const bso = initial.gameType === 'hitster-bso';
   let validating = false;
   let canValidate = false;
+  let lyricsZone = null;
+  let setLyricsSynced = () => {};
+  let syncedLyrics = false;
+  let lyricsHidden = true; // la lletra no es veu fins que l'adaptador decideix que toca
+  let view = 'info'; // BSO: 'info' | 'lyrics'
+  let viewNumber = null;
+  let lastData = null;
+
+  // Decideix quin panell es veu a la franja inferior i repinta la lletra.
+  const applyPanels = data => {
+    const { round } = roundState(data);
+    const revealed = isRevealed(round);
+    if ((round?.number ?? null) !== viewNumber) {
+      viewNumber = round?.number ?? null;
+      view = 'info'; // una ronda nova sempre comença amb la informació
+    }
+    const showLyrics = revealed && Boolean(lyricsZone?.hasLyrics()) && (!bso || view === 'lyrics');
+    lyricsHidden = !showLyrics;
+    const info = document.querySelector('#hitster-tv-info');
+    info.hidden = !revealed || showLyrics;
+    info.innerHTML = revealed && !showLyrics ? hitsterInfoHtml(round.solution) : '';
+    lyricsZone?.repaint();
+    setLyricsSynced(showLyrics && syncedLyrics);
+  };
+
 
   return {
     title: 'Hitster · TV',
@@ -87,6 +116,15 @@ export function hitsterAdapter() {
       phase: data => (isLobby(data) ? 'lobby' : 'playing'),
       primary: data => (roundState(data).round?.status === 'answering' ? 'reveal' : 'next'),
       start: data => ({ label: startButtonLabel(connectedPlayers(data)), off: !connectedPlayers(data) }),
+      swap: {
+        visible: data => bso && isRevealed(roundState(data).round),
+        enabled: () => Boolean(lyricsZone?.hasLyrics()),
+        label: () => (view === 'info' ? 'Lletra' : 'Informació'),
+        toggle() {
+          view = view === 'info' ? 'lyrics' : 'info';
+          if (lastData) applyPanels(lastData);
+        }
+      },
       controlState(data) {
         const { round, preparing } = roundState(data);
         const nextLabel = preparing ? 'Preparant...' : round && round.status !== 'answering' ? 'Continua' : 'Nova pregunta';
@@ -126,13 +164,11 @@ export function hitsterAdapter() {
         year: solution.releaseYear
       };
     },
-    extraHtml: () => '<div class="hitster-tv-info" id="hitster-tv-info" hidden></div>',
-    refresh(data) {
-      const info = document.querySelector('#hitster-tv-info');
-      const { round } = roundState(data);
-      const revealed = isRevealed(round);
-      info.hidden = !revealed;
-      info.innerHTML = revealed ? hitsterInfoHtml(round.solution) : '';
+    extraHtml: () => `${lyricsZoneHtml()}<div class="hitster-tv-info" id="hitster-tv-info" hidden></div>`,
+    async refresh(data) {
+      lastData = data;
+      await lyricsZone.refresh(data);
+      applyPanels(data);
     },
     sideHtml: () => `
       <div class="screen-players-zone">
@@ -147,8 +183,17 @@ export function hitsterAdapter() {
     },
     busy: () => validating,
     // Validar a mà la resposta d'un jugador (només des de la TV vinculada).
-    mount({ id, tv, headers, apply }) {
+    mount({ id, tv, headers, apply, setLyricsSynced: setSynced }) {
       canValidate = Boolean(tv);
+      setLyricsSynced = setSynced || setLyricsSynced;
+      lyricsZone = createLyricsZone({
+        id,
+        isHidden: () => lyricsHidden,
+        onLyricsKind: value => {
+          syncedLyrics = Boolean(value);
+          setLyricsSynced(!lyricsHidden && syncedLyrics);
+        }
+      });
       document.querySelector('#hitster-tv-players').addEventListener('click', async event => {
         const control = event.target.closest('[data-toggle-player]');
         if (!control) return;

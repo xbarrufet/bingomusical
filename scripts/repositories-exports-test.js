@@ -5,6 +5,7 @@ const facade = require('../server/db/repositories');
 const expected = [
   'addMember',
   'createGroup',
+  'deleteLyricsCache',
   'findGame',
   'games',
   'getGroup',
@@ -28,6 +29,7 @@ for (const file of ['repositories-local', 'repositories-supabase']) {
   for (const name of [
     'addMember',
     'createGroup',
+    'deleteLyricsCache',
     'findGame',
     'getGroup',
     'listOpenGames',

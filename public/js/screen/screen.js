@@ -8,7 +8,7 @@ import { mountTvShell } from '/js/screen/shell.js';
 import { familyOf } from '/js/core/games.js';
 
 // Adaptador de la TV de cada família.
-const ADAPTERS = { hitster: () => hitsterAdapter(), bingo: (id, initial) => bingoAdapter({ id, initial }) };
+const ADAPTERS = { hitster: (id, initial) => hitsterAdapter({ id, initial }), bingo: (id, initial) => bingoAdapter({ id, initial }) };
 
 export async function screenView(id, tv = null) {
   document.title = 'Screen · Bingo Musical';

@@ -33,8 +33,8 @@ assert.strictEqual(game.players[0].card.rows, 5);
 assert.strictEqual(game.players[0].card.columns, 5);
 assert.ok(isHitster(game) && isHitsterHits(game) && familyOf(game) === 'hitster');
 assert.ok(isHitsterHits({ gameType: 'hitster-custom' }), 'una partida en memòria amb el valor antic també compta com a Hits');
-assert.strictEqual(lyricsMode({ gameType: 'hitster-custom', config: { lyrics: 'always' } }), 'off');
-assert.strictEqual(lyricsMode(game), 'off');
+assert.strictEqual(lyricsMode({ gameType: 'hitster-custom', config: { lyrics: 'always' } }), 'after-reveal');
+assert.strictEqual(lyricsMode(game), 'after-reveal');
 
 // La creació rebutja el valor antic i el de Hitster musical, ja retirat
 const server = http.createServer(handleHttpRequest);

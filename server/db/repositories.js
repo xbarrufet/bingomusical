@@ -11,6 +11,7 @@ module.exports = {
   addMember: impl.addMember,
   readLyricsCache: impl.readLyricsCache,
   writeLyricsCache: impl.writeLyricsCache,
+  deleteLyricsCache: impl.deleteLyricsCache,
   findGame: impl.findGame,
   saveGame: impl.saveGame,
   savePlayback: impl.savePlayback,

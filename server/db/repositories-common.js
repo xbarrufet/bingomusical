@@ -60,13 +60,17 @@ function tokenHash(token) {
     .digest('hex');
 }
 
-// Cache de lletres: les lletres no trobades caduquen.
+// Cache de lletres: les lletres no trobades caduquen, excepte les amb clau de Spotify (`spotify:<id>`): el catàleg BSO es
+// precarrega amb un script, i una cançó sense lletra (p. ex. una partitura) no s'ha de tornar a buscar.
 const NOT_FOUND_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const neverExpires = record => String(record.key || '').startsWith('spotify:');
 function freshLyrics(record) {
-  return record && (record.status === 'found' || Date.now() - new Date(record.fetchedAt).getTime() < NOT_FOUND_TTL_MS);
+  return (
+    record && (record.status === 'found' || neverExpires(record) || Date.now() - new Date(record.fetchedAt).getTime() < NOT_FOUND_TTL_MS)
+  );
 }
 function lyricsFromRow(row) {
-  return { key: row.key, status: row.status, syncedLrc: row.synced_lrc, plain: row.plain, fetchedAt: row.fetched_at };
+  return { key: row.key, status: row.status, syncedLrc: row.synced_lrc, plain: row.plain, source: row.source, fetchedAt: row.fetched_at };
 }
 
 module.exports = { normalizeId, playlistFromSnapshot, hydrateGame, tokenHash, NOT_FOUND_TTL_MS, freshLyrics, lyricsFromRow };

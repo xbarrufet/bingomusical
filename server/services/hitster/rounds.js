@@ -241,7 +241,14 @@ async function prepareHitsterRound(game, organizer) {
   let playableSong = song;
   if (song.spotifyId) {
     const metadata = await loadHitsterTrackMetadata(game, song.spotifyId, organizer.id);
-    if (metadata) playableSong = { ...song, uri: metadata.uri || song.uri, durationMs: metadata.durationMs, image: metadata.image || null };
+    if (metadata)
+      playableSong = {
+        ...song,
+        uri: metadata.uri || song.uri,
+        durationMs: metadata.durationMs,
+        image: metadata.image || null,
+        lyricsArtist: metadata.artist || null
+      };
   }
   game.hitster ||= {};
   const extra = buildHitsterExtra(game, { entry, color, confirmed });
@@ -252,7 +259,9 @@ async function prepareHitsterRound(game, organizer) {
     artist: playableSong.artist,
     year: playableSong.year || null,
     cover: playableSong.image || song.image || null,
-    durationMs: playableSong.durationMs || null
+    durationMs: playableSong.durationMs || null,
+    // Artista real de Spotify per buscar la lletra: a BSO `artist` és el títol de l'àlbum de la banda sonora.
+    ...(playableSong.lyricsArtist ? { lyricsArtist: playableSong.lyricsArtist } : {})
   };
   try {
     const playback = await playSpotifySong(game, playableSong, organizer.id);

@@ -641,3 +641,5 @@ button.hitster-state-badge.is-toggle:disabled { opacity:.5; }
 .wizard-brand img, .admin-brand img { width:84px; height:84px; }
 .admin-brand { display:flex; align-items:center; gap:18px; }
 @media (max-width:500px) { .home-logo-link img, .wizard-brand img, .admin-brand img { width:60px; height:60px; } }
+.lyrics-preview { max-height: 20vh; overflow: auto; margin: 8px 0; padding: 8px 10px; white-space: pre-wrap; font: inherit; font-size: .9rem; color: var(--muted, inherit); background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 8px; }
+.bso-result small { display: block; }

@@ -200,6 +200,10 @@ function putLyrics(record) {
     .run(record.key, JSON.stringify(record), record.fetchedAt);
 }
 
+function deleteLyrics(key) {
+  open().prepare('DELETE FROM lyrics_cache WHERE key = ?').run(key);
+}
+
 function clearLyrics() {
   open().exec('DELETE FROM lyrics_cache');
 }
@@ -304,6 +308,7 @@ module.exports = {
   loadGames,
   getLyrics,
   putLyrics,
+  deleteLyrics,
   clearLyrics,
   saveTvSession,
   deleteTvSession,
