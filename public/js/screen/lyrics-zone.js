@@ -11,7 +11,8 @@ const PAINT_INTERVAL_MS = 200;
 const VISIBLE_LINES = 4;
 
 // `onLyricsKind(available)`: avisa els controls de la TV de si l'ajust de sincronització té sentit.
-export function createLyricsZone({ id, playlistDisplay = null, onLyricsKind = () => {} }) {
+// `isHidden()`: el joc pot amagar la lletra encara que n'hi hagi (Hitster BSO, quan es mostra la informació de la pel·lícula).
+export function createLyricsZone({ id, playlistDisplay = null, onLyricsKind = () => {}, isHidden = () => false }) {
   const showList = Boolean(playlistDisplay?.show);
   let lyrics = null;
   let lyricsKey = '';
@@ -83,7 +84,7 @@ export function createLyricsZone({ id, playlistDisplay = null, onLyricsKind = ()
   const paintLyricsBox = force => {
     const box = document.querySelector('#screen-lyrics');
     if (!box) return;
-    if (!lyrics?.available) {
+    if (!lyrics?.available || isHidden()) {
       if (!box.hidden) {
         box.hidden = true;
         box.innerHTML = '';
@@ -181,6 +182,8 @@ export function createLyricsZone({ id, playlistDisplay = null, onLyricsKind = ()
     async refresh(data) {
       await refreshSongList(data);
       await refreshLyrics(data);
-    }
+    },
+    hasLyrics: () => Boolean(lyrics?.available),
+    repaint: () => paint(true)
   };
 }

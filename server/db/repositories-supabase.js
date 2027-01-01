@@ -151,29 +151,40 @@ async function touchParticipant(gameId, playerId, token) {
 async function readLyricsCache(keys) {
   const wanted = [...new Set(keys)];
   const result = new Map();
-  if (!wanted.length) return result;
-  const { data, error } = await supabase.from('song_lyrics').select('*').in('key', wanted);
-  if (error) throw error;
-  for (const row of data || []) {
-    const record = lyricsFromRow(row);
-    if (freshLyrics(record)) result.set(record.key, record);
+  // Per lots: amb tot el catàleg BSO, una sola URL `in (...)` seria massa llarga.
+  for (let start = 0; start < wanted.length; start += 100) {
+    const { data, error } = await supabase
+      .from('song_lyrics')
+      .select('*')
+      .in('key', wanted.slice(start, start + 100));
+    if (error) throw error;
+    for (const row of data || []) {
+      const record = lyricsFromRow(row);
+      if (freshLyrics(record)) result.set(record.key, record);
+    }
   }
   return result;
 }
 
-async function writeLyricsCache(key, found) {
-  const record = { key, status: found.status, syncedLrc: found.syncedLrc, plain: found.plain, fetchedAt: new Date().toISOString() };
+async function writeLyricsCache(key, found, { source = 'lrclib' } = {}) {
+  const record = { key, status: found.status, syncedLrc: found.syncedLrc, plain: found.plain, source, fetchedAt: new Date().toISOString() };
   const { error } = await supabase.from('song_lyrics').upsert({
     key,
     status: found.status,
     synced_lrc: found.syncedLrc,
     plain: found.plain,
-    source: 'lrclib',
+    source,
     duration_seconds: found.durationSeconds,
     fetched_at: record.fetchedAt
   });
   if (error) throw error;
   return record;
+}
+
+async function deleteLyricsCache(key) {
+  const { error } = await supabase.from('song_lyrics').delete().eq('key', key);
+  if (error) throw error;
+  return true;
 }
 
 // Grups (llegat): mateixa estratègia, Supabase o memòria.
@@ -218,6 +229,7 @@ module.exports = {
   addMember,
   readLyricsCache,
   writeLyricsCache,
+  deleteLyricsCache,
   findGame,
   saveGame,
   savePlayback,

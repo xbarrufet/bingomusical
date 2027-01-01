@@ -92,11 +92,24 @@ async function readLyricsCache(keys) {
   return result;
 }
 
-async function writeLyricsCache(key, found) {
-  const record = { key, status: found.status, syncedLrc: found.syncedLrc, plain: found.plain, fetchedAt: new Date().toISOString() };
+async function writeLyricsCache(key, found, { source = 'lrclib' } = {}) {
+  const record = {
+    key,
+    status: found.status,
+    syncedLrc: found.syncedLrc,
+    plain: found.plain,
+    source,
+    fetchedAt: new Date().toISOString()
+  };
   lyricsMemoryCache.set(key, record);
   if (store) store.putLyrics(record);
   return record;
+}
+
+async function deleteLyricsCache(key) {
+  lyricsMemoryCache.delete(key);
+  if (store) store.deleteLyrics(key);
+  return true;
 }
 
 // Grups (llegat): només memòria.
@@ -123,6 +136,7 @@ module.exports = {
   addMember,
   readLyricsCache,
   writeLyricsCache,
+  deleteLyricsCache,
   lyricsMemoryCache,
   games,
   groups,

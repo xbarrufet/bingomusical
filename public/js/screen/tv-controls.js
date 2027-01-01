@@ -13,6 +13,8 @@ const BUTTONS_HTML = `
   <button type="button" class="tv-control" id="tv-reveal">Revela</button>
   <button type="button" class="tv-control" id="tv-draw">Nova cançó</button>`;
 
+const SWAP_HTML = '<button type="button" class="tv-control" id="tv-swap" hidden>Lletra</button>';
+
 const SYNC_HTML = `
   <div class="tv-controls-sync" id="tv-sync" hidden>
     <span class="tv-sync-label">Lletra</span>
@@ -54,11 +56,11 @@ export function mountTvControls(id, headers, { syncOnly = false, panel = null, p
   const bar = panel ? panel.actions : document.createElement('div');
   const markup = `
     <div class="tv-controls-msg" id="tv-controls-msg" role="status"></div>
-    <div class="tv-controls-row">${syncOnly ? '' : BUTTONS_HTML}${SYNC_HTML}</div>`;
+    <div class="tv-controls-row">${syncOnly ? '' : BUTTONS_HTML}${!syncOnly && profile.swap ? SWAP_HTML : ''}${SYNC_HTML}</div>`;
   if (panel) {
     bar.insertAdjacentHTML('beforeend', markup);
     panel.sync.appendChild(bar.querySelector('#tv-sync'));
-    const panelClass = { '#tv-toggle': 'button secondary', '#tv-reveal': 'button primary', '#tv-draw': 'button primary tv-start-button' };
+    const panelClass = { '#tv-toggle': 'button secondary', '#tv-reveal': 'button primary', '#tv-draw': 'button primary tv-start-button', '#tv-swap': 'button secondary' };
     Object.entries(panelClass).forEach(([selector, classes]) => {
       const el = bar.querySelector(selector);
       if (el) el.className = `${classes} tv-panel-button`;
@@ -76,11 +78,12 @@ export function mountTvControls(id, headers, { syncOnly = false, panel = null, p
   const message = get('#tv-controls-msg');
   const start = panel?.start || null;
   const named = { toggle: get('#tv-toggle'), reveal: get('#tv-reveal'), next: get('#tv-draw') };
+  const swapButton = get('#tv-swap');
   const sync = get('#tv-sync');
   const earlier = get('#tv-earlier');
   const later = get('#tv-later');
   const offsetLabel = get('#tv-offset');
-  const buttons = [...Object.values(named), earlier, later].filter(Boolean);
+  const buttons = [...Object.values(named), swapButton, earlier, later].filter(Boolean);
   const visibleButtons = () =>
     [start, ...buttons].filter(button => button && !button.closest('[hidden]') && (!panel || button.offsetParent !== null));
 
@@ -149,6 +152,12 @@ export function mountTvControls(id, headers, { syncOnly = false, panel = null, p
       Object.keys(named).forEach(name => applyState(name, state[name]));
     }
     updateStart(data);
+    if (swapButton) {
+      const visible = Boolean(profile.swap.visible(data));
+      swapButton.hidden = !visible;
+      if (visible) swapButton.textContent = profile.swap.label();
+      setOff(swapButton, !profile.swap.enabled(data));
+    }
     // Només té sentit ajustar la sincronització si la lletra de la cançó té temps (la de text pla no en té).
     const lyricsOn = data.status === 'playing' && data.config?.lyrics !== 'off' && lyricsSynced;
     sync.hidden = !lyricsOn;
@@ -198,6 +207,10 @@ export function mountTvControls(id, headers, { syncOnly = false, panel = null, p
     if (button.classList.contains('is-off')) return;
     if (button === earlier) return nudge(-500);
     if (button === later) return nudge(500);
+    if (button === swapButton) {
+      profile.swap.toggle();
+      return update(current);
+    }
     const name = Object.keys(named).find(key => named[key] === button);
     if (name === 'toggle') return run(name, () => post(current?.paused ? actions.resume : actions.pause), update);
     if (name) return run(name, () => post(actions[name]), update);

@@ -4,6 +4,8 @@ const store = require('../db/hitster-soundtracks');
 const { getSpotifyTrackDetails, spotifyTrackId } = require('../spotify/client');
 const { cleanAlbumQuery, searchTmdb, tmdbDraft } = require('../services/tmdb-service');
 const { normalizeInput, toRow, validationError } = require('../services/hitster-soundtrack-service');
+const { cacheBsoLyrics, lyricsStatuses, lyricsDetail, saveManualLyrics, markNoLyrics, removeLyrics } = require('../lyrics/bso-lyrics');
+const { searchLrclib } = require('../lyrics/lyrics');
 
 function errorResponse(res, error, index = null) {
   if (error?.code === 'validation_error')
@@ -64,16 +66,52 @@ async function handle(req, res, url) {
       return send(res, 200, await searchTmdb(url.searchParams.get('query')));
     if (req.method === 'GET' && id === 'tmdb' && parts[4] === 'details')
       return send(res, 200, await tmdbDraft(url.searchParams.get('type'), url.searchParams.get('id')));
+    // Revisió manual de la lletra d'una entrada (Settings).
+    if (id && parts[4] === 'lyrics') {
+      const entry = await store.getById(id);
+      if (!entry) return send(res, 404, { error: 'Entrada Hitster no trobada', code: 'not_found' });
+      if (req.method === 'GET' && !parts[5]) return send(res, 200, await lyricsDetail(entry.spotifyId));
+      if (req.method === 'GET' && parts[5] === 'search') {
+        const track = url.searchParams.get('track') || entry.trackTitle;
+        const candidates = await searchLrclib({ track, artist: url.searchParams.get('artist') || '' }).catch(error => {
+          if (error.rateLimited) return null;
+          throw error;
+        });
+        if (!candidates)
+          return send(res, 429, { error: 'LRCLIB limita les peticions; torna-ho a provar en uns segons', code: 'lyrics_rate_limited' });
+        return send(res, 200, { candidates });
+      }
+      if (req.method === 'PUT' && !parts[5]) {
+        const payload = await body(req);
+        if (payload.status === 'not_found' || payload.status === 'instrumental') {
+          await markNoLyrics(entry.spotifyId, { instrumental: payload.status === 'instrumental' });
+          return send(res, 200, await lyricsDetail(entry.spotifyId));
+        }
+        if (!(await saveManualLyrics(entry.spotifyId, payload.lrclibId)))
+          return send(res, 404, { error: 'LRCLIB no té aquesta lletra', code: 'lyrics_not_found' });
+        return send(res, 200, await lyricsDetail(entry.spotifyId));
+      }
+      if (req.method === 'DELETE' && !parts[5]) {
+        await removeLyrics(entry.spotifyId);
+        return send(res, 200, await lyricsDetail(entry.spotifyId));
+      }
+      return false;
+    }
     if (req.method === 'GET' && !id) {
-      return send(
-        res,
-        200,
-        await store.list({
-          mediaType: url.searchParams.get('mediaType') || '',
-          active: activeFilter(url),
-          search: url.searchParams.get('search') || ''
-        })
-      );
+      const items = await store.list({
+        mediaType: url.searchParams.get('mediaType') || '',
+        active: activeFilter(url),
+        search: url.searchParams.get('search') || ''
+      });
+      // Estat de la lletra de cada entrada (una sola consulta); si falla, el llistat es serveix igualment sense.
+      const statuses = await lyricsStatuses(items.map(item => item.spotifyId)).catch(() => new Map());
+      const withLyrics = items.map(item => ({
+        ...item,
+        lyrics: statuses.get(item.spotifyId)?.status || null,
+        lyricsSource: statuses.get(item.spotifyId)?.source || null
+      }));
+      const wanted = url.searchParams.get('lyrics');
+      return send(res, 200, wanted ? withLyrics.filter(item => item.lyrics === wanted) : withLyrics);
     }
     if (req.method === 'GET' && id) {
       const item = await store.getById(id);
@@ -96,7 +134,10 @@ async function handle(req, res, url) {
     }
     if (req.method === 'POST' && !id) {
       const row = toRow(normalizeInput(await body(req)));
-      return send(res, 201, await store.create(row));
+      const created = await store.create(row);
+      // La lletra es cerca en segon pla: no retarda el desat i, si LRCLIB falla, es carregarà en revelar la ronda.
+      void cacheBsoLyrics(row.spotify_id, organizer.id);
+      return send(res, 201, created);
     }
     if (req.method === 'PATCH' && id) {
       const payload = await body(req);

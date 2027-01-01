@@ -102,6 +102,14 @@ async function unit() {
     'un error no es guarda a la cache'
   );
 
+  // Repositori: font del registre i esborrat (la clau de Spotify no caduca)
+  const repo = require('../server/db/repositories');
+  const manualKey = lyrics.spotifyLyricsKey('MANUALTRACK01');
+  await repo.writeLyricsCache(manualKey, { status: 'not_found', syncedLrc: null, plain: null }, { source: 'manual' });
+  assert.strictEqual((await repo.readLyricsCache([manualKey])).get(manualKey).source, 'manual');
+  await repo.deleteLyricsCache(manualKey);
+  assert.strictEqual((await repo.readLyricsCache([manualKey])).size, 0, 'esborrat');
+
   // Configuració del mode de lletra
   const bingo = getGame('bingo');
   assert.strictEqual(bingo.normalizeConfig({}).lyrics, 'after-reveal');
@@ -112,7 +120,17 @@ async function unit() {
   );
   assert.deepStrictEqual(bingo.validate(bingo.normalizeConfig({ lyrics: 'off' })), []);
   assert.strictEqual(lyrics.lyricsMode({ gameType: 'bingo', config: { rows: 3 } }), 'after-reveal', 'partida antiga sense el camp');
-  assert.strictEqual(lyrics.lyricsMode({ gameType: 'hitster-hits', config: { lyrics: 'always' } }), 'off', 'Hitster no descarrega lletres');
+  for (const gameType of ['hitster-hits', 'hitster-bso']) {
+    assert.strictEqual(
+      lyrics.lyricsMode({ gameType, config: { lyrics: 'always' } }),
+      'after-reveal',
+      `${gameType}: mode fix, sense llegir config.lyrics`
+    );
+    assert.strictEqual(lyrics.lyricsMode({ gameType, config: { lyrics: 'off' } }), 'after-reveal');
+    const normalized = getGame(gameType).normalizeConfig({ lyrics: 'always' });
+    assert.strictEqual('lyrics' in normalized, false, `${gameType}: la configuració no desa lyrics`);
+  }
+  assert.strictEqual(lyrics.lyricsMode({ gameType: 'discovery', config: { lyrics: 'always' } }), 'always');
 
   // Visibilitat segons el mode
   const rounds = revealed => [
@@ -146,6 +164,71 @@ async function unit() {
     false
   );
   assert.strictEqual((await lyrics.lyricsPayload({ ...game('always', false), rounds: [] })).available, false);
+
+  // Títols de bandes sonores de Spotify: «- From "Pel·lícula" Soundtrack» i «(From "...")» no formen part del títol de la cançó
+  assert.strictEqual(lyrics.cleanTitle('El Tango De Roxanne - From "Moulin Rouge" Soundtrack'), 'El Tango De Roxanne');
+  assert.strictEqual(lyrics.cleanTitle('Let It Go (From "Frozen")'), 'Let It Go');
+  assert.strictEqual(lyrics.cleanTitle('Fromage'), 'Fromage', 'només es treu «from» com a paraula sencera després del guió');
+  assert.strictEqual(lyrics.cleanTitle('Yesterday - Remastered 2009'), 'Yesterday');
+
+  // Les sense lletra caduquen als 7 dies, excepte les amb clau de Spotify, que no caduquen mai
+  const { freshLyrics } = require('../server/db/repositories-common');
+  const longAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString();
+  assert.ok(freshLyrics({ key: 'spotify:abc', status: 'not_found', fetchedAt: longAgo }), 'clau de Spotify: sense lletra no caduca');
+  assert.ok(freshLyrics({ key: 'a|b', status: 'found', fetchedAt: longAgo }), 'una lletra trobada no caduca');
+  assert.ok(!freshLyrics({ key: 'a|b', status: 'not_found', fetchedAt: longAgo }), 'sense clau de Spotify: sense lletra caduca');
+  assert.ok(freshLyrics({ key: 'a|b', status: 'not_found', fetchedAt: new Date().toISOString() }));
+
+  // Hitster: només després de revelar la ronda, i cada ronda nova torna a començar sense lletra
+  const hitsterGame = (gameType, status) => ({
+    gameType,
+    config: {},
+    status: 'playing',
+    rounds: [
+      { number: 1, song: { title: 'Cançó A', artist: 'Artista', durationMs: 200000 }, status, extra: { hitster: { color: 'green' } } }
+    ],
+    playback: { offsetMs: 0 }
+  });
+  for (const gameType of ['hitster-hits', 'hitster-bso']) {
+    assert.strictEqual((await lyrics.lyricsPayload(hitsterGame(gameType, 'answering'))).available, false, `${gameType}: sense revelar`);
+    const revealedHitster = await lyrics.lyricsPayload(hitsterGame(gameType, 'revealed'));
+    assert.strictEqual(revealedHitster.available, true, `${gameType}: revelada`);
+    assert.strictEqual(revealedHitster.mode, 'after-reveal');
+    assert.strictEqual((await lyrics.lyricsPayload(hitsterGame(gameType, 'confirmed'))).available, true, `${gameType}: confirmada`);
+    const next = hitsterGame(gameType, 'revealed');
+    next.rounds.push({ number: 2, song: { title: 'Cançó A', artist: 'Artista', durationMs: 200000 }, status: 'answering' });
+    assert.strictEqual((await lyrics.lyricsPayload(next)).available, false, `${gameType}: ronda nova sense revelar`);
+    const noLyrics = hitsterGame(gameType, 'revealed');
+    noLyrics.rounds[0].song = { title: 'Inexistent', artist: 'Z' };
+    assert.strictEqual((await lyrics.lyricsPayload(noLyrics)).available, false, `${gameType}: cançó sense lletra`);
+  }
+
+  // La lletra s'identifica per l'id de Spotify i una lletra precarregada no consulta LRCLIB
+  const { writeLyricsCache } = require('../server/db/repositories');
+  await writeLyricsCache(lyrics.spotifyLyricsKey('preloaded1'), {
+    status: 'found',
+    syncedLrc: '[00:01.00] Lletra precarregada',
+    plain: null
+  });
+  const preloadedGame = gameType => ({
+    gameType,
+    config: {},
+    status: 'playing',
+    rounds: [{ number: 1, song: { spotifyId: 'preloaded1', title: 'Inexistent', artist: 'Z', durationMs: 200000 }, status: 'revealed' }],
+    playback: { offsetMs: 0 }
+  });
+  const callsBeforePreloaded = lrclibCalls.length;
+  const preloaded = await lyrics.lyricsPayload(preloadedGame('hitster-bso'));
+  assert.strictEqual(preloaded.available, true, 'lletra precarregada amb clau de Spotify');
+  assert.strictEqual(preloaded.lines[0].text, 'Lletra precarregada');
+  assert.strictEqual(lrclibCalls.length, callsBeforePreloaded, 'no es consulta LRCLIB');
+  assert.strictEqual(
+    (await lyrics.lyricsPayload(preloadedGame('hitster-hits'))).available,
+    true,
+    'Hits també fa servir la clau de Spotify'
+  );
+  assert.strictEqual((await lyrics.lyricsPayload(preloadedGame('bingo'))).available, true, 'Bingo també usa la clau de Spotify');
+  assert.strictEqual(lyrics.lyricsKey({ spotifyId: 'x1', artist: 'A', title: 'B' }), 'spotify:x1');
 
   // Rellotge de reproducció
   const clock = playback.startPlayback(null, 1000);

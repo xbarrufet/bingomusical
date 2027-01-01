@@ -12,19 +12,26 @@ function normalizeText(value) {
     .trim();
 }
 
-// Treu sufixos habituals de Spotify ("- Remastered 2011", "(Live)") per millorar la coincidència.
+// Treu sufixos habituals de Spotify ("- Remastered 2011", "(Live)", "- From \"Pel·lícula\" Soundtrack") per millorar la coincidència.
 function cleanTitle(title) {
   return String(title || '')
-    .replace(/\s+-\s+(remaster(ed)?|\d{4}\s+remaster|live|mono|stereo|single version|radio edit).*$/i, '')
-    .replace(/\s*\((remaster(ed)?|\d{4} remaster|live|mono|stereo)[^)]*\)\s*$/i, '')
+    .replace(/\s+-\s+(remaster(ed)?|\d{4}\s+remaster|live|mono|stereo|single version|radio edit|from\b).*$/i, '')
+    .replace(/\s*\((remaster(ed)?|\d{4} remaster|live|mono|stereo|from\b)[^)]*\)\s*$/i, '')
     .trim();
 }
+// Una cançó s'identifica per l'id de Spotify (així es pot precarregar el catàleg BSO amb tools/catalog-prep/backfill_lyrics.py);
+// només les que no en tenen (playlists locals de prova) es distingeixen per artista i títol.
+const spotifyLyricsKey = spotifyId => `spotify:${spotifyId}`;
 function lyricsKey(song) {
+  if (song.spotifyId) return spotifyLyricsKey(song.spotifyId);
   return `${normalizeText(song.artist)}|${normalizeText(cleanTitle(song.title))}`;
 }
 
+const isHitsterGame = game => ['hitster-bso', 'hitster-hits'].includes(canonicalGameType(game?.gameType));
+
 function lyricsMode(game) {
-  if (['hitster-bso', 'hitster-hits'].includes(canonicalGameType(game?.gameType))) return 'off';
+  // Hitster no té camp `lyrics`: la lletra només surt un cop revelada la ronda, perquè podria delatar la resposta.
+  if (isHitsterGame(game)) return 'after-reveal';
   const mode = configForGame(game).lyrics;
   return ['off', 'after-reveal', 'always'].includes(mode) ? mode : 'after-reveal';
 }
@@ -84,12 +91,62 @@ async function fetchLrclib(song, options = {}) {
     const candidates = results.filter(usable).filter(item => !durationSeconds || Math.abs(Number(item.duration) - durationSeconds) <= 8);
     match = candidates.find(item => item.syncedLyrics) || candidates[0] || null;
   }
+  // Hitster BSO: l'artista de Spotify (sovint un actor o un compositor) pot no coincidir amb el de LRCLIB (el títol de la pel·lícula).
+  // Només amb `looseArtist` es torna a provar sense artista, exigint el mateix títol i una durada molt propera.
+  if (!match && options.looseArtist && durationSeconds) {
+    const results = (await lrclibRequest('/api/search', { track_name: title }, options)) || [];
+    const candidates = results
+      .filter(usable)
+      .filter(item => normalizeText(item.trackName) === normalizeText(title) && Math.abs(Number(item.duration) - durationSeconds) <= 5);
+    match = candidates.find(item => item.syncedLyrics) || candidates[0] || null;
+  }
   if (!match) return { status: 'not_found', syncedLrc: null, plain: null, durationSeconds };
   return {
     status: 'found',
     syncedLrc: match.syncedLyrics || null,
     plain: match.plainLyrics || null,
     durationSeconds: Number(match.duration) || durationSeconds
+  };
+}
+
+// Revisió manual (Settings): candidats de LRCLIB per a una cerca lliure, amb prioritat interactiva.
+function lrclibCandidate(item) {
+  const text = String(item.plainLyrics || '')
+    .split('\n')
+    .filter(line => line.trim())
+    .slice(0, 4)
+    .join(' / ');
+  return {
+    id: item.id,
+    trackName: item.trackName,
+    artistName: item.artistName,
+    albumName: item.albumName,
+    duration: Number(item.duration) || null,
+    instrumental: Boolean(item.instrumental),
+    synced: Boolean(item.syncedLyrics),
+    preview: text
+  };
+}
+
+async function searchLrclib({ track, artist }, options = {}) {
+  const params = { track_name: cleanTitle(track || '') };
+  if (String(artist || '').trim()) params.artist_name = String(artist).trim();
+  if (!params.track_name) return [];
+  const results = (await lrclibRequest('/api/search', params, { priority: 'interactive', ...options })) || [];
+  return results.filter(usable).slice(0, 15).map(lrclibCandidate);
+}
+
+// Retorna el registre `found` d'una lletra de LRCLIB pel seu id (mai es fia del que envia el client) o null si no hi és.
+async function fetchLrclibById(lrclibId, options = {}) {
+  const id = Number(lrclibId);
+  if (!Number.isInteger(id) || id <= 0) return null;
+  const item = await lrclibRequest(`/api/get/${id}`, {}, { priority: 'interactive', ...options });
+  if (!usable(item)) return null;
+  return {
+    status: 'found',
+    syncedLrc: item.syncedLyrics || null,
+    plain: item.plainLyrics || null,
+    durationSeconds: Number(item.duration) || null
   };
 }
 
@@ -163,8 +220,13 @@ async function lyricsPayload(game, options = {}) {
   const base = { mode, available: false, number: game.rounds?.length || 0, offsetMs: game.playback?.offsetMs || 0 };
   if (mode === 'off' || game.status !== 'playing' || !last) return base;
   if (mode === 'after-reveal' && !isRevealed(last)) return base;
-  const song = { title: last.song.title, artist: last.song.artist, durationMs: last.song.durationMs };
-  const record = await ensureLyrics(song, options);
+  const song = {
+    spotifyId: last.song.spotifyId,
+    title: last.song.title,
+    artist: last.song.lyricsArtist || last.song.artist,
+    durationMs: last.song.durationMs
+  };
+  const record = await ensureLyrics(song, { ...options, looseArtist: isHitsterGame(game) });
   if (record.status !== 'found') return base;
   const lines = parseLrc(record.syncedLrc);
   if (lines.length) return { ...base, available: true, synced: true, lines };
@@ -173,11 +235,14 @@ async function lyricsPayload(game, options = {}) {
 
 module.exports = {
   lyricsKey,
+  spotifyLyricsKey,
   lyricsMode,
   parseLrc,
   activeLineIndex,
   cleanTitle,
   fetchLrclib,
+  searchLrclib,
+  fetchLrclibById,
   ensureLyrics,
   prefetchBatch,
   lyricsPayload,

@@ -99,6 +99,21 @@ async function main() {
           album: { name: 'The Bodyguard (Original Motion Picture Soundtrack)', release_date: '1992-11-17', images: [] }
         });
       }
+      if (u.hostname === 'lrclib.net') {
+        const item = {
+          id: 77,
+          trackName: 'I Will Always Love You',
+          artistName: 'Whitney Houston',
+          albumName: 'X',
+          duration: 273,
+          instrumental: false,
+          syncedLyrics: '[00:01.00] If I should stay',
+          plainLyrics: 'If I should stay\nI would only be in your way'
+        };
+        if (u.pathname === '/api/search')
+          return Response.json([item, { ...item, id: 78, syncedLyrics: null, plainLyrics: null }, { ...item, id: 79, instrumental: true }]);
+        if (u.pathname === '/api/get/77') return Response.json(item);
+      }
       if (u.pathname === '/3/search/multi')
         return Response.json({ results: [{ id: 619, media_type: 'movie', title: 'The Bodyguard', release_date: '1992-11-25' }] });
       if (u.pathname === '/3/movie/619')
@@ -180,6 +195,42 @@ async function main() {
       response = await call(base, `/api/hitster/soundtracks/${createdId}`, { poster_path: 'http://x/y.jpg' }, 'PATCH');
       assert.strictEqual(response.status, 400, 'només s’accepten rutes parcials de TMDB');
       await call(base, `/api/hitster/soundtracks/${createdId}`, { poster_path: '/bodyguard.jpg' }, 'PATCH');
+
+      // Revisió manual de la lletra: estat al llistat, cerca, desar per id, marcar sense lletra i esborrar
+      const lyricsUrl = `/api/hitster/soundtracks/${id}/lyrics`;
+      const listed = async query => (await call(base, `/api/hitster/soundtracks?active=all${query}`)).data;
+      assert.strictEqual((await listed('')).find(item => item.id === id).lyrics, 'pending', 'sense registre = pendent');
+      response = await call(base, lyricsUrl);
+      assert.strictEqual(response.data.status, 'pending');
+      response = await call(base, `${lyricsUrl}/search?track=I%20Will%20Always%20Love%20You&artist=Whitney`);
+      assert.strictEqual(response.status, 200);
+      assert.deepStrictEqual(
+        response.data.candidates.map(item => item.id),
+        [77],
+        'només candidats amb lletra'
+      );
+      assert.match(response.data.candidates[0].preview, /If I should stay/);
+      response = await call(base, lyricsUrl, { lrclibId: 999 }, 'PUT');
+      assert.strictEqual(response.status, 404, 'una lletra que LRCLIB no té no es desa');
+      response = await call(base, lyricsUrl, { lrclibId: 77 }, 'PUT');
+      assert.strictEqual(response.status, 200);
+      assert.strictEqual(response.data.status, 'found');
+      assert.strictEqual(response.data.source, 'manual');
+      assert.strictEqual(response.data.synced, true);
+      assert.ok((await listed('&lyrics=found')).some(item => item.id === id));
+      assert.ok(!(await listed('&lyrics=pending')).some(item => item.id === id));
+      response = await call(base, lyricsUrl, { status: 'not_found' }, 'PUT');
+      assert.strictEqual(response.data.status, 'not_found');
+      assert.strictEqual((await listed('')).find(item => item.id === id).lyrics, 'not_found');
+      response = await call(base, lyricsUrl, { status: 'instrumental' }, 'PUT');
+      assert.strictEqual(response.data.status, 'instrumental');
+      assert.strictEqual(
+        (await listed('&lyrics=instrumental')).some(item => item.id === id),
+        true
+      );
+      response = await call(base, lyricsUrl, undefined, 'DELETE');
+      assert.strictEqual(response.data.status, 'pending');
+      assert.strictEqual((await call(base, '/api/hitster/soundtracks/inexistent/lyrics')).status, 404);
     } finally {
       global.fetch = realFetch;
       delete process.env.TMDB_API_KEY;

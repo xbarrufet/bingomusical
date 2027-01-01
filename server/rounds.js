@@ -26,7 +26,8 @@ function songFrom(song = {}) {
     artist: song.artist,
     year: song.year || null,
     cover: song.cover || song.image || null,
-    durationMs: song.durationMs || null
+    durationMs: song.durationMs || null,
+    ...(song.lyricsArtist ? { lyricsArtist: song.lyricsArtist } : {})
   };
 }
 

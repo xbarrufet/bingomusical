@@ -37,7 +37,10 @@ assert.ok(!fs.existsSync('public/js/screen/hitster-screen.js'), 'Hitster ja no t
 
 // Cada família usa el seu adaptador comú de la TV (Hitster BSO i Hits comparteixen família).
 const entry = read('public/js/screen/screen.js');
-assert.ok(/hitster:\s*\(\) => hitsterAdapter\(\)/.test(entry), "la família hitster ha de continuar usant l'adaptador Hitster");
+assert.ok(
+  /hitster:\s*\(id, initial\) => hitsterAdapter\(\{ id, initial \}\)/.test(entry),
+  "la família hitster ha de continuar usant l'adaptador Hitster"
+);
 assert.ok(!entry.includes("'hitster-bso'"), 'el despatx de la TV no ha de dependre de llistes de tipus de joc');
 assert.ok(!/karaoke/i.test(entry), 'el despatx de la TV ja no coneix Karaoke');
 
