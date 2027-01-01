@@ -136,7 +136,12 @@ async function unit() {
   assert.strictEqual((await lyrics.lyricsPayload(game('always', false))).available, true);
   assert.strictEqual((await lyrics.lyricsPayload(game('off', true))).available, false);
   assert.strictEqual(
-    (await lyrics.lyricsPayload({ ...game('always', false), rounds: [{ number: 1, song: { title: 'Inexistent', artist: 'Z' }, revealed: false }] })).available,
+    (
+      await lyrics.lyricsPayload({
+        ...game('always', false),
+        rounds: [{ number: 1, song: { title: 'Inexistent', artist: 'Z' }, revealed: false }]
+      })
+    ).available,
     false
   );
   assert.strictEqual((await lyrics.lyricsPayload({ ...game('always', false), rounds: [] })).available, false);

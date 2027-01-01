@@ -30,7 +30,10 @@ const baseGame = (gameType, config = {}) => ({
 function testHistoryAndCurrent() {
   const game = baseGame('bingo');
   assert.strictEqual(rounds.currentRound(game), null);
-  const first = rounds.startRound(game, { playlistNumber: 7, song: { title: 'A', artist: 'X', image: 'a.jpg', spotifyUri: 'spotify:track:a' } });
+  const first = rounds.startRound(game, {
+    playlistNumber: 7,
+    song: { title: 'A', artist: 'X', image: 'a.jpg', spotifyUri: 'spotify:track:a' }
+  });
   const second = rounds.startRound(game, { playlistNumber: 3, song: { title: 'B', artist: 'Y', year: 1999 } });
   assert.strictEqual(rounds.currentRound(game), second);
   assert.deepStrictEqual([first.number, second.number], [1, 2]);
@@ -133,7 +136,14 @@ async function testCloseDropsRounds() {
 }
 
 function testHydrateReadsRounds() {
-  const row = { id: 'ROUND2', group_id: 'ROUND2', game_type: 'bingo', status: 'playing', created_at: new Date().toISOString(), playlist_snapshot: { songs: [] } };
+  const row = {
+    id: 'ROUND2',
+    group_id: 'ROUND2',
+    game_type: 'bingo',
+    status: 'playing',
+    created_at: new Date().toISOString(),
+    playlist_snapshot: { songs: [] }
+  };
   assert.deepStrictEqual(hydrateGame(row, [], []).rounds, []);
   const stored = [{ id: 'r', number: 1, song: { title: 'A' } }];
   assert.deepStrictEqual(hydrateGame({ ...row, rounds: stored }, [], []).rounds, stored);

@@ -305,7 +305,9 @@ async function drawSong(game, organizer) {
   if (game.gameType === 'discovery' && game.config?.songLimitEnabled === true && game.rounds.length >= game.config.songLimit)
     fail(400, 'Ja s’ha assolit el límit de cançons configurat');
   if (game.rounds.length >= game.maxSongs) fail(400, 'Ja s’han extret totes les cançons configurades');
-  const remaining = game.playlist.songs.filter(song => !game.rounds.some(r => r.song.title === song.title && r.song.artist === song.artist));
+  const remaining = game.playlist.songs.filter(
+    song => !game.rounds.some(r => r.song.title === song.title && r.song.artist === song.artist)
+  );
   const selected = remaining[Math.floor(Math.random() * remaining.length)];
   // La lletra es busca en paral·lel a la reproducció; no la retarda i, si falla, la jugada continua.
   const lyricsTask = lyricsMode(game) === 'off' ? null : ensureLyrics(selected);

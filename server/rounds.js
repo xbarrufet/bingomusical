@@ -11,7 +11,8 @@ const hitsterOf = round => round?.extra?.hitster || null;
 const currentHitster = game => hitsterOf(currentRound(game));
 
 // Ids del catàleg ja jugats a Hitster: es deriven de l'historial.
-const usedSoundtrackIds = game => (game.rounds || []).map(round => hitsterOf(round)?.soundtrack?.id).filter(id => id !== undefined && id !== null);
+const usedSoundtrackIds = game =>
+  (game.rounds || []).map(round => hitsterOf(round)?.soundtrack?.id).filter(id => id !== undefined && id !== null);
 
 function songFrom(song = {}) {
   return {
