@@ -28,7 +28,10 @@ const assert = require('assert');
   const noPoster = hitsterInfoHtml({ mediaType: 'movie', title: 'Jaws' });
   assert.ok(!noPoster.includes('<img'), 'sense pòster no hi ha imatge');
   assert.match(noPoster, /TMDB/);
-  assert.ok(!hitsterInfoHtml({ trackTitle: 'Song', artistName: 'Band', artistType: 'grupo' }).includes('TMDB'), 'la ronda musical no du atribució');
+  assert.ok(
+    !hitsterInfoHtml({ trackTitle: 'Song', artistName: 'Band', artistType: 'grupo' }).includes('TMDB'),
+    'la ronda musical no du atribució'
+  );
   assert.strictEqual(gameStateLabel('playing'), 'En joc');
   assert.strictEqual(gameStateLabel('desconegut'), 'Bingo Musical');
 
