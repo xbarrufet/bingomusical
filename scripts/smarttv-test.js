@@ -73,7 +73,7 @@ async function main() {
     // Accions permeses: s'executen. pause/resume/draw necessiten Spotify, així que només comprovem que l'autorització les deixa passar.
     const reveal = await call(base, `/api/games/${game.id}/reveal`, {}, 'POST', tvHeaders(tv));
     assert.strictEqual(reveal.status, 200);
-    assert.strictEqual(currentRound(games.get(game.id)).revealed, true);
+    assert.strictEqual(currentRound(games.get(game.id)).status, 'revealed');
     assert.deepStrictEqual(
       reveal.data,
       (await call(base, `/api/games/${game.id}?view=screen`, null, 'GET')).data,
@@ -119,7 +119,7 @@ async function main() {
       both.map(item => item.status),
       [200, 200]
     );
-    assert.strictEqual(currentRound(games.get(game.id)).revealed, true);
+    assert.strictEqual(currentRound(games.get(game.id)).status, 'revealed');
 
     // La vista pública i l'entrada /smarttv continuen servint-se.
     const shell = await call(base, '/smarttv', null, 'GET');

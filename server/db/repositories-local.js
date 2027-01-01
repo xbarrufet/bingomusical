@@ -6,6 +6,7 @@ const { games, groups, importedPlaylists } = require('../state');
 const { isLocal } = require('../mode');
 const { normalizeId, tokenHash, hydrateGame, freshLyrics } = require('./repositories-common');
 const { canonicalGameType } = require('../games-catalog');
+const { normalizeRoundStatus } = require('../rounds');
 
 const store = isLocal ? require('./sqlite') : null;
 
@@ -22,6 +23,7 @@ if (store) {
   store.purgeGames();
   for (const game of store.loadGames()) {
     if (game.gameType) game.gameType = canonicalGameType(game.gameType);
+    normalizeRoundStatus(game);
     games.set(game.id, game);
   }
 }

@@ -47,7 +47,6 @@ async function createHitsterGame({ data, config, gameType = 'hitster-bso' }, org
     status: 'lobby',
     rounds: [],
     paused: false,
-    revealed: false,
     createdAt: Date.now(),
     players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })),
     hitster: {}
@@ -82,7 +81,6 @@ async function createHitsterHitsGame({ data, config }, organizer) {
     status: 'lobby',
     rounds: [],
     paused: false,
-    revealed: false,
     createdAt: Date.now(),
     musicbrainzContact: organizer.email || (organizer.testBypass ? 'test@example.com' : null),
     players: players.map(name => ({ id: crypto.randomUUID(), name, connected: false, card: null })),

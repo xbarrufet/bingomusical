@@ -34,8 +34,7 @@ const client = createClient(process.env.SUPABASE_URL, secretKey, { auth: { persi
     ['participants', 'last_seen_at'],
     ['games', 'updated_at'],
     ['cards', 'updated_at'],
-    ['games', 'paused'],
-    ['games', 'revealed']
+    ['games', 'paused']
   ];
   for (const [table, column] of phase4Checks) {
     const { error } = await client.from(table).select(column, { head: true, count: 'exact' });

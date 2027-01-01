@@ -1,7 +1,8 @@
 // Ronda: la unitat de joc comuna a tots els jocs. `game.rounds[]` és l'historial i la ronda actual és l'última.
+// `status` és l'única font de veritat del revelat: `answering` (sense revelar), `revealed` i, a Hitster, `confirmed`.
 // Cada ronda porta la cançó amb una forma única; el que és propi d'un joc (Hitster) va a `extra`.
 //   { id, number, playlistNumber|null, song: { spotifyId, uri, title, artist, year, cover, durationMs },
-//     startedAt, revealed, deadlineAt?, timerPausedAt?, extra?: { hitster } }
+//     startedAt, status, deadlineAt?, timerPausedAt?, extra?: { hitster } }
 const crypto = require('crypto');
 const { isHitster } = require('./games-catalog');
 
@@ -14,6 +15,9 @@ const currentHitster = game => hitsterOf(currentRound(game));
 // Ids del catàleg ja jugats a Hitster: es deriven de l'historial.
 const usedSoundtrackIds = game =>
   (game.rounds || []).map(round => hitsterOf(round)?.soundtrack?.id).filter(id => id !== undefined && id !== null);
+
+// Una ronda és revelada quan ja no està en `answering` (`revealed` o, a Hitster, `confirmed`).
+const isRevealed = round => Boolean(round) && round.status !== 'answering';
 
 function songFrom(song = {}) {
   return {
@@ -28,7 +32,7 @@ function songFrom(song = {}) {
 }
 
 // Afegeix una ronda nova; si el joc té temps per cançó (`config.songSeconds`) o es demana explícitament, en fixa el límit.
-function startRound(game, { id, song, playlistNumber = null, extra = null, revealed = false, startedAt = Date.now(), seconds } = {}) {
+function startRound(game, { id, song, playlistNumber = null, extra = null, status = 'answering', startedAt = Date.now(), seconds } = {}) {
   game.rounds ||= [];
   const limit = seconds === undefined ? game.config?.songSeconds : seconds;
   const round = {
@@ -37,7 +41,7 @@ function startRound(game, { id, song, playlistNumber = null, extra = null, revea
     playlistNumber,
     song: songFrom(song),
     startedAt,
-    revealed,
+    status,
     ...(limit ? { deadlineAt: startedAt + limit * 1000 } : {}),
     ...(extra ? { extra } : {})
   };
@@ -69,7 +73,7 @@ function drawnItem(round) {
     spotifyUri: round.song.uri,
     durationMs: round.song.durationMs,
     at: round.startedAt,
-    revealed: round.revealed
+    revealed: isRevealed(round)
   };
 }
 
@@ -83,7 +87,27 @@ function roundTimer(game) {
   return { seconds: game.config.songSeconds, deadlineAt: round.deadlineAt, pausedAt: round.timerPausedAt || null };
 }
 
+// Partides desades abans de `round.status`: el revelat vivia a `round.revealed`, a `extra.hitster.status` (Hitster)
+// i a `game.revealed` (última ronda). Es porta a `round.status` i s'eliminen els camps antics. Idempotent.
+function normalizeRoundStatus(game) {
+  const rounds = game?.rounds || [];
+  rounds.forEach((round, index) => {
+    const hitster = round.extra?.hitster;
+    if (!round.status) {
+      if (hitster?.status) round.status = hitster.status;
+      else if (round.revealed || (index === rounds.length - 1 && game.revealed)) round.status = 'revealed';
+      else round.status = 'answering';
+    }
+    delete round.revealed;
+    if (hitster) delete hitster.status;
+  });
+  delete game.revealed;
+  return game;
+}
+
 module.exports = {
+  isRevealed,
+  normalizeRoundStatus,
   currentRound,
   hitsterOf,
   currentHitster,

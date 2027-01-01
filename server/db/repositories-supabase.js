@@ -52,7 +52,6 @@ async function saveGame(game) {
       },
       status: game.status,
       paused: Boolean(game.paused),
-      revealed: Boolean(game.revealed),
       rounds: game.rounds || [],
       ...(game.playback ? { playback: game.playback } : {}),
       created_at: new Date(game.createdAt).toISOString()

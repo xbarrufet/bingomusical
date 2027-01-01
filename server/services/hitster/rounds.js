@@ -37,9 +37,10 @@ async function loadHitsterTrackMetadata(game, spotifyId, organizerId) {
   return null;
 }
 
-async function finishHitsterRound(game, round) {
-  if (!round || round.status !== 'answering') return false;
-  round.status = 'revealed';
+async function finishHitsterRound(game, current) {
+  const round = hitsterOf(current);
+  if (!round || current.status !== 'answering') return false;
+  current.status = 'revealed';
   round.solution = hitsterRoundSolution(round);
   round.answers = (round.answers || []).map(answer => ({
     ...answer,
@@ -77,7 +78,7 @@ async function pauseHitsterAtDeadline(game, current) {
 async function hitsterTick(game) {
   const current = currentRound(game);
   const round = hitsterOf(current);
-  if (!round || round.status !== 'answering' || game.paused || current.timerPausedAt || Date.now() < current.deadlineAt) return false;
+  if (!round || current.status !== 'answering' || game.paused || current.timerPausedAt || Date.now() < current.deadlineAt) return false;
   return pauseHitsterAtDeadline(game, current);
 }
 
@@ -209,7 +210,6 @@ function buildHitsterExtra(game, { entry, color, confirmed }) {
     difficulty,
     color,
     question: hits ? hitsterHitsQuestion(color, entry, difficulty) : hitsterQuestion(color, { ...entry, difficulty }),
-    status: 'answering',
     answers: [],
     requiredPlayerIds: game.players.map(player => player.id)
   };
@@ -234,7 +234,7 @@ function buildHitsterExtra(game, { entry, color, confirmed }) {
 async function prepareHitsterRound(game, organizer) {
   assertHitster(game);
   if (game.status !== 'playing') fail(409, 'La partida encara no està iniciada');
-  if (currentHitster(game)?.status === 'answering') fail(409, 'Ja hi ha una pregunta activa');
+  if (currentRound(game)?.status === 'answering' && currentHitster(game)) fail(409, 'Ja hi ha una pregunta activa');
   const prepareRoundId = crypto.randomUUID();
   const { entry, song, color, confirmed } = await pickHitsterEntry(game, organizer, prepareRoundId);
   const startedAt = Date.now();
@@ -305,7 +305,7 @@ async function answerHitster(game, data) {
   assertHitster(game);
   const { current, round } = requireHitsterRound(game);
   if (await hitsterTick(game)) await saveGame(game);
-  if (round.status !== 'answering') fail(409, 'El temps de resposta ja s’ha acabat');
+  if (current.status !== 'answering') fail(409, 'El temps de resposta ja s’ha acabat');
   const player = game.players.find(item => item.id === data.playerId);
   if (!player) fail(404, 'Jugador no trobat');
   if (round.answers.some(answer => answer.playerId === player.id)) fail(409, 'Ja has respost aquesta pregunta');
@@ -337,7 +337,7 @@ async function resolveHitsterAnswer(game, data) {
   const round = hitsterOf(current);
   const answer = round?.answers?.find(item => item.playerId === data.playerId);
   if (!answer) fail(404, 'Resposta no trobada');
-  if (round.status === 'answering') fail(409, 'Cal revelar la cançó abans de validar les respostes');
+  if (current.status === 'answering') fail(409, 'Cal revelar la cançó abans de validar les respostes');
   setAnswerResult(answer, Boolean(data.correct));
   setCorrectColor(game, answer.playerId, round.color, answer.validatedCorrect);
   await saveGame(game);
@@ -354,7 +354,7 @@ async function resolveHitsterAnswer(game, data) {
 async function confirmHitsterRound(game) {
   assertHitster(game);
   const { current, round } = requireHitsterRound(game);
-  if (round.status === 'answering') fail(409, 'Cal revelar la cançó abans de confirmar la ronda');
+  if (current.status === 'answering') fail(409, 'Cal revelar la cançó abans de confirmar la ronda');
   if (
     (round.answers || []).some(
       answer =>
@@ -365,7 +365,7 @@ async function confirmHitsterRound(game) {
   )
     fail(409, 'Encara hi ha respostes pendents de validar');
   round.validationConfirmedAt ||= Date.now();
-  round.status = 'confirmed';
+  current.status = 'confirmed';
   await saveGame(game);
   gameLog(game).info('hitster.round_confirmed', { roundId: current.id, color: round.color, answers: round.answers.length });
   return publicGame(game);
@@ -374,7 +374,7 @@ async function confirmHitsterRound(game) {
 async function revealHitsterRound(game) {
   assertHitster(game);
   const { current, round } = requireHitsterRound(game);
-  if (await finishHitsterRound(game, round)) {
+  if (await finishHitsterRound(game, current)) {
     await saveGame(game);
     gameLog(game).info('hitster.round_revealed', { roundId: current.id, color: round.color, answers: round.answers.length });
   }
