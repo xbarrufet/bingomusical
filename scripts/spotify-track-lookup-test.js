@@ -36,7 +36,7 @@ global.fetch = async url => {
     assert.strictEqual(details.title, 'I Will Always Love You');
     assert.strictEqual(details.albumTitle, 'The Bodyguard - Original Soundtrack Album');
     assert.strictEqual(details.popularity, 77);
-    // El contracte que fan servir Karaoke i Hitster no canvia
+    // El contracte que fa servir Hitster no canvia
     const basic = await getSpotifyTrack(ID, 'org');
     assert.ok(!('albumTitle' in basic) && !('popularity' in basic));
     global.fetch = async () => new Response('{}', { status: 404 });

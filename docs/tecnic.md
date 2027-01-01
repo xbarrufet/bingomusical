@@ -51,19 +51,19 @@ server/
                                 d'una família es delega al registre `FAMILIES` (start, markCell, tick, timerRuns)
   services/errors.js            GameError i fail()
   services/game-support.js      helpers compartits (playlist, sincronització de playback, assertHitster,
-                                requireHitsterRound, assertNotKaraoke...)
+                                requireHitsterRound...)
   services/game-log.js          logger de partida (gameId, gameType) i origen de l'acció
   services/bingo-service.js     Bingo: cartró, inici i marcatge
   services/discovery-service.js Descobriment (sense jugadors)
   services/hitster/             game.js (crear, iniciar, marcar), rounds.js (preparar, respondre, validar, tancar),
                                 questions.js (preguntes i correcció, pur), custom-review.js (revisió de dades Custom)
-  services/                     altres capes (group, playlist, spotify, karaoke, musicbrainz,
+  services/                     altres capes (group, playlist, spotify, musicbrainz,
                                 hitster-soundtrack, hitster-music)
   mode.js                       resol BINGO_MODE (local | supabase; simple = àlies de local)
   auth/                         organizer-auth.js (selector), supabase-auth.js, local-auth.js
   db/supabase.js                carrega l'entorn i crea el client (service role)
   db/repositories.js            façana: lectura/escriptura de partides i grups; hidratació (repositories-supabase | -local)
-  db/                           tv-sessions, karaoke-queue, hitster-soundtracks, hitster-music
+  db/                           tv-sessions, hitster-soundtracks, hitster-music
   game.js                       cartrons, vistes públiques (publicGame, amb `family` i `drawn` derivat de les rondes)
   rounds.js                     model de ronda comú a tots els jocs (startRound, currentRound, temporitzador)
   games-catalog.js              jocs, família (`family`), configuració, límits de jugadors i de playlist
@@ -79,7 +79,7 @@ server/
     secrets.js                  xifratge i signatura de l'state
 public/                         index.html, js/ (mòduls ES, vegeu sota), service workers,
                                 styles.css, manifests i service workers, playlists/, vendor/
-  js/core/games.js              família d'un joc al client (familyOf, isHitster, isKaraoke)
+  js/core/games.js              família d'un joc al client (familyOf, isHitster)
   js/admin/wizard.js + wizard/  assistent de creació: entrada + state, config, step1..3, lyrics-progress, ui
 supabase/migrations/            esquema SQL, append-only
 scripts/                        tests (`*-test.js`, descoberts per `node --test`; `helpers/`) i comprovacions (fixtures/: JSON de MusicBrainz usats pels tests)
@@ -100,7 +100,7 @@ El codi compartit (jocs, cartrons, lletres, playback, rutes de joc, `spotify/cli
 | Rutes | `server/api.js` | `routes/auth.js` i `routes/spotify-credentials.js` | els mateixos; `register`/`login`/`logout` només en local |
 | Front d'accés | `/admin-home.js` (servit per `server/http.js`) | `public/js/modes/supabase.js` (login + credencials; supabase-js es carrega a demanda) | `public/js/modes/local.js` (login i registre amb usuari/contrasenya; la pantalla comuna és `admin/organizer-home.js`) |
 
-**Capa de dades.** `db/repositories.js`, `db/tv-sessions.js` i `db/karaoke-queue.js` són façanes que escullen en un sol punt `*-supabase.js` (si Supabase està configurat) o `*-local.js`; les exportacions són les mateixes. La implementació local manté els `Map` de `state.js` com a cache viva (els serveis muten les partides en lloc i després criden `saveGame`) i, només en mode local, escriu a SQLite (`db/sqlite.js`: partides, cache de lletres i sessions de TV, una fila JSON per entitat; a més, taules relacionals `users`, `sessions`, `spotify_credentials` i `spotify_connections`, esquema versionat amb `PRAGMA user_version`). En arrencar purga les partides acabades i les inactives des de fa 7 dies i carrega la resta. En mode supabase `sqlite.js` no es carrega mai; amb el mode supabase sense Supabase configurat (tests) l'estat és només en memòria. `node:sqlite` requereix Node 22.13 o superior (en menys, `sqlite.js` falla amb un missatge clar) i el mode local no és per a Vercel (sense disc persistent). Catàlegs Hitster personalitzats, playlists importades i grups continuen en memòria.
+**Capa de dades.** `db/repositories.js` i `db/tv-sessions.js` són façanes que escullen en un sol punt `*-supabase.js` (si Supabase està configurat) o `*-local.js`; les exportacions són les mateixes. La implementació local manté els `Map` de `state.js` com a cache viva (els serveis muten les partides en lloc i després criden `saveGame`) i, només en mode local, escriu a SQLite (`db/sqlite.js`: partides, cache de lletres i sessions de TV, una fila JSON per entitat; a més, taules relacionals `users`, `sessions`, `spotify_credentials` i `spotify_connections`, esquema versionat amb `PRAGMA user_version`). En arrencar purga les partides acabades i les inactives des de fa 7 dies i carrega la resta. En mode supabase `sqlite.js` no es carrega mai; amb el mode supabase sense Supabase configurat (tests) l'estat és només en memòria. `node:sqlite` requereix Node 22.13 o superior (en menys, `sqlite.js` falla amb un missatge clar) i el mode local no és per a Vercel (sense disc persistent). Catàlegs Hitster personalitzats, playlists importades i grups continuen en memòria.
 
 `ownerId` (identificador de l'organitzador) és opac per al codi compartit; les rutes l'obtenen amb `requireOrganizer(req, res, game?)`.
 
@@ -114,9 +114,8 @@ L'aplicació té **tres famílies de joc** (`family` a [games-catalog.js](../ser
 |---|---|---|---|---|
 | `bingo` | `bingo`, `discovery` | Bingo sí; Descobriment no | 40 | adaptador de TV `bingo`, consola d'admin comuna, cartró |
 | `hitster` | `hitster-bso`, `hitster-custom` | sí | 10 | adaptador de TV `hitster`, `hitsterAdminView`, `renderHitsterPlayer` |
-| `karaoke` | `karaoke` | sí (peticions) | 40 | `karaokeScreenView`, `karaokeAdminView`, `karaokePlayerView` |
 
-`family` viatja dins de cada partida pública (`publicGame`) i del catàleg (`GET /api/games/catalog`). Al servidor, `familyOf`, `isHitster`, `isHitsterCustom`, `isKaraoke` i `maxPlayersFor` són al catàleg.
+`family` viatja dins de cada partida pública (`publicGame`) i del catàleg (`GET /api/games/catalog`). Al servidor, `familyOf`, `isHitster`, `isHitsterCustom` i `maxPlayersFor` són al catàleg.
 
 ### Backend: capes
 
@@ -126,7 +125,7 @@ routes/*  (HTTP, auth, permisos de TV)            només parseja i delega
 services/game-service.js  (façana)                cicle de vida comú: crear, entrar, heartbeat, pausar, revelar, tancar, extreure
    |   \__ FAMILIES[family] = { start, markCell, tick, timerRuns }     comportament propi de cada família
    |
-services/{bingo,discovery,hitster/*,karaoke}-service   regles de cada joc
+services/{bingo,discovery,hitster/*}-service   regles de cada joc
    |
 game.js (cartrons, publicGame)  rounds.js (rondes)  games-catalog.js (definicions)
    |
@@ -141,7 +140,7 @@ Tots els jocs desen l'historial a `game.rounds[]` i la ronda actual és l'últim
 
 ```text
 { id, number, playlistNumber|null, song: { spotifyId, uri, title, artist, year, cover, durationMs },
-  startedAt, revealed, deadlineAt?, timerPausedAt?, extra?: { hitster } | { karaoke } }
+  startedAt, revealed, deadlineAt?, timerPausedAt?, extra?: { hitster } }
 ```
 
 - `startRound(game, {...})` afegeix la ronda i fixa `deadlineAt` si el joc té temps per cançó (`config.songSeconds`).
@@ -166,7 +165,7 @@ Després: `answerHitster` (una resposta per jugador; `setAnswerResult` deixa coh
 
 ### Fluxos principals
 
-**Crear una partida.** El wizard envia `POST /api/games`. `createGame` resol el tipus: Karaoke i Hitster tenen creació pròpia; Bingo i Descobriment resolen la playlist (`resolvePlaylist`), validen la configuració i la mida (`definition.validate`/`validateSetup`), normalitzen `playlistDisplay` i creen la partida amb `createBingoGame` o `createDiscoveryGame`.
+**Crear una partida.** El wizard envia `POST /api/games`. `createGame` resol el tipus: Hitster té creació pròpia; Bingo i Descobriment resolen la playlist (`resolvePlaylist`), validen la configuració i la mida (`definition.validate`/`validateSetup`), normalitzen `playlistDisplay` i creen la partida amb `createBingoGame` o `createDiscoveryGame`.
 
 **Entrar i jugar.** `joinGame` → `touchParticipant` + `joinToken`; `heartbeat` i `markCell` passen per `assertParticipant`. `markCell` va al handler de la família.
 
@@ -190,7 +189,6 @@ organizers 1──N groups 1──N participants
 groups     1──N games  1──N cards      (un cartró per game + participant)
 games      1──N marks N──1 participants
 song_lyrics                            (cache compartida entre partides)
-games      1──N karaoke_requests       (cua del mode Karaoke)
 tv_sessions N──1 games                 (vinculació de Smart TV)
 hitster_soundtracks                    (catàleg de BSO, independent de les partides)
 hitster_music_tracks                   (catàleg pla de Hits, un registre per spotify_id)
@@ -207,7 +205,6 @@ hitster_music_tracks                   (catàleg pla de Hits, un registre per sp
 | `games` | Estat, snapshot de la playlist, camps del cartró, `game_type`, `game_config`, `paused`, `revealed`, `playback` i `rounds` (jsonb: historial de rondes, només per recuperar partides obertes; s'esborra en tancar la partida). |
 | `cards`, `marks` | Cartrons (JSON de caselles) i marques idempotents. |
 | `song_lyrics` | Lletres LRC per cançó, incloent cache negatiu. |
-| `karaoke_requests` | Cua de Karaoke (`pending` → `playing` o `cancelled`). |
 | `tv_sessions` | Sessions de Smart TV: codi de vinculació, `secret_hash` (només el hash) i `game_id`. |
 | `hitster_soundtracks` | Catàleg de Hitster BSO: `spotify_id` únic, pel·lícula o sèrie, any, directors i repartiment; `is_active` per desactivar sense esborrar. |
 | `hitster_music_tracks` | Catàleg pla de Hits: una cançó per `spotify_id` (títol, artista i tipus, any, dades de MusicBrainz); `is_active`. Les confirmades manualment (`manual_review` i `source_status = 'confirmed'`) tenen prioritat a Hitster Custom. Les taules `hitster_music_blocks_legacy` i `hitster_music_tracks_legacy` són còpies de seguretat de la migració cap al model pla. |
@@ -225,7 +222,7 @@ L'estat de les rondes de Hitster (ronda activa, cançons usades i descartades, c
 - **Organitzador:** Supabase Auth (Google o correu i contrasenya) al navegador. El token d'accés es desa a `localStorage` (`bingo-organizer-access-token`) i s'envia com `Authorization: Bearer`. El backend el valida amb `supabase.auth.getUser(token)` (`authenticateOrganizer`).
 - **Propietat de la partida:** `games.host_id`. Les accions de control comproven que l'usuari sigui l'amfitrió (403 si no).
 - **Jugador:** sense compte. En entrar rep un **`joinToken` aleatori**; al servidor només es desa el seu **hash**. El token acompanya els `heartbeat` i `mark`; un `401` amb `code: participant_auth_required` indica que ha caducat o ha estat substituït (entrada posterior amb el mateix nom).
-- **Smart TV:** no té sessió d'organitzador. En obrir `/smarttv` crea una sessió (`POST /api/tv/sessions`) i rep `sessionId`, un `secret` i un codi de 6 caràcters (sense `0 O 1 I L`, caduca als 10 min si no es vincula). L'organitzador el vincula amb `POST /api/games/:id/tv/pair`. La TV envia `X-TV-Session` i `X-TV-Secret`; el servidor només en desa el hash. El token només accepta `start`, `pause`, `resume`, `reveal`, `draw`, `lyrics/offset`, `karaoke/play` i `hitster/round|resolve|validate|confirm`, sobre la seva partida (i `karaoke/play` només a Karaoke, `hitster/*` només a Hitster); la resta, 403. Es revoca quan la partida acaba o desapareix. **Autovinculació:** el botó «Monitor en aquesta pantalla» del panell fa `window.open('/smarttv?autopair=1')`; aquesta pestanya desa la sessió a `sessionStorage` (no trepitja la de `localStorage`) i envia el codi a `window.opener` amb `postMessage` (només al mateix origen); el panell comprova `origin` i `source` i crida `POST /api/games/:id/tv/pair`. Sense opener es comporta com una TV normal.
+- **Smart TV:** no té sessió d'organitzador. En obrir `/smarttv` crea una sessió (`POST /api/tv/sessions`) i rep `sessionId`, un `secret` i un codi de 6 caràcters (sense `0 O 1 I L`, caduca als 10 min si no es vincula). L'organitzador el vincula amb `POST /api/games/:id/tv/pair`. La TV envia `X-TV-Session` i `X-TV-Secret`; el servidor només en desa el hash. El token només accepta `start`, `pause`, `resume`, `reveal`, `draw`, `lyrics/offset` i `hitster/round|resolve|validate|confirm`, sobre la seva partida (i `hitster/*` només a Hitster); la resta, 403. Es revoca quan la partida acaba o desapareix. **Autovinculació:** el botó «Monitor en aquesta pantalla» del panell fa `window.open('/smarttv?autopair=1')`; aquesta pestanya desa la sessió a `sessionStorage` (no trepitja la de `localStorage`) i envia el codi a `window.opener` amb `postMessage` (només al mateix origen); el panell comprova `origin` i `source` i crida `POST /api/games/:id/tv/pair`. Sense opener es comporta com una TV normal.
 - **Rutes públiques:** pantalla TV, entrada de jugadors, `GET /api/games/:id?view=screen|player` i la consulta de grups.
 - **Bypass de proves:** `NODE_ENV=test` + `BINGO_TEST_AUTH_BYPASS=1` salta l'autenticació. No s'activa a producció.
 
@@ -343,24 +340,6 @@ Sincronització: el servidor desa l'inici de la cançó i el temps en pausa (gam
                 posició real de Spotify; l'admin pot ajustar ±0,5 s (offset, màx ±10 s).
 ```
 
-### 5.6 bis Karaoke
-
-`game_type = 'karaoke'` és un tipus més del catàleg (`hidden`: no surt al wizard; es crea amb `POST /api/games {gameType:'karaoke'}` des del botó de la portada). Neix en estat `playing`, sense playlist, cartrons ni extraccions (`draw`, `reveal`, `start`, `playlist` i `mark` responen 400) i amb la lletra sempre activa. La lògica és a `services/karaoke-service.js` i la cua a `db/karaoke-queue.js`.
-
-```text
-search   GET  /karaoke/search?q=   organitzador o jugador (X-Player-Id + X-Join-Token) -> /v1/search de Spotify amb el token de l'amfitrió
-request  POST /karaoke/request     {trackId} -> valida la cançó contra Spotify per id -> comprova la lletra (LRCLIB) -> afegeix al final
-cancel   POST /karaoke/cancel      {requestId} -> organitzador: qualsevol pendent; jugador: la seva
-play     POST /karaoke/play        organitzador o TV vinculada -> pren la primera petició i la fa sonar
-```
-
-- **«Reprodueix» és un `draw` amb la cançó de la cua**: `play` fa servir `playSpotifySong` i deixa la partida igual que `drawSong` (`playback`, una ronda amb `revealed: true` i `extra.karaoke.requestedBy`; el client la veu a `drawn`). Per això la pantalla, `/lyrics`, la pausa i l'ajust de sincronització no distingeixen Karaoke d'un joc. Si Spotify falla, la petició torna a la cua.
-- **Cua a `karaoke_requests`** (`pending` → `playing` o `cancelled`). La unicitat «una per jugador» és un índex únic parcial; el límit de 5 (`KARAOKE_MAX_QUEUE`) i l'ordre d'arribada es garanteixen amb la funció SQL `karaoke_enqueue` (bloqueig per partida); `karaoke_take_next` (`FOR UPDATE SKIP LOCKED`) fa que dues ordres «Reprodueix» alhora consumeixin una sola petició. En mode simple és un array a la partida, amb les mateixes regles.
-- **Vistes.** `publicGame` afegeix `karaoke: { queue, current, maxQueue }`; la cua no porta tokens ni identificadors de jugador. A `?view=player&playerId=` cada petició té `mine` per poder-la cancel·lar.
-- **Permisos.** El token de TV només admet `karaoke/play` (i només en una partida Karaoke), a més de pausa, represa i sincronització. `request`/`cancel` no accepten la TV.
-- **Límit de cerques** de 30 per minut i jugador (finestra en memòria, *best-effort* a Vercel; el límit real és el de Spotify).
-- **Frontend**: `public/karaoke.js` (consola, vista del jugador i cerca); la pantalla és `karaokeScreenView` (`screen/karaoke-screen.js`: cua, codi de sala, scroll de la lletra sense temps) i la barra de la TV mostra «Reprodueix».
-
 ### 5.6 ter Hitster (BSO i Custom)
 
 Dos tipus de joc (`hitster-bso`, `hitster-custom`) que comparteixen la mecànica (rondes, taulell 5×5, marcatge i playback) a `services/hitster/`. Els gestionen la mateixa vista d'administració, pantalla i jugador al frontend (`hitsterAdminView`, l'adaptador `adapters/hitster.js` de la TV i `renderHitsterPlayer`). Configuració: `difficulty` (`basic`|`expert`) i `songSeconds` (1–600, 25 per defecte); cap dels dos té límit de cançons de playlist.
@@ -418,7 +397,6 @@ GET  /api/games : llista les partides `playing` de l'organitzador (per recuperar
 | Hitster | `POST /api/games/:id/hitster/` `round`, `resolve` (`validate`), `confirm`, `ledger` · `POST .../hitster/answer` | amfitrió o TV · jugador (token) |
 | Catàlegs Hitster | `/api/hitster/soundtracks` i `/api/hitster/music/tracks\|import` | organitzador |
 | Smart TV | `POST /api/tv/sessions`, `GET /api/tv/sessions/:id` · `POST /api/games/:id/tv/pair` | públic (secret de TV) · amfitrió |
-| Karaoke | `GET /api/games/:id/karaoke/search`, `POST .../karaoke/request`, `.../karaoke/cancel`, `.../karaoke/play` | organitzador o jugador (`play`: també TV) |
 | Lletres | `GET /api/games/:id/lyrics`, `POST .../lyrics/prefetch`, `POST .../lyrics/offset` | públic / amfitrió |
 | Playlists | `GET /api/playlists`, `POST /api/playlists/import` | públic / organitzador |
 | Spotify | `GET /api/spotify/status`, `GET .../playlists`, `GET .../devices`, `GET\|POST .../login`, `PUT\|DELETE .../credentials`, `POST .../sync-playlist` | organitzador |
@@ -428,9 +406,9 @@ Les rutes d'API desconegudes responen 404 `Ruta no trobada`. Els errors de valid
 
 ## 7. Frontend
 
-- **Una sola aplicació de mòduls ES** (`public/js/`, carregada amb `<script type="module" src="/js/main.js">`, sense *bundler*) que decideix la pantalla a partir de la ruta i els paràmetres (`/admin`, `/admin/mobile`, `/player`, `/smarttv`, `/settings`, `/settings/music`, `?screen=`, `?admin=`, `?setup=`, `?new=1`). Estructura de `public/js/`: `main.js` (arrencada i enrutament), `core/` (`env`, `api`, `auth`, `dom`, `state`, `pwa` i `format`, que és pur i es prova amb `node --test`), `core/games.js` (família d'un joc), `admin/` (`settings`, `host`, `hitster-admin`, `home-links`, i l'assistent `wizard.js` amb els seus mòduls a `wizard/`), `screen/` (`screen` tria el joc; `shell` és la TV comuna de Bingo, Descobriment i Hitster, amb `adapters/bingo` i `adapters/hitster`, i les peces `lobby`, `song-card`, `played-grid`, `lyrics-zone` i `tv-controls`; `karaoke-screen`, `smarttv`, `pairing`), `player/` (`mobile`, `card`, `hitster-player`, `scan-qr`, `song-panel`), `karaoke.js`, `device-selector.js`, `lyrics-prefetch.js` i `modes/` (el servidor serveix el del mode actiu com a `/admin-home.js`; s'hi registra a `core/auth.js`). Els imports són absoluts (`/js/...`) perquè el mode s'executa des de la URL `/admin-home.js`. Les dependències van en una sola direcció (`core` ← vistes ← `main`) i no hi pot haver cicles: ho comprova `scripts/frontend-modules-test.js`, que també verifica que cada import existeix i que els *service workers* precarreguen tots els mòduls (en afegir-ne un, cal afegir-lo a les llistes d'`admin-sw.js` i `player-sw.js`).
-- **TV comuna** (`public/js/screen/shell.js`): pinta l'estructura (zona superior, zona inferior, columna dreta, botons) i tot el que és igual a Bingo, Descobriment i Hitster —sala d'espera, botó d'inici, fitxa de la cançó revelada, sondeig d'1 s—. Cada joc és un **adaptador** (`adapters/bingo.js`, `adapters/hitster.js`) que diu què mostra a la zona superior abans de revelar (`prompt`), les dades de la fitxa (`solution`), la zona inferior (`extraHtml`/`refresh`) i la columna dreta durant la partida (`sideHtml`/`paintSide`), i el seu `profile` per als botons: endpoints de cada acció (`actions`), fase (`phase`), botó d'inici i estat dels botons (`controlState`). `tv-controls.js` és genèric: executa l'acció que indica el perfil. Descobriment no té sala d'espera real (la partida comença en `playing`): la fase d'espera és «encara no ha sortit cap cançó» i «Començar» fa el primer `draw`. Per afegir un joc cal escriure un adaptador; Karaoke queda fora del shell.
-- **Despatx per família al client.** El client no té llistes de tipus: `familyOf(game)` (`core/games.js`) tria la vista a tres registres: `ADMIN_VIEWS` (`admin/host.js`: `karaoke`, `hitster`; Bingo i Descobriment són la consola comuna), `ADAPTERS` (`screen/screen.js`: `hitster`, `bingo`; Karaoke té la seva pantalla) i `player/card.js` (Hitster o cartró de Bingo; Karaoke a `player/mobile.js`).
+- **Una sola aplicació de mòduls ES** (`public/js/`, carregada amb `<script type="module" src="/js/main.js">`, sense *bundler*) que decideix la pantalla a partir de la ruta i els paràmetres (`/admin`, `/admin/mobile`, `/player`, `/smarttv`, `/settings`, `/settings/music`, `?screen=`, `?admin=`, `?setup=`, `?new=1`). Estructura de `public/js/`: `main.js` (arrencada i enrutament), `core/` (`env`, `api`, `auth`, `dom`, `state`, `pwa` i `format`, que és pur i es prova amb `node --test`), `core/games.js` (família d'un joc), `admin/` (`settings`, `host`, `hitster-admin`, `home-links`, i l'assistent `wizard.js` amb els seus mòduls a `wizard/`), `screen/` (`screen` tria el joc; `shell` és la TV comuna de Bingo, Descobriment i Hitster, amb `adapters/bingo` i `adapters/hitster`, i les peces `lobby`, `song-card`, `played-grid`, `lyrics-zone` i `tv-controls`; `smarttv`, `pairing`), `player/` (`mobile`, `card`, `hitster-player`, `scan-qr`, `song-panel`), `device-selector.js`, `lyrics-prefetch.js` i `modes/` (el servidor serveix el del mode actiu com a `/admin-home.js`; s'hi registra a `core/auth.js`). Els imports són absoluts (`/js/...`) perquè el mode s'executa des de la URL `/admin-home.js`. Les dependències van en una sola direcció (`core` ← vistes ← `main`) i no hi pot haver cicles: ho comprova `scripts/frontend-modules-test.js`, que també verifica que cada import existeix i que els *service workers* precarreguen tots els mòduls (en afegir-ne un, cal afegir-lo a les llistes d'`admin-sw.js` i `player-sw.js`).
+- **TV comuna** (`public/js/screen/shell.js`): pinta l'estructura (zona superior, zona inferior, columna dreta, botons) i tot el que és igual a Bingo, Descobriment i Hitster —sala d'espera, botó d'inici, fitxa de la cançó revelada, sondeig d'1 s—. Cada joc és un **adaptador** (`adapters/bingo.js`, `adapters/hitster.js`) que diu què mostra a la zona superior abans de revelar (`prompt`), les dades de la fitxa (`solution`), la zona inferior (`extraHtml`/`refresh`) i la columna dreta durant la partida (`sideHtml`/`paintSide`), i el seu `profile` per als botons: endpoints de cada acció (`actions`), fase (`phase`), botó d'inici i estat dels botons (`controlState`). `tv-controls.js` és genèric: executa l'acció que indica el perfil. Descobriment no té sala d'espera real (la partida comença en `playing`): la fase d'espera és «encara no ha sortit cap cançó» i «Començar» fa el primer `draw`. Per afegir un joc cal escriure un adaptador.
+- **Despatx per família al client.** El client no té llistes de tipus: `familyOf(game)` (`core/games.js`) tria la vista a tres registres: `ADMIN_VIEWS` (`admin/host.js`: `hitster`; Bingo i Descobriment són la consola comuna), `ADAPTERS` (`screen/screen.js`: `hitster`, `bingo`) i `player/card.js` (Hitster o cartró de Bingo).
 - **Assistent de creació** (`admin/wizard.js` + `admin/wizard/`). L'entrada carrega el catàleg (o la partida existent) i encadena els passos a través d'un objecte `nav`; els passos no s'importen entre ells. `state.js` (estat `w` i `isHitster`, `isDiscovery`...) i `config.js` (valors per defecte, validació per joc, configuració de la petició) són purs i es proven sols (`scripts/wizard-form-test.js`). `step1.js` (joc i configuració), `step2.js` (catàleg Hitster BSO o playlists; `createRoom` comú), `step3.js` (sala preparada, recap i inici), `lyrics-progress.js` i `ui.js` (marc i `json`).
 - **Polling** (`setInterval`) amb intervals de 0,5 a 1,8 s segons la pantalla: control, TV, jugador i sala d'espera. Els jugadors envien un heartbeat cada 10 s.
 - **QR** de sala generat al navegador (cap codi surt cap a serveis externs). Escàner amb la càmera, només en HTTPS o `localhost`.
@@ -494,7 +472,6 @@ Catàleg d'esdeveniments (camps a part dels comuns `ts`, `level`, `event`, `requ
 | Jugadors | `player.joined`, `player.reconnected`, `player.join_rejected` (`reason`: `name_taken`, `game_full`, `invalid_token`, `unknown_player`), `card.generated` (`origin`: `start`, `late_join`) |
 | Cançons | `song.drawn`, `song.revealed`, `song.play_failed` |
 | Hitster | `hitster.round_prepared`, `hitster.round_failed`, `hitster.answer`, `hitster.answer_validated`, `hitster.round_deadline`, `hitster.round_revealed`, `hitster.round_confirmed`, `hitster.data_edited`, `hitster.data_confirmed`, `hitster.metadata_unavailable` |
-| Karaoke | `karaoke.requested`, `karaoke.cancelled`, `karaoke.played` |
 | TV | `tv.paired`, `tv.pair_failed`, `tv.action_rejected` |
 | Integracions | `external.error`, `external.rate_limited`, `external.retry` (a `warn`); `external.request`, `external.token_refreshed`, `spotify.*` i `musicbrainz.*` (a `debug`) |
 
@@ -511,9 +488,8 @@ Catàleg d'esdeveniments (camps a part dels comuns `ts`, `level`, `event`, `requ
 | Prova | Cobreix |
 |---|---|
 | `test:smoke`, `test:finished`, `test:late-join` | Flux complet de partida, final i entrada tardana (en memòria) |
-| `sqlite-store`, `repositories-exports`, `local-persistence` (`test:sqlite`, `test:local-persistence`) | Magatzem SQLite (migracions, purga), superfície dels repositoris i supervivència de partida, jugador, TV, cua de Karaoke i lletres a un reinici (mode local) |
+| `sqlite-store`, `repositories-exports`, `local-persistence` (`test:sqlite`, `test:local-persistence`) | Magatzem SQLite (migracions, purga), superfície dels repositoris i supervivència de partida, jugador, TV i lletres a un reinici (mode local), amb la purga de partides acabades i de sessions de Karaoke antigues |
 | `test:wizard`, `wizard-form` | Configuració i validació del cartró (servidor); estat, valors per defecte i validació del formulari de l'assistent (client, sense DOM) |
-| `test:karaoke` | Sessió Karaoke, cerca, cua (límits i concurrència), «Reprodueix», TV i finalització (Spotify i LRCLIB simulats) |
 | `test:lyrics` | Lletres amb un LRCLIB simulat |
 | `test:lrclib-client` | Ritme, 429, reintents, prioritats i User-Agent amb rellotge fals |
 | `test:lyrics-limits` | Un 429 no es desa a la cache; precàrrega seqüencial, pressupost i pausa |

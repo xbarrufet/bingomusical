@@ -433,53 +433,11 @@ body:has(.card-page) #app { max-width:none; width:100%; margin:0; padding:0; }
   .home-side .open-games { width:100%; margin-top:clamp(16px,2.4vh,28px); }
 }
 
-/* Karaoke */
 .tv-control[hidden] { display:none; }
-.home-action.home-karaoke { background:transparent; color:var(--ink,#fff); border:1px solid var(--lime,#d8ff3e); font-weight:700; }
-.home-action.home-karaoke[hidden] { display:none; }
-.karaoke-page .admin-dashboard { grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr); }
-.karaoke-requested { margin:6px 0 0; color:var(--lime); font-weight:700; min-height:1.2em; }
-.karaoke-search { display:flex; flex-direction:column; gap:8px; margin-top:22px; }
-.karaoke-search-label { color:var(--muted); font-size:.85rem; text-transform:uppercase; letter-spacing:.08em; }
-.karaoke-search input[type="search"] { width:100%; font:inherit; font-size:1.05rem; padding:14px 16px; color:var(--ink); background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.2); border-radius:14px; }
-.karaoke-search input[type="search"]:focus { outline:none; border-color:var(--lime); }
-.karaoke-search-msg { min-height:1.2em; margin:0; color:var(--muted); font-size:.9rem; }
-.karaoke-search-msg.is-error { color:#ff8a96; }
-.karaoke-results, .karaoke-queue { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
-.karaoke-result, .karaoke-queue-item { display:flex; align-items:center; gap:12px; padding:10px 12px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-radius:14px; }
-.karaoke-result img, .karaoke-cover { flex:none; width:48px; height:48px; border-radius:8px; object-fit:cover; background:rgba(255,255,255,.1); }
-.karaoke-result-text, .karaoke-queue-text { flex:1; min-width:0; display:flex; flex-direction:column; }
-.karaoke-result-text b, .karaoke-queue-text strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.karaoke-result-text small, .karaoke-queue-text small { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.karaoke-result .button, .karaoke-queue-item .button { flex:none; padding:10px 16px; }
-.karaoke-queue-pos { flex:none; width:28px; text-align:center; color:var(--lime); font-size:1.2rem; }
-.karaoke-queue-item.is-mine { border-color:var(--lime); background:rgba(216,255,62,.1); }
-.karaoke-queue .empty { color:var(--muted); padding:8px 2px; }
-.karaoke-now { display:flex; flex-direction:column; gap:4px; margin:18px 0; padding:18px; }
-.karaoke-now strong { font-size:1.4rem; }
-.karaoke-now small { color:var(--muted); }
-.karaoke-player .panel { margin-top:18px; }
-@media (max-width:760px) { .karaoke-page .admin-dashboard { grid-template-columns:1fr; } }
-/* Pantalla de TV: cua, codi de sala i lletra sense temps amb scroll automàtic */
+/* Pantalla de TV: codi de sala */
 .screen-room-code { margin-top:8px; color:var(--muted); font-size:1.1rem; }
 .screen-room-code b { color:var(--lime); font-size:1.6rem; letter-spacing:.12em; }
-.screen-players.is-queue { grid-template-columns:1fr !important; }
-.screen-queue-item { display:flex; align-items:center; gap:12px; }
-.screen-queue-item b { flex:none; color:var(--lime); }
-.screen-queue-item span { display:flex; flex-direction:column; min-width:0; }
-.screen-queue-item small { color:var(--muted); font-size:.85em; font-weight:500; }
-.screen-queue-empty { color:var(--muted); font-size:1.1rem; }
-.screen-lyrics.is-karaoke { position:relative; }
-.screen-lyrics.is-karaoke .plain-scroll { height:100%; overflow:hidden; }
-.screen-lyrics.is-karaoke .plain-scroll p { column-width:auto; column-count:1; height:auto; font-size:clamp(1.5rem,2.8vw,3rem); line-height:1.35; text-align:center; transition:transform .25s linear; will-change:transform; }
-.lyrics-unsynced-badge { position:absolute; right:10px; bottom:6px; padding:2px 10px; color:var(--muted); font-size:.8rem; background:rgba(0,0,0,.55); border-radius:999px; }
-.karaoke-result .button:disabled, .karaoke-queue-item .button:disabled { opacity:.4; cursor:not-allowed; }
-/* Pantalla de TV del Karaoke: la cua sota el QR, amb qui ha demanat cada cançó */
-.screen-qr.is-karaoke .screen-qr-code { width:min(46%,calc(24vh)); margin:6px auto; }
-.screen-qr.is-karaoke .screen-qr-head { gap:2px; }
 .screen-qr-head .screen-room-code { margin-top:2px; }
-.screen-queue-item span em { font-style:normal; font-weight:800; font-size:.9em; color:var(--lime); }
-.screen-players.is-queue .screen-queue-item { text-align:left; padding:10px 14px; }
 
 /* Hitster BSO: el taulell comparteix pantalla amb la pregunta i ha de cabre al mòbil. */
 .hitster-player-page { display:block; min-height:100dvh; max-width:680px; padding:12px 10px 32px; overflow:auto; }
@@ -533,9 +491,9 @@ body:has(.card-page) #app { max-width:none; width:100%; margin:0; padding:0; }
 /* Bingo/Descobriment: capçalera de cançó d'alçada fixa (no depèn de la lletra) i lletra un 20% més petita */
 .screen-page .screen-status .screen-reveal { flex:0 0 26%; height:26%; min-height:0; }
 .screen-page .screen-status .screen-lyrics-zone { flex:1 1 0; min-height:0; }
-.screen-page:not(:has(.is-karaoke)) .screen-lyrics p { font-size:clamp(1.12rem,2.24vw,2.4rem); }
-.screen-page:not(:has(.is-karaoke)) .screen-lyrics p.is-current { font-size:clamp(1.6rem,3.68vw,4.16rem); }
-.screen-page:not(:has(.is-karaoke)) .screen-lyrics.is-plain p { font-size:clamp(.96rem,1.76vw,1.92rem); }
+.screen-page .screen-lyrics p { font-size:clamp(1.12rem,2.24vw,2.4rem); }
+.screen-page .screen-lyrics p.is-current { font-size:clamp(1.6rem,3.68vw,4.16rem); }
+.screen-page .screen-lyrics.is-plain p { font-size:clamp(.96rem,1.76vw,1.92rem); }
 /* Número de cançó: cercle més gran i separat de la vora */
 .screen-page .screen-reveal .screen-song-number { box-sizing:border-box; width:clamp(80px,10vh,130px); height:clamp(80px,10vh,130px); min-width:0; min-height:0; aspect-ratio:1; padding:0; margin-right:clamp(16px,2.2vw,36px); border-width:3px; font-size:clamp(2rem,4vh,3.6rem); line-height:1; letter-spacing:0; }
 .screen-page .screen-reveal .screen-song-number { background:#f4f1ea; color:#15131c; border-color:#f4f1ea; font-weight:950; }

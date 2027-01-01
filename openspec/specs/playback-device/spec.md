@@ -56,10 +56,10 @@ El dispositiu triat SHALL desar-se a la partida, de manera que es conserva en re
 - **THEN** el sistema respon 400 i no modifica el dispositiu desat
 
 ### Requirement: La reproducció usa el dispositiu triat
-Quan la partida té dispositiu triat, el sistema SHALL fer sonar, pausar i reprendre la música d'aquella partida (Bingo, Discovery i Karaoke) en aquest dispositiu. Sense dispositiu triat, el sistema SHALL mantenir el comportament de dispositiu actiu.
+Quan la partida té dispositiu triat, el sistema SHALL fer sonar, pausar i reprendre la música d'aquella partida (Bingo i Discovery) en aquest dispositiu. Sense dispositiu triat, el sistema SHALL mantenir el comportament de dispositiu actiu.
 
 #### Scenario: Cançó nova amb dispositiu triat
-- **WHEN** es treu una cançó (o es reprodueix una petició del Karaoke) i hi ha un dispositiu triat disponible
+- **WHEN** es treu una cançó i hi ha un dispositiu triat disponible
 - **THEN** la cançó sona en aquest dispositiu encara que Spotify en tingui un altre d'actiu
 
 #### Scenario: Pausa i represa

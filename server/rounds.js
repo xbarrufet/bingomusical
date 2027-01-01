@@ -1,7 +1,7 @@
 // Ronda: la unitat de joc comuna a tots els jocs. `game.rounds[]` és l'historial i la ronda actual és l'última.
-// Cada ronda porta la cançó amb una forma única; el que és propi d'un joc (Hitster, Karaoke) va a `extra`.
+// Cada ronda porta la cançó amb una forma única; el que és propi d'un joc (Hitster) va a `extra`.
 //   { id, number, playlistNumber|null, song: { spotifyId, uri, title, artist, year, cover, durationMs },
-//     startedAt, revealed, deadlineAt?, timerPausedAt?, extra?: { hitster } | { karaoke } }
+//     startedAt, revealed, deadlineAt?, timerPausedAt?, extra?: { hitster } }
 const crypto = require('crypto');
 const { isHitster } = require('./games-catalog');
 
@@ -59,7 +59,6 @@ function resumeRoundTimer(round, now = Date.now()) {
 
 // Forma històrica d'una cançó extreta, que veuen els clients (`drawn`). `playlistNumber` sempre hi és.
 function drawnItem(round) {
-  const karaoke = round.extra?.karaoke;
   return {
     number: round.number,
     playlistNumber: round.playlistNumber ?? round.number,
@@ -70,8 +69,7 @@ function drawnItem(round) {
     spotifyUri: round.song.uri,
     durationMs: round.song.durationMs,
     at: round.startedAt,
-    revealed: round.revealed,
-    ...(karaoke ? { requestedBy: karaoke.requestedBy, requestId: karaoke.requestId } : {})
+    revealed: round.revealed
   };
 }
 

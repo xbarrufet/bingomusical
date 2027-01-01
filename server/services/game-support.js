@@ -1,7 +1,7 @@
 // Helpers compartits pels jocs: avisos de reproducció, comprovacions de tipus de partida, mida de la playlist i
 // sincronització del rellotge de reproducció. Cap mòdul de joc depèn de la façana (game-service.js), només d'aquest.
 const { savePlayback } = require('../db/repositories');
-const { isKaraoke, isHitster, isHitsterCustom, usesPlayers } = require('../games-catalog');
+const { isHitster, isHitsterCustom, usesPlayers } = require('../games-catalog');
 const { lyricsMode } = require('../lyrics/lyrics');
 const { applyProgress } = require('../lyrics/playback');
 const { fail } = require('./errors');
@@ -85,11 +85,6 @@ function assertPlaylistSize(count) {
   if (count < 1) fail(400, 'La playlist no té cap cançó');
 }
 
-// Karaoke no té cartrons, playlist ni extraccions: les accions de joc es rebutgen.
-const assertNotKaraoke = game => {
-  if (isKaraoke(game)) fail(400, 'Aquesta acció no està disponible en una sessió de Karaoke', { code: 'karaoke_not_supported' });
-};
-
 const assertAcceptsPlayers = game => {
   if (!usesPlayers(game)) fail(400, 'Aquesta partida no admet jugadors');
 };
@@ -118,7 +113,6 @@ module.exports = {
   effectiveCount,
   capPlaylist,
   assertPlaylistSize,
-  assertNotKaraoke,
   assertAcceptsPlayers,
   hasStarted,
   isHitster,

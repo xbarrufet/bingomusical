@@ -172,10 +172,11 @@ function saveGame(game) {
   lastSaved.set(game.id, data);
 }
 
-// Sense historial: s'esborren les partides acabades i les no modificades des de fa massa temps.
+// Sense historial: s'esborren les partides acabades i les no modificades des de fa massa temps, i les sessions de
+// Karaoke d'una versió anterior (el tipus ja no existeix i es llegirien com un Bingo sense cartrons).
 function purgeGames(now = Date.now()) {
   return open()
-    .prepare("DELETE FROM games WHERE status = 'finished' OR updated_at < ?")
+    .prepare("DELETE FROM games WHERE status = 'finished' OR updated_at < ? OR json_extract(data, '$.gameType') = 'karaoke'")
     .run(now - INACTIVE_GAME_MS).changes;
 }
 

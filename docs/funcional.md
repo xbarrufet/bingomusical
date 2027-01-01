@@ -9,7 +9,7 @@ Bingo Musical és un bingo per a festes en què **les caselles del cartró són 
 Una persona organitza la partida, la música sona des del seu Spotify i cada jugador
 marca el seu cartró al mòbil a mesura que van sonant les cançons.
 
-A més del Bingo, l'aplicació inclou el **Joc de descobrir**, tres variants de **Hitster** (BSO, Musical i Custom) i una sala de **Karaoke** (vegeu els apartats 5, 8, 9 i 11).
+A més del Bingo, l'aplicació inclou el **Joc de descobrir**, tres variants de **Hitster** (BSO, Musical i Custom) (vegeu els apartats 5, 8 i 9).
 
 Pensat per a ús familiar i d'amics: sales petites (fins a **40 jugadors**), sense instal·lar
 res (funciona des del navegador) i amb cost inicial zero.
@@ -63,7 +63,7 @@ En tots dos modes (local i Supabase) les credencials són **per organitzador**:
 **Nova Partida** obre un assistent de tres passos:
 
 1. **Joc i configuració.**
-   - Joc: **Bingo**, **Descobriment**, **Hitster BSO** o **Hitster Custom** (el Karaoke té el seu propi botó, vegeu l'apartat 11).
+   - Joc: **Bingo**, **Descobriment**, **Hitster BSO** o **Hitster Custom**.
    - Bingo: **files** (1–6), **columnes** (3–15) i **cançons per fila** (entre 1 i el nombre de columnes). Per defecte 3 files, 9 columnes i 5 cançons per fila (15 cançons per cartró).
    - Hitster (els dos): **dificultat** (Basic o Expert) i **temps** per cançó (1–600), el mateix camp opcional que al Bingo; si es deixa buit s'usen 25 segons.
    - **Lletres a la TV** (Bingo i Descobriment): activades o no (vegeu l'apartat 8).
@@ -148,17 +148,6 @@ Tres jocs amb la mateixa mecànica, que només canvien d'on surten les cançons 
 
 Les partides **en joc** de l'organitzador apareixen a la pantalla d'inici, a «Partides obertes», amb el codi, la data, el nombre de jugadors i de cançons reproduïdes. Des d'allà es pot **recuperar** (per exemple, després de tancar la finestra o canviar de dispositiu) o **tancar**. Si una partida es tanca des d'un altre lloc, la pantalla de control ho detecta i torna a l'inici.
 
-### Karaoke
-
-El botó **Karaoke** de la pantalla d'inici, al costat de «Nova partida», no és un joc: crea una sala sense playlist ni cartrons; la pantalla es mostra amb «Monitor en aquesta pantalla» o «Monitor a la SmartTV».
-
-- **Demanar cançons.** Des de la consola d'administració o des de l'app de jugador (entrant amb el codi o el QR de la sala) hi ha un camp de cerca a Spotify. En triar un candidat es comprova que té lletra (amb o sense temps); si no en té, no s'afegeix. Les cançons entren al **final de la cua**, amb el nom de qui les demana.
-- **Límits.** Cada jugador pot tenir **una** cançó a la cua, i la cua té com a màxim **5** peticions en total (les de l'organitzador també compten, però no tenen límit per persona). La cançó que sona no compta.
-- **Reproduir.** La cua no avança sola: l'organitzador (consola) o la Smart TV (botó **Reprodueix** amb el comandament) fan sonar la primera petició. Si ja en sonava una, es substitueix.
-- **Cancel·lar.** L'organitzador pot cancel·lar qualsevol petició; un jugador, només la seva. La TV no pot cancel·lar.
-- **Pantalla.** Mostra la cançó que sona amb «Demanada per…», la lletra, les properes de la cua, i el QR i el codi de sala. La lletra amb temps s'il·lumina línia a línia; la lletra **sense temps** fa scroll proporcional a la durada de la cançó, amb l'indicador «Lletra sense sincronitzar» i els botons d'ajust (± 0,5 s).
-- **Finalitzar.** «Finalitzar la sessió» a la consola atura la música i tanca la sala. Les sessions obertes surten a «Partides obertes» amb l'etiqueta Karaoke.
-
 ## 12. Dispositius i instal·lació
 
 - **PC:** només cal el navegador. L'administració de PC **no** és instal·lable.
@@ -178,7 +167,6 @@ Sense Smart TV, el panell de l'organitzador (PC) té el botó **Monitor en aques
    - **Botons comuns** durant la partida: Pausa/Reprèn, Revela i Nova cançó (a Hitster, Nova pregunta), i l'ajust de la lletra de ±0,5 s a Bingo i Descobriment.
    - **Fitxa de la cançó revelada** igual a tots els jocs (portada, títol, artista i any). Sota, cada joc hi afegeix el seu contingut: lletra o llista de cançons a Bingo/Descobriment, informació de la pel·lícula a Hitster BSO.
    - La **revisió de dades** de Hitster Custom («Editar dades», «Dades OK») es fa només des del panell d'administració, no des de la TV.
-   - A Karaoke la TV conserva el seu propi flux: cua de peticions i el botó «Reprodueix».
 4. Els permisos de la TV estan limitats a aquella partida: no pot tancar-la, canviar la playlist ni accedir a Spotify.
 5. La vinculació se sosté si la TV es reinicia, i es revoca quan la partida es tanca (la TV torna a mostrar un codi nou).
 

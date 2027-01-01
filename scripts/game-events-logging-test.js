@@ -134,9 +134,9 @@ async function main() {
 
     // Altres tipus de partida
     capture.clear();
-    const karaoke = (await call(base, '/api/games', { gameType: 'karaoke' })).data;
-    assert.strictEqual(events('game.created')[0].gameType, 'karaoke');
-    assert.strictEqual(events('game.created')[0].gameId, karaoke.id);
+    const karaoke = await call(base, '/api/games', { gameType: 'karaoke' });
+    assert.strictEqual(karaoke.status, 400, 'el tipus karaoke ja no existeix');
+    assert.strictEqual(events('game.created').length, 0, 'un tipus desconegut no registra game.created');
     const discovery = await call(base, '/api/games', { gameType: 'discovery', playlistId: playlist.id });
     assert.strictEqual(discovery.status, 201);
     assert.strictEqual(events('game.created').at(-1).gameType, 'discovery');

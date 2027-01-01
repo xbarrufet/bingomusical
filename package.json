@@ -21,7 +21,6 @@
     "test:auth": "BINGO_SQLITE_PATH=:memory: node scripts/auth-test.js",
     "test:finished": "BINGO_SQLITE_PATH=:memory: node scripts/finished-game-test.js",
     "test:discovery": "BINGO_SQLITE_PATH=:memory: node scripts/discovery-test.js",
-    "test:karaoke": "BINGO_SQLITE_PATH=:memory: node scripts/karaoke-test.js",
     "test:device": "BINGO_SQLITE_PATH=:memory: node scripts/device-test.js",
     "test:playlist-limits": "BINGO_SQLITE_PATH=:memory: node scripts/playlist-limits-test.js",
     "test:late-join": "BINGO_SQLITE_PATH=:memory: node scripts/late-join-test.js",

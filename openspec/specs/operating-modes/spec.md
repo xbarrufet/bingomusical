@@ -125,7 +125,7 @@ El mode local SHALL poder executar-se com a un procés Node de llarga durada, se
 - **THEN** l'aplicació queda disponible i usuaris, partides i credencials persisteixen entre reinicis
 
 ### Requirement: Dades persistides a SQLite en mode local
-En mode local el sistema SHALL desar a SQLite els usuaris, les sessions, les credencials de Spotify, les partides (jugadors, cartrons, extraccions, reproducció i cua de Karaoke), la cache de lletres i les sessions de TV, sense cap servidor de base de dades.
+En mode local el sistema SHALL desar a SQLite els usuaris, les sessions, les credencials de Spotify, les partides (jugadors, cartrons, extraccions i reproducció), la cache de lletres i les sessions de TV, sense cap servidor de base de dades.
 
 #### Scenario: Reinici del servidor
 - **WHEN** el servidor es reinicia en mode local amb una partida en curs
@@ -134,6 +134,10 @@ En mode local el sistema SHALL desar a SQLite els usuaris, les sessions, les cre
 #### Scenario: Lletres reutilitzades entre reinicis
 - **WHEN** es demana la lletra d'una cançó ja consultada abans d'un reinici
 - **THEN** el sistema la serveix de la cache sense tornar a consultar LRCLIB
+
+#### Scenario: Sessió de Karaoke d'una versió anterior
+- **WHEN** el servidor arrenca en mode local i troba una partida de tipus `karaoke` d'una versió anterior
+- **THEN** la purga i no la mostra a les partides obertes
 
 ### Requirement: Sense historial de partides en mode local
 El sistema SHALL NOT conservar l'historial de partides acabades en mode local: en arrencar SHALL esborrar les partides acabades i les no modificades des de fa més de 7 dies. Els usuaris i les seves credencials SHALL NOT esborrar-se.

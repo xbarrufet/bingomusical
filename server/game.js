@@ -1,35 +1,10 @@
 const crypto = require('crypto');
 const os = require('os');
 const { playlistSummary } = require('./playlists');
-const { configForGame, familyOf, isHitster, isHitsterCustom, isKaraoke } = require('./games-catalog');
+const { configForGame, familyOf, isHitster, isHitsterCustom } = require('./games-catalog');
 const { publicPlayback } = require('./lyrics/playback');
-const { KARAOKE_MAX_QUEUE } = require('./config');
 const { HITSTER_COLORS } = require('./games-catalog');
 const { currentRound, hitsterOf, drawnItems, roundTimer, usedSoundtrackIds } = require('./rounds');
-
-// Vista pública del Karaoke: cap token ni identificador de jugador. `mine` només es calcula si el jugador s'identifica.
-function karaokeView(game, audience, playerId) {
-  const current = drawnItems(game).at(-1);
-  return {
-    maxQueue: KARAOKE_MAX_QUEUE,
-    queue: (game.karaokeQueue || []).map(item => ({
-      id: item.id,
-      name: item.name,
-      title: item.song.title,
-      artist: item.song.artist,
-      image: item.song.image || null,
-      ...(audience === 'player' ? { mine: Boolean(playerId) && item.participantId === playerId } : {})
-    })),
-    current: current
-      ? {
-          title: current.title,
-          artist: current.artist,
-          requestedBy: current.requestedBy || null,
-          ...(audience === 'admin' ? { number: current.number || null, year: current.year || null, image: current.image || null } : {})
-        }
-      : null
-  };
-}
 
 function publicGame(game, audience = 'admin', { playerId = null, tv = false } = {}) {
   const items = drawnItems(game);
@@ -55,7 +30,6 @@ function publicGame(game, audience = 'admin', { playerId = null, tv = false } = 
     status: game.status,
     playlistDisplay: game.playlistDisplay || { show: false, onlyDiscovered: false },
     createdAt: game.createdAt,
-    ...(isKaraoke(game) ? { karaoke: karaokeView(game, audience, playerId) } : {}),
     ...(audience === 'player' ? {} : { playback: publicPlayback(game) }),
     ...(audience === 'admin' ? { deviceId: game.deviceId || null, playbackWarning: game.playbackWarning || null } : {})
   };
