@@ -106,6 +106,7 @@ async function main() {
           id: 619,
           title: u.searchParams.get('language') === 'es-ES' ? 'Guardaespaldas' : 'The Bodyguard',
           release_date: '1992-11-25',
+          poster_path: '/bodyguard.jpg',
           credits: { crew: [{ job: 'Director', name: 'Mick Jackson' }], cast: [{ name: 'Kevin Costner', character: 'Frank Farmer' }] }
         });
       return new Response('{}', { status: 404 });
@@ -139,6 +140,7 @@ async function main() {
       assert.strictEqual(response.status, 200);
       const draft = response.data;
       assert.strictEqual(draft.localized_title, 'Guardaespaldas');
+      assert.strictEqual(draft.poster_path, '/bodyguard.jpg', 'l’esborrany de TMDB inclou el pòster');
       assert.strictEqual((await call(base, '/api/hitster/soundtracks/tmdb/details?type=person&id=1')).status, 400);
 
       // Entrada nova: POST amb les dades de Spotify i TMDB
@@ -153,6 +155,7 @@ async function main() {
       response = await call(base, '/api/hitster/soundtracks', entry, 'POST');
       assert.strictEqual(response.status, 201);
       assert.strictEqual(response.data.tmdbId, 619);
+      assert.strictEqual(response.data.posterPath, '/bodyguard.jpg', 'l’alta guarda el pòster');
       assert.deepStrictEqual(response.data.cast, [{ actor: 'Kevin Costner', personaje: 'Frank Farmer' }]);
       const createdId = response.data.id;
 
@@ -168,9 +171,15 @@ async function main() {
       );
       assert.strictEqual(response.status, 200);
       assert.strictEqual(response.data.title, 'The Bodyguard (editat)');
+      assert.strictEqual(response.data.posterPath, '/bodyguard.jpg', 'reimportar conserva el pòster');
       assert.strictEqual(response.data.popularity, 55);
       assert.strictEqual(response.data.isActive, false, 'conserva is_active');
       assert.strictEqual((await call(base, '/api/hitster/soundtracks?active=all')).data.length, before + 1, 'sense duplicats');
+      response = await call(base, `/api/hitster/soundtracks/${createdId}`, { poster_path: '/nou.jpg' }, 'PATCH');
+      assert.strictEqual(response.data.posterPath, '/nou.jpg');
+      response = await call(base, `/api/hitster/soundtracks/${createdId}`, { poster_path: 'http://x/y.jpg' }, 'PATCH');
+      assert.strictEqual(response.status, 400, 'només s’accepten rutes parcials de TMDB');
+      await call(base, `/api/hitster/soundtracks/${createdId}`, { poster_path: '/bodyguard.jpg' }, 'PATCH');
     } finally {
       global.fetch = realFetch;
       delete process.env.TMDB_API_KEY;

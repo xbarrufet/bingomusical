@@ -18,7 +18,7 @@ res (funciona des del navegador) i amb cost inicial zero.
 
 | Rol | Entrada | Què fa |
 |---|---|---|
-| **Organitzador (PC)** | `/admin` | Crea i controla la partida. Per projectar la **pantalla TV** té «Llençar SmartTV» (pestanya `/smarttv` vinculada sola) i «Vincular TV» (codi). |
+| **Organitzador (PC)** | `/admin` | Crea i controla la partida. Per projectar la **pantalla TV** té «Monitor en aquesta pantalla» (pestanya `/smarttv` vinculada sola) i «Monitor a la SmartTV» (codi). |
 | **Organitzador (mòbil)** | `/admin/mobile` | Crea i controla la partida només amb el mòbil. No té pantalla TV ni QR: mostra el codi de sala en gran. Instal·lable com a app (PWA). |
 | **Pantalla TV** | `/?screen=<codi>` | Pantalla pública per projectar: codi de sala, QR per entrar, cançó que sona i, si s'activa, la lletra. |
 | **Smart TV** | `/smarttv` | Pantalla per a una televisió amb navegador: mostra un codi de vinculació que l'organitzador escriu al seu panell; un cop vinculada, mostra la partida i, amb el comandament, en pot controlar la reproducció (vegeu l'apartat 12). |
@@ -65,7 +65,7 @@ En tots dos modes (local i Supabase) les credencials són **per organitzador**:
 1. **Joc i configuració.**
    - Joc: **Bingo**, **Descobriment**, **Hitster BSO** o **Hitster Custom** (el Karaoke té el seu propi botó, vegeu l'apartat 11).
    - Bingo: **files** (1–6), **columnes** (3–15) i **cançons per fila** (entre 1 i el nombre de columnes). Per defecte 3 files, 9 columnes i 5 cançons per fila (15 cançons per cartró).
-   - Hitster (els dos): **dificultat** (Basic o Expert) i **segons de reproducció** de cada cançó (1–600; 25 per defecte).
+   - Hitster (els dos): **dificultat** (Basic o Expert) i **temps** per cançó (1–600), el mateix camp opcional que al Bingo; si es deixa buit s'usen 25 segons.
    - **Lletres a la TV** (Bingo i Descobriment): activades o no (vegeu l'apartat 8).
 2. **Música.** Depèn del joc:
    - **Bingo, Descobriment i Hitster Custom:** l'organitzador tria una de les seves playlists de Spotify, o en carrega una per URL, amb un camp de cerca. A Hitster Custom l'assistent avisa que cada cançó es verificarà amb MusicBrainz (servei gratuït) i que s'hi enviarà el correu de l'organitzador com a contacte tècnic.
@@ -150,7 +150,7 @@ Les partides **en joc** de l'organitzador apareixen a la pantalla d'inici, a «P
 
 ### Karaoke
 
-El botó **Karaoke** de la pantalla d'inici, al costat de «Nova partida», no és un joc: crea una sala sense playlist ni cartrons; la pantalla es mostra amb «Llençar SmartTV» o «Vincular TV».
+El botó **Karaoke** de la pantalla d'inici, al costat de «Nova partida», no és un joc: crea una sala sense playlist ni cartrons; la pantalla es mostra amb «Monitor en aquesta pantalla» o «Monitor a la SmartTV».
 
 - **Demanar cançons.** Des de la consola d'administració o des de l'app de jugador (entrant amb el codi o el QR de la sala) hi ha un camp de cerca a Spotify. En triar un candidat es comprova que té lletra (amb o sense temps); si no en té, no s'afegeix. Les cançons entren al **final de la cua**, amb el nom de qui les demana.
 - **Límits.** Cada jugador pot tenir **una** cançó a la cua, i la cua té com a màxim **5** peticions en total (les de l'organitzador també compten, però no tenen límit per persona). La cançó que sona no compta.
@@ -169,7 +169,7 @@ El botó **Karaoke** de la pantalla d'inici, al costat de «Nova partida», no �
 
 Una televisió amb navegador pot obrir `/smarttv`. No cal iniciar sessió a la TV.
 
-Sense Smart TV, el panell de l'organitzador (PC) té el botó **Llençar SmartTV**: obre `/smarttv` en una pestanya nova i la vincula sola a la partida, per exemple per projectar-la o fer *mirror* del PC. «Vincular TV» (amb el codi) continua per a TV reals. No s'obre cap finestra en crear la partida.
+Sense Smart TV, el panell de l'organitzador (PC) té el botó **Monitor en aquesta pantalla**: obre `/smarttv` en una pestanya nova i la vincula sola a la partida, per exemple per projectar-la o fer *mirror* del PC. «Monitor a la SmartTV» (amb el codi) continua per a TV reals. No s'obre cap finestra en crear la partida.
 
 1. La TV mostra un **codi de vinculació** curt i temporal (diferent del codi de sala); si caduca, en mostra un de nou.
 2. L'organitzador l'escriu al panell d'administració de la seva partida. Només l'amfitrió pot vincular-hi una TV.

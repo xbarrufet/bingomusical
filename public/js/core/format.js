@@ -18,6 +18,8 @@ export const hitsterCreditsHtml = solution => {
   return `${directors ? `<span class="hitster-solution-director">Director: ${esc(directors)}</span>` : ''}${cast.length ? `<ul class="hitster-solution-cast">${cast.map(person => `<li>${esc(person)}</li>`).join('')}</ul>` : ''}`;
 };
 
+export const TMDB_ATTRIBUTION = 'This product uses the TMDB API but is not endorsed or certified by TMDB.';
+
 // Informació gran i centrada per a la TV un cop revelada la ronda (nom, director, any i personatges - actors).
 export const hitsterInfoHtml = solution => {
   const kind = hitsterKindLabel(solution);
@@ -25,7 +27,11 @@ export const hitsterInfoHtml = solution => {
   if (solution?.trackTitle || solution?.artistName) return kindHtml;
   const directors = (Array.isArray(solution?.directors) ? solution.directors : []).map(hitsterPersonText).filter(Boolean).join(', ');
   const cast = (Array.isArray(solution?.cast) ? solution.cast : []).map(hitsterCastText).filter(Boolean);
-  return `${kindHtml}<span class="hitster-info-title">${esc(solution?.title || '')}</span>${directors ? `<span class="hitster-info-director">Director: ${esc(directors)}</span>` : ''}${solution?.releaseYear ? `<span class="hitster-info-year">${esc(solution.releaseYear)}</span>` : ''}${cast.length ? `<ul class="hitster-info-cast">${cast.map(person => `<li>${esc(person)}</li>`).join('')}</ul>` : ''}`;
+  const poster = solution?.posterUrl ? `<img class="hitster-info-poster" src="${esc(solution.posterUrl)}" alt="" />` : '';
+  const text = `${kindHtml}<span class="hitster-info-title">${esc(solution?.title || '')}</span>${directors ? `<span class="hitster-info-director">Director: ${esc(directors)}</span>` : ''}${solution?.releaseYear ? `<span class="hitster-info-year">${esc(solution.releaseYear)}</span>` : ''}${cast.length ? `<ul class="hitster-info-cast">${cast.map(person => `<li>${esc(person)}</li>`).join('')}</ul>` : ''}`;
+  // Atribució obligatòria de TMDB quan es mostren les seves dades o imatges.
+  const attribution = `<span class="hitster-info-attribution">${esc(TMDB_ATTRIBUTION)}</span>`;
+  return `<div class="hitster-info-body">${poster}<div class="hitster-info-text">${text}</div></div>${attribution}`;
 };
 
 export const hitsterSolutionHtml = solution => {

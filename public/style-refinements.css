@@ -552,8 +552,13 @@ body:has(.admin-page) #site-topbar, body:has(.admin-page) .mobile-hint { display
 .hitster-credits:empty { display:none; } .hitster-credits { display:grid; gap:6px; padding:0 4px; } .hitster-credits .hitster-solution-cast { margin:0; padding-left:1.2em; }
 
 /* Hitster TV revelat: dalt com a Bingo (portada, cançó, intèrpret, any); a sota la informació de la pel·lícula centrada. */
-.hitster-screen-page .hitster-tv-info { flex:1 1 0; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(6px,1.4vh,18px); padding:12px 24px; text-align:center; overflow:hidden; }
+.hitster-screen-page .hitster-tv-info { flex:1 1 0; align-self:stretch; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(6px,1.4vh,18px); padding:12px 24px; text-align:center; overflow:hidden; }
 .hitster-screen-page .hitster-tv-info[hidden] { display:none; }
+.hitster-screen-page .hitster-info-body { flex:1 1 0; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; gap:clamp(16px,3vw,56px); }
+.hitster-screen-page .hitster-info-poster { flex:none; height:100%; aspect-ratio:2/3; width:auto; max-width:42%; object-fit:cover; border-radius:10px; box-shadow:0 8px 30px rgba(0,0,0,.5); }
+.hitster-screen-page .hitster-info-text { min-width:0; display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.4vh,18px); }
+.hitster-screen-page .hitster-info-body:has(.hitster-info-poster) .hitster-info-text { align-items:flex-start; text-align:left; }
+.hitster-screen-page .hitster-info-attribution { flex:none; color:#d5d2dc; opacity:.6; font-size:min(.9vw,1.8vh); letter-spacing:normal; }
 .hitster-screen-page .hitster-info-kind { color:var(--ink); opacity:.75; font-size:clamp(.9rem,1.4vw,1.5rem); letter-spacing:.18em; text-transform:uppercase; }
 .hitster-screen-page .hitster-info-title { color:var(--lime); font-size:clamp(2.4rem,6vw,7rem); font-weight:950; line-height:1.02; overflow-wrap:anywhere; }
 .hitster-screen-page .hitster-info-director, .hitster-screen-page .hitster-info-year { color:var(--ink); font-size:clamp(1.5rem,3.4vw,4rem); font-weight:800; line-height:1.1; }

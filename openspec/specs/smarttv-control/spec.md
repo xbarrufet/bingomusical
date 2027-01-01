@@ -171,12 +171,12 @@ Una Smart TV vinculada SHALL offer an action to start the current lobby when the
 Quan `/smarttv?autopair=1` s'obre des del panell d'administració de la mateixa aplicació (mateix origen, amb `window.opener`), la pestanya SHALL crear la seva sessió de TV i enviar el codi de vinculació a l'opener, i l'opener SHALL vincular-lo a la partida actual amb la mateixa operació que la vinculació manual. L'opener NOMÉS SHALL acceptar el missatge si prové de la finestra que ha obert i del mateix origen.
 
 #### Scenario: Autovinculació correcta
-- **WHEN** l'organitzador prem «Llençar SmartTV» al panell d'una partida
+- **WHEN** l'organitzador prem «Monitor en aquesta pantalla» al panell d'una partida
 - **THEN** s'obre una pestanya `/smarttv?autopair=1`, el panell hi vincula la partida i la pestanya mostra la vista d'aquella partida amb els controls
 
 #### Scenario: Sense opener o error de vinculació
 - **WHEN** `/smarttv?autopair=1` s'obre sense opener, o la vinculació automàtica falla
-- **THEN** la pestanya mostra el codi de vinculació normal i es pot vincular amb «Vincular TV»
+- **THEN** la pestanya mostra el codi de vinculació normal i es pot vincular amb «Monitor a la SmartTV»
 
 #### Scenario: Missatge d'una altra font
 - **WHEN** l'opener rep un missatge amb codi d'un origen o d'una finestra que no és la que ha obert

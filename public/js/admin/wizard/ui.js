@@ -14,8 +14,8 @@ const stepperHtml = w => `<ol class="wizard-steps">${STEPS.map(
 
 const tvActionsHtml = () =>
   `<div class="host-actions wizard-host-actions">${
-    isAdminPc ? '<button class="button secondary" id="launch-tv" type="button">Llençar SmartTV</button>' : ''
-  }<button class="button secondary" id="pair-tv" type="button">Vincular TV</button></div>`;
+    isAdminPc ? '<button class="button secondary" id="launch-tv" type="button">Monitor en aquesta pantalla</button>' : ''
+  }<button class="button secondary" id="pair-tv" type="button">Monitor a la SmartTV</button></div>`;
 
 // Marc comú de la pàgina: marca, vincle amb la TV (només al pas 3), indicador de passos i el contingut del pas.
 export function frame(w, content) {

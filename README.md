@@ -260,7 +260,7 @@ Per organitzar una partida:
 Si la TV té navegador, no cal portar-hi la finestra des del PC: pots vincular-la a la partida i controlar-la amb el comandament.
 
 1. A la TV, obre l'adreça de l'aplicació seguida de `/smarttv` (ha de ser accessible des de la TV; en una xarxa local, l'IP del PC, p. ex. `http://192.168.1.20:3000/smarttv`). Surt un **codi de 6 caràcters**. No cal iniciar cap sessió a la TV.
-2. Al panell de la partida (a `/admin` o `/admin/mobile`) prem **Vincular TV**, escriu el codi i prem **Vincula**. El codi caduca als 10 minuts si no es fa servir.
+2. Al panell de la partida (a `/admin` o `/admin/mobile`) prem **Monitor a la SmartTV**, escriu el codi i prem **Vincula**. El codi caduca als 10 minuts si no es fa servir.
 3. La TV passa a mostrar la partida (cançó, QR i lletra) i, en prémer qualsevol tecla del comandament, una barra amb **Pausa/Reprèn**, **Revela** i **Nova cançó**. Es mou amb les fletxes esquerra i dreta i s'activa amb OK; s'amaga sola als 7 segons.
 
 La vinculació dona a la TV un permís limitat: només pot pausar, reprendre, revelar, passar de cançó i ajustar la sincronització de la lletra, i només sobre aquesta partida. No pot tancar-la, canviar-ne la playlist ni tocar Spotify o el compte de l'organitzador; la música continua sonant al dispositiu de Spotify de l'organitzador. La vinculació es manté si la TV es reinicia i es revoca en tancar la partida, moment en què la TV torna a mostrar un codi nou. A les partides de Descobriment funciona igual.

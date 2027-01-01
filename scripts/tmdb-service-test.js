@@ -21,6 +21,7 @@ const movie = lang => ({
   id: 619,
   title: lang === 'es-ES' ? 'Guardaespaldas' : 'The Bodyguard',
   release_date: '1992-11-25',
+  poster_path: '/bg.jpg',
   credits: {
     crew: [
       { job: 'Director', name: 'Mick Jackson' },
@@ -82,12 +83,14 @@ global.fetch = async url => {
     tmdb_type: 'movie',
     title: 'The Bodyguard',
     localized_title: 'Guardaespaldas',
+    poster_path: '/bg.jpg',
     release_year: 1992,
     directors: ['Mick Jackson'],
     cast: ['Kevin Costner', 'Whitney Houston', 'Gary Kemp', 'Bill Cobbs', 'Ralph Waite'].map((actor, i) => ({ actor, personaje: `P${i}` }))
   });
   const draftTv = await tmdbDraft('tv', 1668);
   assert.strictEqual(draftTv.media_type, 'series');
+  assert.strictEqual(draftTv.poster_path, null, 'sense pòster a TMDB');
   assert.strictEqual(draftTv.localized_title, null, 'sense títol localitzat quan coincideix');
   assert.deepStrictEqual(draftTv.directors, ['Frank Lupo', 'Stephen J. Cannell']);
   await assert.rejects(
