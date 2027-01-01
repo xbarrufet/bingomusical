@@ -1,5 +1,7 @@
 // Graella de números del Bingo/Descobriment: els revelats es veuen marcats (cercle rosa);
 // un de nou parpelleja 5 s (un canvi per segon) fins quedar marcat.
+import { isRoundRevealed } from '/js/core/format.js';
+
 const GAP = 6;
 const BLINK_TICKS = 5;
 
@@ -15,7 +17,7 @@ export function createPlayedGrid() {
   const blinking = new Map();
 
   const box = () => document.querySelector('#screen-played');
-  const numberOf = song => String(song.playlistNumber);
+  const numberOf = round => String(round.playlistNumber);
 
   // Tots els números han de ser visibles sense scroll: es tria la cel·la més gran que hi càpiga.
   const fit = () => {
@@ -67,14 +69,14 @@ export function createPlayedGrid() {
   const paintTitle = (data, doneCount) => {
     const title = document.querySelector('#screen-played-title');
     if (!title) return;
-    const waiting = data.status === 'playing' && (!data.drawn.length || data.revealed);
+    const waiting = data.status === 'playing' && (!data.round || isRoundRevealed(data.round));
     title.textContent = waiting ? 'Esperant la cançó…' : `Cançons que ja han sortit · ${doneCount} de ${total}`;
   };
 
   return function paint(data) {
     const grid = box();
     if (!grid) return;
-    const done = new Set(data.drawn.filter(song => song.title).map(numberOf));
+    const done = new Set(data.rounds.filter(round => round.song).map(numberOf));
     const count = Number(data.maxSongs) || 0;
     if (count !== total) {
       total = count;

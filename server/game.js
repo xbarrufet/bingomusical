@@ -4,16 +4,25 @@ const { playlistSummary } = require('./playlists');
 const { configForGame, familyOf, isHitster, isHitsterHits } = require('./games-catalog');
 const { publicPlayback } = require('./lyrics/playback');
 const { HITSTER_COLORS } = require('./games-catalog');
-const { currentRound, isRevealed, hitsterOf, drawnItems, roundTimer, usedSoundtrackIds } = require('./rounds');
+const { currentRound, isRevealed, hitsterOf } = require('./rounds');
+
+// Ronda pública: la mateixa forma per a tots els jocs. El jugador només en veu el número i l'estat; la cançó només es
+// veu un cop revelada (l'administrador la veu sempre).
+function publicRound(round, audience) {
+  const base = { number: round.number, playlistNumber: round.playlistNumber ?? round.number, status: round.status };
+  if (audience === 'player') return base;
+  return {
+    id: round.id,
+    ...base,
+    startedAt: round.startedAt,
+    deadlineAt: round.deadlineAt ?? null,
+    timerPausedAt: round.timerPausedAt ?? null,
+    song: audience === 'admin' || isRevealed(round) ? round.song : null
+  };
+}
 
 function publicGame(game, audience = 'admin', { playerId = null, tv = false } = {}) {
-  const items = drawnItems(game);
-  const drawn =
-    audience === 'player'
-      ? items.map(song => ({ playlistNumber: song.playlistNumber }))
-      : audience === 'screen'
-        ? items.map(song => (song.revealed ? song : {}))
-        : items;
+  const rounds = (game.rounds || []).map(round => publicRound(round, audience));
   const players = game.players.map(({ joinTokenHash, connectedAt, lastSeenAt, ...player }) => player);
   const result = {
     id: game.id,
@@ -24,31 +33,46 @@ function publicGame(game, audience = 'admin', { playerId = null, tv = false } = 
     cardFields: game.cardFields,
     maxSongs: game.maxSongs,
     players,
-    drawn,
+    rounds,
+    round: currentRoundView(game, rounds.at(-1) || null, audience, playerId, tv),
     paused: game.paused,
-    revealed: isRevealed(currentRound(game)),
     status: game.status,
     playlistDisplay: game.playlistDisplay || { show: false, onlyDiscovered: false },
     createdAt: game.createdAt,
     ...(audience === 'player' ? {} : { playback: publicPlayback(game) }),
     ...(audience === 'admin' ? { deviceId: game.deviceId || null, playbackWarning: game.playbackWarning || null } : {})
   };
-  if (isHitster(game)) result.hitster = hitsterView(game, audience, playerId, tv);
-  else if (audience !== 'player') result.timer = roundTimer(game);
+  if (isHitster(game)) result.hitster = hitsterView(game, audience);
   return result;
 }
 
-function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
+// La ronda actual: la pública més, a Hitster, les seves dades pròpies. Un jugador de Hitster rep el temps de la ronda
+// (per al compte enrere) encara que no vegi la cançó.
+function currentRoundView(game, view, audience, playerId, tv) {
+  if (!view) return null;
+  if (!isHitster(game)) return view;
+  const current = currentRound(game);
+  const timing =
+    audience === 'player'
+      ? { startedAt: current.startedAt, deadlineAt: current.deadlineAt ?? null, timerPausedAt: current.timerPausedAt ?? null }
+      : {};
+  return { ...view, ...timing, hitster: hitsterRoundView(game, audience, playerId, tv) };
+}
+
+// Estat de partida de Hitster (no depèn de la ronda).
+function hitsterView(game, audience) {
   const hitster = game.hitster || {};
+  return {
+    colors: HITSTER_COLORS,
+    prepare: hitster.prepare || null,
+    ...(audience !== 'player' ? { correctColors: hitster.correctColors || {} } : {})
+  };
+}
+
+function hitsterRoundView(game, audience, playerId = null, isLinkedTv = false) {
   const current = currentRound(game);
   const round = hitsterOf(current);
-  if (!round)
-    return {
-      colors: HITSTER_COLORS,
-      round: null,
-      prepare: hitster.prepare || null,
-      ...(audience !== 'player' ? { correctColors: hitster.correctColors || {} } : {})
-    };
+  if (!round) return null;
   const answers = (round.answers || []).map(answer => ({
     playerId: answer.playerId,
     playerName: answer.playerName,
@@ -64,42 +88,31 @@ function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
         }
       : {})
   }));
-  const base = {
-    id: current.id,
+  const view = {
     color: round.color,
-    startedAt: current.startedAt,
-    deadlineAt: current.deadlineAt,
-    timerPausedAt: current.timerPausedAt || null,
     pauseRequestedAt: round.pauseRequestedAt || null,
     playbackPausedAt: round.playbackPausedAt || null,
     playbackPauseError: round.playbackPauseError || null,
-    status: current.status,
     validationConfirmedAt: round.validationConfirmedAt || null,
     answeredPlayerIds: answers.map(answer => answer.playerId),
     myAnswer: answers.find(answer => answer.playerId === playerId) || null,
-    answers
+    answers,
+    question: round.question
   };
-  base.prepare = hitster.prepare || null;
-  if (audience === 'admin') base.number = usedSoundtrackIds(game).length;
-  base.question = round.question;
   if (audience === 'admin') {
-    base.soundtrack = round.soundtrack;
-    base.cover = current.song.cover || round.soundtrack?.image || round.soundtrack?.cover || null;
+    view.soundtrack = round.soundtrack;
+    view.cover = current.song.cover || round.soundtrack?.image || round.soundtrack?.cover || null;
   }
   if (current.status !== 'answering') {
-    if (isHitsterHits(game) && (audience === 'admin' || isLinkedTv)) base.review = round.review || null;
+    if (isHitsterHits(game) && (audience === 'admin' || isLinkedTv)) view.review = round.review || null;
     // Rondes revelades abans d'afegir els camps de cançó a la solució: es completen des de la pista.
-    base.solution =
+    view.solution =
       round.solution && round.kind !== 'music' && round.solution.songTitle === undefined && round.soundtrack
         ? { ...round.solution, songTitle: round.soundtrack.trackTitle || null, songArtist: round.soundtrack.albumTitle || 'Banda sonora' }
         : round.solution;
-    base.cover = current.song.cover || null;
+    view.cover = current.song.cover || null;
   }
-  return {
-    colors: HITSTER_COLORS,
-    round: base,
-    ...(audience !== 'player' ? { correctColors: hitster.correctColors || {} } : {})
-  };
+  return view;
 }
 
 function randomize(items) {

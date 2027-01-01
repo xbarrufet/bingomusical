@@ -16,7 +16,7 @@ export function createSongPanel(id) {
     const mine = ++request;
     try {
       const game = await api(`/api/games/${encodeURIComponent(id)}?view=player`);
-      const next = `${game.status}:${game.drawn.length}:${game.revealed}`;
+      const next = `${game.status}:${game.rounds.length}:${game.round?.status}`;
       if (next === key) return;
       const data = await api(`/api/games/${encodeURIComponent(id)}/songs`);
       if (mine !== request) return;

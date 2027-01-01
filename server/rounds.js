@@ -4,7 +4,6 @@
 //   { id, number, playlistNumber|null, song: { spotifyId, uri, title, artist, year, cover, durationMs },
 //     startedAt, status, deadlineAt?, timerPausedAt?, extra?: { hitster } }
 const crypto = require('crypto');
-const { isHitster } = require('./games-catalog');
 
 const currentRound = game => game?.rounds?.at(-1) || null;
 
@@ -61,32 +60,6 @@ function resumeRoundTimer(round, now = Date.now()) {
   }
 }
 
-// Forma històrica d'una cançó extreta, que veuen els clients (`drawn`). `playlistNumber` sempre hi és.
-function drawnItem(round) {
-  return {
-    number: round.number,
-    playlistNumber: round.playlistNumber ?? round.number,
-    title: round.song.title,
-    artist: round.song.artist,
-    year: round.song.year,
-    image: round.song.cover,
-    spotifyUri: round.song.uri,
-    durationMs: round.song.durationMs,
-    at: round.startedAt,
-    revealed: isRevealed(round)
-  };
-}
-
-// Hitster no ha emès mai `drawn`: les seves rondes es veuen a `hitster.round`.
-const drawnItems = game => (isHitster(game) ? [] : (game.rounds || []).map(drawnItem));
-
-// Temps de la ronda per als jocs que no el porten dins `hitster.round` (compte enrere informatiu del Bingo i Descobriment).
-function roundTimer(game) {
-  const round = currentRound(game);
-  if (!round?.deadlineAt || !game.config?.songSeconds) return null;
-  return { seconds: game.config.songSeconds, deadlineAt: round.deadlineAt, pausedAt: round.timerPausedAt || null };
-}
-
 // Partides desades abans de `round.status`: el revelat vivia a `round.revealed`, a `extra.hitster.status` (Hitster)
 // i a `game.revealed` (última ronda). Es porta a `round.status` i s'eliminen els camps antics. Idempotent.
 function normalizeRoundStatus(game) {
@@ -114,8 +87,5 @@ module.exports = {
   usedSoundtrackIds,
   startRound,
   pauseRoundTimer,
-  resumeRoundTimer,
-  drawnItem,
-  drawnItems,
-  roundTimer
+  resumeRoundTimer
 };

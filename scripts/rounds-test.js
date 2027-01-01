@@ -41,31 +41,43 @@ function testHistoryAndCurrent() {
   assert.strictEqual(first.deadlineAt, undefined, 'sense temps per cançó no hi ha deadlineAt');
 }
 
-function testPublicDrawnIsDerived() {
+function testPublicRoundsAreDerived() {
   const game = baseGame('bingo');
   rounds.startRound(game, { playlistNumber: 7, song: { title: 'A', artist: 'X' }, status: 'revealed' });
   rounds.startRound(game, { playlistNumber: 3, song: { title: 'B', artist: 'Y' } });
   const admin = publicGame(game, 'admin');
   assert.deepStrictEqual(
-    admin.drawn.map(song => [song.number, song.playlistNumber, song.title, song.revealed]),
+    admin.rounds.map(round => [round.number, round.playlistNumber, round.song.title, round.status]),
     [
-      [1, 7, 'A', true],
-      [2, 3, 'B', false]
+      [1, 7, 'A', 'revealed'],
+      [2, 3, 'B', 'answering']
     ]
   );
-  assert.deepStrictEqual(publicGame(game, 'player').drawn, [{ playlistNumber: 7 }, { playlistNumber: 3 }]);
-  assert.deepStrictEqual(publicGame(game, 'screen').drawn[1], {}, 'la TV no veu la cançó sense revelar');
+  assert.strictEqual(admin.round.number, 2, 'round és la ronda actual');
+  for (const retired of ['drawn', 'timer', 'revealed']) assert.strictEqual(retired in admin, false, `la vista ja no emet ${retired}`);
+  assert.deepStrictEqual(publicGame(game, 'player').rounds, [
+    { number: 1, playlistNumber: 7, status: 'revealed' },
+    { number: 2, playlistNumber: 3, status: 'answering' }
+  ]);
+  const screen = publicGame(game, 'screen');
+  assert.strictEqual(screen.rounds[0].song.title, 'A', 'la TV veu la cançó revelada');
+  assert.strictEqual(screen.rounds[1].song, null, 'la TV no veu la cançó sense revelar');
+  assert.strictEqual(screen.round.song, null);
+  assert.strictEqual(publicGame(game, 'admin').round.song.title, 'B', "l'administrador veu la cançó en joc");
+  assert.strictEqual('hitster' in admin.round, false, 'Bingo no porta dades de Hitster');
+  assert.strictEqual(publicGame(baseGame('bingo'), 'admin').round, null, 'sense ronda, round és null');
+  assert.deepStrictEqual(publicGame(baseGame('bingo'), 'admin').rounds, []);
 }
 
 function testPlaylistNumberFallsBackToOrder() {
   const game = baseGame('discovery');
   rounds.startRound(game, { song: { title: 'K', artist: 'Z' }, status: 'revealed' });
-  const [item] = publicGame(game, 'admin').drawn;
+  const [item] = publicGame(game, 'admin').rounds;
   assert.strictEqual(item.playlistNumber, 1);
-  assert.ok(!('requestedBy' in item) && !('requestId' in item), 'drawn ja no porta camps de Karaoke');
+  assert.ok(!('requestedBy' in item) && !('requestId' in item), 'la ronda ja no porta camps de Karaoke');
 }
 
-function testHitsterRoundsAreNotDrawn() {
+function testHitsterRoundHasSameShape() {
   const game = baseGame('hitster-hits', { difficulty: 'basic', songSeconds: 25 });
   game.hitster = {};
   rounds.startRound(game, {
@@ -76,21 +88,28 @@ function testHitsterRoundsAreNotDrawn() {
   game.playback = { startedAt: Date.now(), pausedAt: null, pausedMs: 0, offsetMs: 0 };
   const view = publicGame(game, 'admin');
   assert.ok(view.playback, 'Hitster té rellotge de reproducció a la vista pública');
-  assert.deepStrictEqual(view.drawn, [], 'Hitster no emet drawn');
-  assert.strictEqual(view.hitster.round.color, 'green');
-  assert.strictEqual(view.hitster.round.number, 1);
-  assert.strictEqual(typeof view.hitster.round.deadlineAt, 'number', 'Hitster té sempre deadlineAt');
+  assert.strictEqual('drawn' in view, false, 'Hitster no emet drawn');
+  assert.strictEqual(view.round.hitster.color, 'green');
+  assert.strictEqual(view.round.number, 1);
+  assert.strictEqual(typeof view.round.deadlineAt, 'number', 'Hitster té sempre deadlineAt');
+  assert.strictEqual(view.round.song.title, 'H');
+  assert.deepStrictEqual(Object.keys(view.hitster).sort(), ['colors', 'correctColors', 'prepare'], 'hitster només porta estat de partida');
+  assert.strictEqual(publicGame(game, 'screen').round.song, null, 'la TV no veu la cançó de Hitster sense revelar');
+  const player = publicGame(game, 'player').round;
+  assert.strictEqual(player.song, undefined, 'el jugador no rep la cançó');
+  assert.strictEqual(typeof player.deadlineAt, 'number', 'el jugador de Hitster rep el temps per al compte enrere');
+  assert.strictEqual(player.hitster.color, 'green');
   assert.deepStrictEqual(rounds.usedSoundtrackIds(game), ['abc'], 'els ids jugats es deriven de les rondes');
 }
 
 function testRoundTimer() {
   const bingo = baseGame('bingo', { songSeconds: 30 });
-  assert.strictEqual(publicGame(bingo, 'admin').timer, null, 'sense ronda no hi ha compte enrere');
+  assert.strictEqual(publicGame(bingo, 'admin').round, null, 'sense ronda no hi ha compte enrere');
   const round = rounds.startRound(bingo, { playlistNumber: 1, song: { title: 'A', artist: 'X' }, startedAt: 1000 });
   assert.strictEqual(round.deadlineAt, 31000);
-  const timer = publicGame(bingo, 'admin').timer;
-  assert.deepStrictEqual([timer.seconds, timer.deadlineAt, timer.pausedAt], [30, 31000, null]);
-  assert.strictEqual(publicGame(bingo, 'player').timer, undefined, 'el jugador no rep el temps');
+  const view = publicGame(bingo, 'admin').round;
+  assert.deepStrictEqual([view.deadlineAt, view.timerPausedAt], [31000, null]);
+  assert.strictEqual(publicGame(bingo, 'player').round.deadlineAt, undefined, 'el jugador de Bingo no rep el temps');
 
   rounds.pauseRoundTimer(round, 5000);
   rounds.resumeRoundTimer(round, 9000);
@@ -99,7 +118,7 @@ function testRoundTimer() {
 
   const untimed = baseGame('bingo');
   rounds.startRound(untimed, { playlistNumber: 1, song: { title: 'A', artist: 'X' } });
-  assert.strictEqual(publicGame(untimed, 'admin').timer, null, 'sense temps per cançó no hi ha compte enrere');
+  assert.strictEqual(publicGame(untimed, 'admin').round.deadlineAt, null, 'sense temps per cançó no hi ha compte enrere');
 }
 
 function testSongSecondsConfig() {
@@ -150,14 +169,14 @@ function testHydrateReadsRounds() {
 
 function testRevealStatus() {
   const bingo = baseGame('bingo');
-  assert.strictEqual(publicGame(bingo, 'admin').revealed, false, 'sense ronda no hi ha res revelat');
+  assert.strictEqual(publicGame(bingo, 'admin').round, null, 'sense ronda no hi ha res revelat');
   const round = rounds.startRound(bingo, { playlistNumber: 1, song: { title: 'A', artist: 'X' } });
   assert.strictEqual(round.status, 'answering');
   assert.strictEqual('revealed' in round, false, 'la ronda ja no desa `revealed`');
-  assert.strictEqual(publicGame(bingo, 'admin').revealed, false);
+  assert.strictEqual(publicGame(bingo, 'admin').round.status, 'answering');
   round.status = 'revealed';
-  assert.strictEqual(publicGame(bingo, 'admin').revealed, true);
-  assert.strictEqual(publicGame(bingo, 'admin').drawn[0].revealed, true);
+  assert.strictEqual(publicGame(bingo, 'admin').round.status, 'revealed');
+  assert.strictEqual(publicGame(bingo, 'admin').rounds[0].status, 'revealed');
 
   // Hitster: «revelada» és qualsevol estat que no sigui `answering` (inclòs `confirmed`)
   const hitster = baseGame('hitster-bso');
@@ -166,12 +185,10 @@ function testRevealStatus() {
     song: { title: 'H', artist: 'Q' },
     extra: { hitster: { kind: 'bso', soundtrack: { id: 'x' }, color: 'green', answers: [] } }
   });
-  assert.strictEqual(publicGame(hitster, 'admin').revealed, false);
-  assert.strictEqual(publicGame(hitster, 'admin').hitster.round.status, 'answering');
+  assert.strictEqual(publicGame(hitster, 'admin').round.status, 'answering');
   for (const status of ['revealed', 'confirmed']) {
     hitsterRound.status = status;
-    assert.strictEqual(publicGame(hitster, 'admin').revealed, true, status);
-    assert.strictEqual(publicGame(hitster, 'admin').hitster.round.status, status);
+    assert.strictEqual(publicGame(hitster, 'admin').round.status, status);
   }
 }
 
@@ -205,9 +222,9 @@ function testNormalizeLegacyRoundStatus() {
 
 async function main() {
   testHistoryAndCurrent();
-  testPublicDrawnIsDerived();
+  testPublicRoundsAreDerived();
   testPlaylistNumberFallsBackToOrder();
-  testHitsterRoundsAreNotDrawn();
+  testHitsterRoundHasSameShape();
   testRoundTimer();
   testSongSecondsConfig();
   await testCloseDropsRounds();

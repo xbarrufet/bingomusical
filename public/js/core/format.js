@@ -10,6 +10,10 @@ const hitsterCastText = person => {
   return character && name ? `${character} - ${name}` : name || character;
 };
 
+// Una ronda és revelada quan el seu estat no és `answering` (`revealed` o, a Hitster, `confirmed`).
+export const isRoundRevealed = round => Boolean(round) && round.status !== 'answering';
+// Ronda actual de Hitster amb les seves dades pròpies (`round.hitster`) al mateix nivell; `null` si no n'hi ha.
+export const hitsterRoundOf = data => (data?.round ? { ...data.round, ...data.round.hitster } : null);
 export const hitsterKindLabel = solution => ({ movie: 'Pel·lícula', series: 'Sèrie', artista: 'Solista', grupo: 'Banda' }[solution?.mediaType || solution?.artistType] || '');
 
 export const hitsterCreditsHtml = solution => {

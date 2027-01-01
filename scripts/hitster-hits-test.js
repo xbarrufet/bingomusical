@@ -105,34 +105,34 @@ async function main() {
     const preparing = await call(`/api/games/${game.id}?view=screen`);
     assert.strictEqual(preparing.hitster.prepare.status, 'preparing');
     const round = await preparingRequest;
-    assert.strictEqual(round.hitster.round.status, 'answering');
-    assert.strictEqual(round.hitster.round.soundtrack.trackTitle, 'Good Song');
-    assert.strictEqual(round.hitster.round.soundtrack.releaseYear, 1984);
-    assert.strictEqual(round.hitster.round.prepare.status, 'ready');
+    assert.strictEqual(round.round.status, 'answering');
+    assert.strictEqual(round.round.hitster.soundtrack.trackTitle, 'Good Song');
+    assert.strictEqual(round.round.hitster.soundtrack.releaseYear, 1984);
+    assert.strictEqual(round.hitster.prepare.status, 'ready');
     const firstAnswer = await call(`/api/games/${game.id}/hitster/answer`, {
       playerId: joined.player.id,
       joinToken: joined.joinToken,
       value: '1984'
     });
-    assert.strictEqual(firstAnswer.game.hitster.round.status, 'answering');
+    assert.strictEqual(firstAnswer.game.round.status, 'answering');
     const secondAnswer = await call(`/api/games/${game.id}/hitster/answer`, {
       playerId: joinedB.player.id,
       joinToken: joinedB.joinToken,
       value: '1984'
     });
     assert.strictEqual(
-      secondAnswer.game.hitster.round.status,
+      secondAnswer.game.round.status,
       'answering',
       'Tots han respost: la ronda continua oberta fins que es revela'
     );
     assert.strictEqual(pauseCalls, 0);
     await call(`/api/games/${game.id}/hitster/reveal`, {});
     const revealed = await call(`/api/games/${game.id}?view=screen`);
-    assert.strictEqual(revealed.hitster.round.status, 'revealed');
-    assert.strictEqual(revealed.hitster.round.solution.releaseYear, 1984);
+    assert.strictEqual(revealed.round.status, 'revealed');
+    assert.strictEqual(revealed.round.hitster.solution.releaseYear, 1984);
     assert.strictEqual(pauseCalls, 0, 'Revelar no pausa la música');
     const adminView = await call(`/api/games/${game.id}`);
-    assert.strictEqual(adminView.hitster.round.review.artistName, 'Group');
+    assert.strictEqual(adminView.round.hitster.review.artistName, 'Group');
     const edited = await call(`/api/games/${game.id}/hitster/data/edit`, {
       spotifyId: 'good-track',
       trackTitle: 'Good Song',
@@ -140,9 +140,9 @@ async function main() {
       artistName: 'The Group',
       releaseYear: '1985'
     });
-    assert.strictEqual(edited.hitster.round.review.artistName, 'The Group');
+    assert.strictEqual(edited.round.hitster.review.artistName, 'The Group');
     const confirmed = await call(`/api/games/${game.id}/hitster/data/confirm`, {});
-    assert.strictEqual(confirmed.hitster.round.review.confirmed, true);
+    assert.strictEqual(confirmed.round.hitster.review.confirmed, true);
     const customTracks = await call('/api/hitster/hits/tracks');
     const stored = customTracks.find(track => track.spotifyId === 'good-track');
     assert.strictEqual(stored.releaseYear, 1985);
@@ -154,13 +154,13 @@ async function main() {
       'X-TV-Session': tvSession.sessionId,
       'X-TV-Secret': tvSession.secret
     });
-    assert.strictEqual(tvView.hitster.round.review.confirmed, true);
+    assert.strictEqual(tvView.round.hitster.review.confirmed, true);
     await assert.rejects(() =>
       call(`/api/games/${game.id}/hitster/answer`, { playerId: joined.player.id, joinToken: joined.joinToken, value: '1984' })
     );
     await assert.rejects(() => call(`/api/games/${game.id}/hitster/round`, {}));
     const failed = await call(`/api/games/${game.id}?view=screen`);
-    assert.strictEqual(failed.hitster.round.prepare.status, 'failed');
+    assert.strictEqual(failed.hitster.prepare.status, 'failed');
     assert.ok(joined.player.id);
     console.log('Hitster Hits HTTP test OK · salt, prepare, feedback, any, playback i revelació');
   } finally {

@@ -64,7 +64,7 @@ server/
   db/supabase.js                carrega l'entorn i crea el client (service role)
   db/repositories.js            façana: lectura/escriptura de partides i grups; hidratació (repositories-supabase | -local)
   db/                           tv-sessions, hitster-soundtracks, hitster-hits
-  game.js                       cartrons, vistes públiques (publicGame, amb `family` i `drawn` derivat de les rondes)
+  game.js                       cartrons, vistes públiques (publicGame, amb `family`, `rounds` i `round` derivats de les rondes)
   rounds.js                     model de ronda comú a tots els jocs (startRound, currentRound, temporitzador)
   games-catalog.js              jocs, família (`family`), configuració, límits de jugadors i de playlist
                                 (cada joc té `playlistLimits()`: `{max}` o `null` = sense límit)
@@ -143,11 +143,11 @@ Tots els jocs desen l'historial a `game.rounds[]` i la ronda actual és l'últim
   startedAt, status, deadlineAt?, timerPausedAt?, extra?: { hitster } }
 ```
 
-`status` és l'única font de veritat del revelat, igual per a tots els jocs: `answering` (sense revelar), `revealed` i, a Hitster, `confirmed` (respostes validades i confirmades). Una ronda és revelada quan no és `answering`. El `revealed` que veuen els clients (a la partida i a cada element de `drawn`) es deriva d'aquest estat; ja no es desa cap `revealed` ni a la ronda ni a la partida. Les partides desades amb el format antic (`round.revealed`, `extra.hitster.status`, `game.revealed`) es normalitzen en carregar-les (`normalizeRoundStatus`).
+`status` és l'única font de veritat del revelat, igual per a tots els jocs: `answering` (sense revelar), `revealed` i, a Hitster, `confirmed` (respostes validades i confirmades). Una ronda és revelada quan no és `answering`. Els clients el veuen com a `status` de cada ronda (`rounds[]` i `round`); la vista pública ja no porta cap `revealed` i tampoc es desa a la ronda ni a la partida. Les partides desades amb el format antic (`round.revealed`, `extra.hitster.status`, `game.revealed`) es normalitzen en carregar-les (`normalizeRoundStatus`).
 
 - `startRound(game, {...})` afegeix la ronda i fixa `deadlineAt` si el joc té temps per cançó (`config.songSeconds`).
 - `pauseRoundTimer` / `resumeRoundTimer` són el mateix mecanisme per a Hitster i per al compte enrere informatiu de Bingo i Descobriment.
-- `drawnItems` deriva `drawn` (la forma històrica que veuen els clients) a partir de les rondes; Hitster no en té (les seves rondes surten a `hitster.round`).
+- `publicGame` deriva `rounds` (historial) i `round` (l'actual) amb la mateixa forma per a tots els jocs: `id`, `number`, `playlistNumber`, `status`, `startedAt`, `deadlineAt`, `timerPausedAt` i `song` (nul per a la TV fins que la ronda és revelada; el jugador només rep `number`, `playlistNumber` i `status`). Les dades pròpies de Hitster van a `round.hitster`, i `hitster` a nivell de partida només porta `colors`, `correctColors` i `prepare`.
 - Persistència: a Supabase, `games.rounds` (jsonb) només per recuperar partides obertes; la taula `draws` es va eliminar (`202612310003_drop_draws.sql`). Es buida en tancar la partida.
 
 ### Hitster: flux d'una ronda

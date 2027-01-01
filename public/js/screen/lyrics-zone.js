@@ -123,7 +123,7 @@ export function createLyricsZone({ id, playlistDisplay = null, onLyricsKind = ()
 
   const refreshSongList = async data => {
     if (!showList) return;
-    const key = playlistDisplay.onlyDiscovered ? `d:${data.drawn.filter(song => song.title).length}` : 'all';
+    const key = playlistDisplay.onlyDiscovered ? `d:${data.rounds.filter(round => round.song).length}` : 'all';
     if (key === listKey) return;
     listKey = key;
     const request = ++listRequest;
@@ -146,8 +146,8 @@ export function createLyricsZone({ id, playlistDisplay = null, onLyricsKind = ()
           receivedAt: performance.now()
         }
       : null;
-    const wanted = data.status === 'playing' && data.drawn.length && data.config?.lyrics !== 'off';
-    const key = wanted ? `${data.drawn.length}:${data.revealed}` : '';
+    const wanted = data.status === 'playing' && data.round && data.config?.lyrics !== 'off';
+    const key = wanted ? `${data.round.number}:${data.round.status}` : '';
     if (key === lyricsKey) return;
     lyricsKey = key;
     const request = ++lyricsRequest;
