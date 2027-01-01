@@ -128,12 +128,15 @@ L’organitzador SHALL poder pausar i represa la reproducció i revelar l’últ
 - **THEN** la ronda actual passa a `revealed` i el camp públic `revealed` passa a cert
 
 ### Requirement: Persistència de l’estat
-L’estat de la partida SHALL persistir-se a Supabase (partida, participants, cartrons, extraccions i marques) en mode supabase quan està configurat, i en un fitxer SQLite en mode simple, de manera que es pugui reconstruir entre invocacions i, en mode simple, entre reinicis. Només quan no hi ha cap emmagatzematge configurat (mode supabase sense Supabase, com als tests) SHALL romandre en memòria.
+L’estat de la partida SHALL persistir-se a Supabase (partida, participants, cartrons, extraccions i marques) quan Supabase està configurat, de manera que es pugui reconstruir entre invocacions. Només quan no hi ha cap emmagatzematge configurat (com als tests) SHALL romandre en memòria.
 
 #### Scenario: Estats vàlids
 - **WHEN** es desa una partida
 - **THEN** el seu estat és un de `lobby`, `selecting`, `playing` o `finished`
 
+#### Scenario: Sense Supabase configurat
+- **WHEN** no hi ha Supabase configurat (entorn de tests)
+- **THEN** l'estat de la partida roman només en memòria i no s'escriu cap fitxer a disc
 ### Requirement: Llistat de partides de l'amfitrió
 `GET /api/games` SHALL retornar les partides iniciades (estat `playing`) de l'organitzador autenticat, amb codi, estat, data de creació, nombre de jugadors i nombre de cançons extretes.
 

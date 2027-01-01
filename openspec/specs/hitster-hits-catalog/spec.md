@@ -33,7 +33,7 @@ Hitster Hits SHALL resoldre les dades d'una cançó consultant el catàleg per `
 - **THEN** la mateixa fila s'actualitza i queda confirmada, sense crear-ne una de nova
 
 ### Requirement: Migració de les dades existents
-La migració SHALL conservar totes les cançons existents a la taula plana, tant a Supabase com a SQLite, i resoldre els duplicats de `spotify_id` quedant-se amb una única fila.
+La migració SHALL conservar totes les cançons existents a la taula plana de Supabase i resoldre els duplicats de `spotify_id` quedant-se amb una única fila.
 
 #### Scenario: Duplicat entre blocs
 - **WHEN** un mateix `spotify_id` existia en més d'un bloc
@@ -46,7 +46,6 @@ La migració SHALL conservar totes les cançons existents a la taula plana, tant
 #### Scenario: Migració repetida
 - **WHEN** la migració s'aplica sobre una base ja migrada
 - **THEN** no modifica cap dada ni falla
-
 ### Requirement: Retirada de Hitster musical
 El sistema SHALL deixar de permetre crear partides de tipus `hitster-music` i de mostrar-lo al wizard.
 
