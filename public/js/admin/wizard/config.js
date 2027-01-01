@@ -17,6 +17,9 @@ export function applyCatalogDefaults(w) {
   const rows = bounded(bingo.rows, 2, 5, 3);
   const columns = bounded(bingo.columns, 5, 9, 9);
   const numbersPerRow = Math.min(bounded(bingo.numbersPerRow, 5, 9, 5), columns);
+  w.hitsterDefaultSeconds = hitster.songSeconds;
+  // El camp «Temps» és compartit: cada família (Bingo o Hitster) recorda el seu valor; Hitster surt amb el per defecte.
+  w.secondsByFamily = { bingo: '', hitster: String(hitster.songSeconds) };
   w.discoveryLimitDefault = discovery.defaults.songLimitEnabled ?? true;
   w.playlistDisplay = { ...discovery.playlistDisplay };
   w.config = {
@@ -24,9 +27,9 @@ export function applyCatalogDefaults(w) {
     columns: String(columns),
     numbersPerRow: String(numbersPerRow),
     difficulty: hitster.difficulty,
-    songSeconds: String(hitster.songSeconds),
     songLimitEnabled: false,
-    songLimit: String(discovery.defaults.songLimit ?? 90)
+    songLimit: String(discovery.defaults.songLimit ?? 90),
+    roundSeconds: w.secondsByFamily.bingo
   };
 }
 
@@ -39,7 +42,7 @@ export const numericConfig = w => ({
 export const hasRoundSeconds = w => String(w.config.roundSeconds ?? '').trim() !== '';
 
 function roundSecondsErrors(w) {
-  if (isHitster(w) || !hasRoundSeconds(w)) return {};
+  if (!hasRoundSeconds(w)) return {};
   const seconds = parse(w.config.roundSeconds);
   return Number.isInteger(seconds) && seconds >= 1 && seconds <= 600 ? {} : { roundSeconds: 'Introdueix un enter entre 1 i 600 segons' };
 }
@@ -56,9 +59,9 @@ function discoveryErrors(w) {
 }
 
 function hitsterErrors(w) {
-  const seconds = parse(w.config.songSeconds);
-  const invalid = !['basic', 'expert'].includes(w.config.difficulty) || !Number.isInteger(seconds) || seconds < 1 || seconds > 600;
-  return invalid ? { songSeconds: 'Introdueix una dificultat vàlida i una durada entre 1 i 600 segons' } : {};
+  const errors = roundSecondsErrors(w);
+  if (!['basic', 'expert'].includes(w.config.difficulty)) errors.difficulty = 'Tria una dificultat vàlida';
+  return errors;
 }
 
 function bingoErrors(w) {
@@ -98,8 +101,17 @@ export function playlistIssue(w, item) {
 export function playlistGameConfig(w) {
   return {
     ...(isDiscovery(w) ? {} : numericConfig(w)),
+    ...(isHitster(w) ? { difficulty: w.config.difficulty } : {}),
     ...(isHitster(w) ? {} : { songLimitEnabled: Boolean(w.config.songLimitEnabled), ...(w.config.songLimitEnabled ? { songLimit: parse(w.config.songLimit) } : {}) }),
-    ...(!isHitster(w) && hasRoundSeconds(w) ? { songSeconds: parse(w.config.roundSeconds) } : {}),
+    ...(hasRoundSeconds(w) ? { songSeconds: parse(w.config.roundSeconds) } : {}),
     lyrics: 'after-reveal'
   };
+}
+
+// En canviar de família de joc, desa el temps escrit i recupera el de la família nova.
+export function switchGameGroup(w, group) {
+  if (w.gameGroup === group) return;
+  w.secondsByFamily[w.gameGroup] = w.config.roundSeconds ?? '';
+  w.gameGroup = group;
+  w.config.roundSeconds = w.secondsByFamily[group] ?? '';
 }

@@ -1,5 +1,6 @@
 // Preguntes, respostes esperades i correcció de Hitster (BSO, musical i Custom). Funcions pures: sense Spotify, sense
 // repositoris i sense estat; es poden provar soles.
+const { posterUrl } = require('../tmdb-service');
 
 function hitsterQuestion(color, entry) {
   if (entry && entry.difficulty === 'expert') return hitsterExpertQuestion(color);
@@ -126,6 +127,7 @@ function hitsterRoundSolution(round) {
     releaseYear: round.soundtrack.releaseYear,
     directors: round.soundtrack.directors || [],
     cast: round.soundtrack.cast || [],
+    posterUrl: posterUrl(round.soundtrack.posterPath),
     expected: hitsterExpected(round)
   };
 }

@@ -65,7 +65,7 @@ En tots dos modes (local i Supabase) les credencials són **per organitzador**:
 1. **Joc i configuració.**
    - Joc: **Bingo**, **Descobriment**, **Hitster BSO** o **Hitster Custom** (el Karaoke té el seu propi botó, vegeu l'apartat 11).
    - Bingo: **files** (1–6), **columnes** (3–15) i **cançons per fila** (entre 1 i el nombre de columnes). Per defecte 3 files, 9 columnes i 5 cançons per fila (15 cançons per cartró).
-   - Hitster (els dos): **dificultat** (Basic o Expert) i **segons de reproducció** de cada cançó (1–600; 25 per defecte).
+   - Hitster (els dos): **dificultat** (Basic o Expert) i **temps** per cançó (1–600), el mateix camp opcional que al Bingo; si es deixa buit s'usen 25 segons.
    - **Lletres a la TV** (Bingo i Descobriment): activades o no (vegeu l'apartat 8).
 2. **Música.** Depèn del joc:
    - **Bingo, Descobriment i Hitster Custom:** l'organitzador tria una de les seves playlists de Spotify, o en carrega una per URL, amb un camp de cerca. A Hitster Custom l'assistent avisa que cada cançó es verificarà amb MusicBrainz (servei gratuït) i que s'hi enviarà el correu de l'organitzador com a contacte tècnic.

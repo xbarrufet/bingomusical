@@ -3,6 +3,10 @@ const log = require('../logger');
 
 const API = 'https://api.themoviedb.org/3';
 const IMAGES = 'https://image.tmdb.org/t/p/w185';
+const POSTER_BASE = 'https://image.tmdb.org/t/p/w342';
+
+// URL del pòster a partir de la ruta parcial de TMDB (`poster_path`); null si no n'hi ha.
+const posterUrl = posterPath => (posterPath ? `${POSTER_BASE}${posterPath}` : null);
 const CAST_LIMIT = 5;
 
 function tmdbError(message, status, code) {
@@ -110,10 +114,11 @@ async function tmdbDraft(tmdbType, id) {
     tmdb_type: tmdbType,
     title,
     localized_title: localized && localized !== title ? localized : null,
+    poster_path: english.poster_path || null,
     release_year: yearOf(isTv ? english.first_air_date : english.release_date),
     directors: [...new Set(directors.filter(Boolean))],
     cast: (english.credits?.cast || []).slice(0, CAST_LIMIT).map(person => ({ actor: person.name, personaje: person.character || '' }))
   };
 }
 
-module.exports = { cleanAlbumQuery, searchTmdb, tmdbDraft };
+module.exports = { cleanAlbumQuery, searchTmdb, tmdbDraft, posterUrl };

@@ -53,7 +53,8 @@ function normalizeInput(input, { source = 'normalized', partial = false } = {}) 
     cast: normalizeArray(firstDefined(input.cast, input.cast_members, input.reparto), 'cast'),
     tmdb_id: firstDefined(input.tmdb_id, input.tmdbId) ?? null,
     tmdb_type: firstDefined(input.tmdb_type, input.tmdbType, input.tmdb_tipo) ?? null,
-    wikidata_id: firstDefined(input.wikidata_id, input.wikidataId, input.wikidata) ?? null
+    wikidata_id: firstDefined(input.wikidata_id, input.wikidataId, input.wikidata) ?? null,
+    poster_path: firstDefined(input.poster_path, input.posterPath) ?? null
   };
   if (partial) {
     for (const key of Object.keys(normalized)) {
@@ -100,6 +101,8 @@ function validateEntry(entry, { partial = false } = {}) {
   if (entry.media_type !== undefined && !MEDIA_TYPES.has(entry.media_type)) throw validationError('media_type', 'Ha de ser movie o series');
   if (entry.spotify_id !== undefined && !/^[A-Za-z0-9]{10,}$/.test(String(entry.spotify_id)))
     throw validationError('spotify_id', 'No té un format vàlid');
+  if (entry.poster_path !== undefined && entry.poster_path !== null && !/^\/[A-Za-z0-9._-]+$/.test(String(entry.poster_path)))
+    throw validationError('poster_path', 'Ha de ser una ruta de TMDB com /abc123.jpg');
   if (entry.spotify_type !== undefined && (typeof entry.spotify_type !== 'string' || !entry.spotify_type.trim()))
     throw validationError('spotify_type', 'Ha de ser un text no buit');
   if (
@@ -145,6 +148,7 @@ function toPublic(row) {
     tmdbId: row.tmdb_id,
     tmdbType: row.tmdb_type,
     wikidataId: row.wikidata_id,
+    posterPath: row.poster_path ?? null,
     isActive: row.is_active !== false,
     createdAt: row.created_at,
     updatedAt: row.updated_at

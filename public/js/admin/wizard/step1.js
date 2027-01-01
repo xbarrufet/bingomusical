@@ -1,7 +1,7 @@
 // Pas 1: tria del joc i configuració.
 import { homeUrl } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
-import { configErrors, numericConfig } from '/js/admin/wizard/config.js';
+import { configErrors, numericConfig, switchGameGroup } from '/js/admin/wizard/config.js';
 import { isDiscovery, isHitster, isHitsterCustom } from '/js/admin/wizard/state.js';
 import { ensurePlaylists } from '/js/admin/wizard/step2.js';
 import { frame, showFieldError } from '/js/admin/wizard/ui.js';
@@ -73,12 +73,10 @@ const hitsterConfigHtml = w =>
     w.config.difficulty === 'basic'
   )}>Basic</option><option value="expert" ${selectedIf(
     w.config.difficulty === 'expert'
-  )}>Expert</option></select></label><label class="wizard-field"><span>Segons de cançó</span><input type="number" inputmode="numeric" min="1" max="600" step="1" id="cfg-songSeconds" value="${esc(
-    w.config.songSeconds
-  )}" /><small class="wizard-error" id="err-songSeconds" role="alert"></small></label></div></div>`;
+  )}>Expert</option></select></label></div>${roundSecondsField(w)}</div>`;
 
 const roundSecondsField = w =>
-  `<label class="wizard-field wizard-field-time"><span>Temps</span><input type="text" inputmode="numeric" maxlength="3" id="cfg-roundSeconds" placeholder="—" title="Segons per cançó (opcional)" value="${esc(
+  `<label class="wizard-field wizard-field-time"><span>Temps</span><input type="text" inputmode="numeric" maxlength="3" id="cfg-roundSeconds" placeholder="—" title="Segons per cançó (opcional${isHitster(w) ? `; per defecte ${w.hitsterDefaultSeconds ?? 25}` : ''})" value="${esc(
     w.config.roundSeconds ?? ''
   )}" /><small class="wizard-error" id="err-roundSeconds" role="alert"></small></label>`;
 
@@ -93,7 +91,6 @@ const step1Html = w =>
 function refreshValidation(w) {
   const errors = configErrors(w);
   for (const key of ['rows', 'columns', 'numbersPerRow', 'roundSeconds']) showFieldError(key, errors[key]);
-  if (isHitster(w)) showFieldError('songSeconds', errors.songSeconds);
   if (!isHitster(w)) showFieldError('songLimit', errors.songLimit);
   const valid = Object.keys(errors).length === 0;
   if (!isDiscovery(w) && !isHitster(w)) {
@@ -106,7 +103,8 @@ function refreshValidation(w) {
 export function renderStep1(w, nav) {
   frame(w, step1Html(w));
   const refresh = () => refreshValidation(w);
-  const on = (selector, type, handler) => document.querySelector(selector).addEventListener(type, handler);
+  // Alguns camps només es pinten per a certs jocs (p. ex. el límit de cançons no existeix a Hitster): si falten, s'ignoren.
+  const on = (selector, type, handler) => document.querySelector(selector)?.addEventListener(type, handler);
   const onInput = (selector, key) =>
     on(selector, 'input', event => {
       w.config[key] = event.target.value;
@@ -115,7 +113,7 @@ export function renderStep1(w, nav) {
 
   document.querySelectorAll('.wizard-game').forEach(button =>
     button.addEventListener('click', () => {
-      w.gameGroup = button.dataset.group;
+      switchGameGroup(w, button.dataset.group);
       w.gameType = w.gameSelections[w.gameGroup];
       nav.step1();
     })
@@ -140,7 +138,6 @@ export function renderStep1(w, nav) {
     w.config.difficulty = event.target.value;
     refresh();
   });
-  onInput('#cfg-songSeconds', 'songSeconds');
   on('#cfg-songLimitEnabled', 'change', event => {
     w.config.songLimitEnabled = event.target.checked;
     document.querySelector('#cfg-songLimit').disabled = !event.target.checked;

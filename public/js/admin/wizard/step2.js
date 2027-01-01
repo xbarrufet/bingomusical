@@ -3,7 +3,7 @@ import { api } from '/js/core/api.js';
 import { hideLoading, showLoading } from '/js/core/dom.js';
 import { adminUrl } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
-import { parse, playlistGameConfig, playlistIssue } from '/js/admin/wizard/config.js';
+import { hasRoundSeconds, parse, playlistGameConfig, playlistIssue } from '/js/admin/wizard/config.js';
 import { isDiscovery, isHitster, isHitsterCustom, songLimits } from '/js/admin/wizard/state.js';
 import { frame, json } from '/js/admin/wizard/ui.js';
 
@@ -78,7 +78,7 @@ function renderCatalogStep(w, nav) {
           loadingText: 'Creant la sala...',
           request: () => ({
             gameType: 'hitster-bso',
-            config: { difficulty: w.config.difficulty, songSeconds: parse(w.config.songSeconds) },
+            config: { difficulty: w.config.difficulty, ...(hasRoundSeconds(w) ? { songSeconds: parse(w.config.roundSeconds) } : {}) },
             players: []
           })
         });

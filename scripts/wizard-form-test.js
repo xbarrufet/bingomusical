@@ -11,7 +11,7 @@ registerHooks({ resolve: (spec, ctx, next) => next(spec.startsWith('/js/') ? pub
 
 (async () => {
   const { createWizard, isDiscovery, isHitster, isHitsterCustom, songLimits } = await import('../public/js/admin/wizard/state.js');
-  const { applyCatalogDefaults, configErrors, playlistGameConfig, playlistIssue, parse } =
+  const { applyCatalogDefaults, configErrors, playlistGameConfig, playlistIssue, parse, switchGameGroup } =
     await import('../public/js/admin/wizard/config.js');
 
   const wizard = gameType => {
@@ -53,18 +53,34 @@ registerHooks({ resolve: (spec, ctx, next) => next(spec.startsWith('/js/') ? pub
   assert.strictEqual(playlistIssue(bingo, { songCount: 4 }).includes('almenys 5'), true);
   assert.strictEqual(playlistIssue(bingo, { songCount: 30 }), '');
 
-  // Hitster: dificultat i segons; el temps per cançó del Bingo no s'hi aplica.
+  // Hitster: dificultat i el mateix camp de temps que Bingo (opcional; buit = valor per defecte del servidor).
   const hitster = wizard('hitster-bso');
   assert.deepStrictEqual(configErrors(hitster), {});
-  hitster.config.songSeconds = '0';
-  assert.deepStrictEqual(Object.keys(configErrors(hitster)), ['songSeconds']);
-  hitster.config.songSeconds = '25';
-  hitster.config.difficulty = 'x';
-  assert.deepStrictEqual(Object.keys(configErrors(hitster)), ['songSeconds']);
+  hitster.config.roundSeconds = '0';
+  assert.deepStrictEqual(Object.keys(configErrors(hitster)), ['roundSeconds']);
   hitster.config.roundSeconds = '9999';
-  hitster.config.difficulty = 'basic';
+  assert.deepStrictEqual(Object.keys(configErrors(hitster)), ['roundSeconds']);
+  hitster.config.roundSeconds = '25';
+  hitster.config.difficulty = 'x';
+  assert.deepStrictEqual(Object.keys(configErrors(hitster)), ['difficulty']);
+  hitster.config.difficulty = 'expert';
   assert.deepStrictEqual(configErrors(hitster), {});
-  assert.ok(!('songSeconds' in playlistGameConfig(hitster)));
+  assert.strictEqual(playlistGameConfig(hitster).songSeconds, 25);
+  assert.strictEqual(playlistGameConfig(hitster).difficulty, 'expert');
+  hitster.config.roundSeconds = '';
+  assert.ok(!('songSeconds' in playlistGameConfig(hitster)), 'buit: el servidor aplica el valor per defecte');
+
+  // El camp «Temps» és compartit: Hitster surt amb 25 i cada família recorda el seu valor en canviar de joc.
+  const switching = wizard('bingo');
+  assert.strictEqual(switching.config.roundSeconds, '');
+  switching.config.roundSeconds = '40';
+  switchGameGroup(switching, 'hitster');
+  assert.strictEqual(switching.config.roundSeconds, '25');
+  switching.config.roundSeconds = '30';
+  switchGameGroup(switching, 'bingo');
+  assert.strictEqual(switching.config.roundSeconds, '40');
+  switchGameGroup(switching, 'hitster');
+  assert.strictEqual(switching.config.roundSeconds, '30');
 
   // Descobriment: límit de cançons i cap comprovació de la mida de la playlist.
   const discovery = wizard('discovery');
