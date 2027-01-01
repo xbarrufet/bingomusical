@@ -69,7 +69,7 @@ assert.ok(bingoScreen.includes('<span>Cançó en marxa...</span>'));
 assert.ok(shell.includes("noSong: '<span>Partida iniciada</span><b>Esperant la cançó…</b>'"));
 assert.ok(!shell.includes('<span>Partida iniciada</span><b>Preparats?</b>'));
 
-for (const file of ['public/js/admin/host.js', 'public/js/admin/hitster-admin.js', 'public/js/karaoke.js']) {
+for (const file of ['public/js/admin/host.js', 'public/js/admin/hitster-admin.js']) {
   const source = read(file);
   assert.ok(source.includes('adminConsoleDashboard'), `${file} uses the shared Admin dashboard`);
   assert.ok(source.includes('renderAdminConsoleSong'), `${file} uses the shared song renderer`);

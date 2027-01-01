@@ -61,7 +61,7 @@ try {
     process.execPath,
     [
       '-e',
-      "require('./server/db/repositories');require('./server/db/tv-sessions');require('./server/db/karaoke-queue');process.exit(Object.keys(require.cache).some(f=>f.endsWith('db/sqlite.js'))?1:0)"
+      "require('./server/db/repositories');require('./server/db/tv-sessions');process.exit(Object.keys(require.cache).some(f=>f.endsWith('db/sqlite.js'))?1:0)"
     ],
     {
       cwd: path.join(__dirname, '..'),

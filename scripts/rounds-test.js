@@ -59,16 +59,11 @@ function testPublicDrawnIsDerived() {
 }
 
 function testPlaylistNumberFallsBackToOrder() {
-  const game = baseGame('karaoke');
-  rounds.startRound(game, {
-    song: { title: 'K', artist: 'Z' },
-    revealed: true,
-    extra: { karaoke: { requestedBy: 'Ana', requestId: 'r1' } }
-  });
+  const game = baseGame('discovery');
+  rounds.startRound(game, { song: { title: 'K', artist: 'Z' }, revealed: true });
   const [item] = publicGame(game, 'admin').drawn;
   assert.strictEqual(item.playlistNumber, 1);
-  assert.strictEqual(item.requestedBy, 'Ana');
-  assert.strictEqual(item.requestId, 'r1');
+  assert.ok(!('requestedBy' in item) && !('requestId' in item), 'drawn ja no porta camps de Karaoke');
 }
 
 function testHitsterRoundsAreNotDrawn() {

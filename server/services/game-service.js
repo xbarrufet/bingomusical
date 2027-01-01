@@ -9,12 +9,11 @@ const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, listS
 const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics/lyrics');
 const { startPlayback, pausePlayback, resumePlayback, setOffset } = require('../lyrics/playback');
 const { currentRound, currentHitster, pauseRoundTimer, resumeRoundTimer, startRound } = require('../rounds');
-const { familyOf, getGame, maxPlayersFor, normalizePlaylistDisplay, isKaraoke, playlistLimitsFor } = require('../games-catalog');
+const { familyOf, getGame, maxPlayersFor, normalizePlaylistDisplay, playlistLimitsFor } = require('../games-catalog');
 const { GameError, fail } = require('./errors');
 const { gameLog, sourceOf, logCardGenerated } = require('./game-log');
 const {
   assertAcceptsPlayers,
-  assertNotKaraoke,
   assertPlaylistSize,
   capPlaylist,
   effectiveCount,
@@ -84,7 +83,6 @@ function resolvePlaylist(data, { spotifyFirst }) {
 
 async function createGame(data, organizer) {
   const gameType = String(data.gameType || 'bingo');
-  if (gameType === 'karaoke') return require('./karaoke-service').createKaraokeGame(organizer);
   const definition = getGame(gameType);
   if (!definition) fail(400, `Joc desconegut: ${gameType}`);
   if (!definition.available) fail(400, `El joc ${definition.name} encara no està disponible`, { field: 'gameType' });
@@ -162,7 +160,6 @@ async function setLyricsOffset(game, data) {
 }
 
 async function startGame(game, data, organizer) {
-  assertNotKaraoke(game);
   assertAcceptsPlayers(game);
   if (game.status === 'playing') fail(409, 'La partida ja ha començat');
   const view = await familyHandlers(game).start(game, data, organizer);
@@ -209,8 +206,7 @@ async function joinGame(game, data) {
     joinToken = crypto.randomBytes(24).toString('hex');
     player.joinTokenHash = tokenHash(joinToken);
   }
-  const cards = !isKaraoke(game);
-  const legacyPreconfiguredPlayer = cards && wasPreconfigured && Boolean(data.playerId) && !requestedName;
+  const legacyPreconfiguredPlayer = wasPreconfigured && Boolean(data.playerId) && !requestedName;
   player.connected = true;
   player.connectedAt = Date.now();
   player.lastSeenAt = Date.now();
@@ -223,7 +219,7 @@ async function joinGame(game, data) {
       fail(400, error.message);
     }
   }
-  if (cards && game.status === 'playing') {
+  if (game.status === 'playing') {
     if (!player.card) {
       try {
         player.card = createCard(game, player.id);
@@ -249,7 +245,6 @@ async function joinGame(game, data) {
 }
 
 async function changePlaylist(game, data) {
-  assertNotKaraoke(game);
   if (hasStarted(game)) fail(409, 'No pots canviar la playlist quan la partida ja ha començat');
   const playlist = normalizePlaylistNumbers(
     capPlaylist(resolvePlaylist(data, { spotifyFirst: true }), playlistLimitsFor(game.gameType, game.config))
@@ -273,7 +268,6 @@ async function heartbeat(game, data) {
 }
 
 async function markCell(game, data) {
-  assertNotKaraoke(game);
   assertAcceptsPlayers(game);
   await assertParticipant(game, data);
   const player = game.players.find(item => item.id === data.playerId);
@@ -315,7 +309,6 @@ async function setDevice(game, data, organizer) {
 }
 
 async function revealSong(game, organizer) {
-  assertNotKaraoke(game);
   const round = currentRound(game);
   if (!round) fail(400, 'Encara no hi ha cap cançó per revelar');
   game.revealed = true;
@@ -331,7 +324,6 @@ async function revealSong(game, organizer) {
 }
 
 async function drawSong(game, organizer) {
-  assertNotKaraoke(game);
   if (game.gameType === 'discovery' && game.config?.songLimitEnabled === true && game.rounds.length >= game.config.songLimit)
     fail(400, 'Ja s’ha assolit el límit de cançons configurat');
   if (game.rounds.length >= game.maxSongs) fail(400, 'Ja s’han extret totes les cançons configurades');

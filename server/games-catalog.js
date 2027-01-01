@@ -205,20 +205,6 @@ const games = {
     normalizeConfig: discoveryNormalize,
     validate: discoveryValidate
   },
-  // Activitat de sala sense cartrons ni playlist: no s'ofereix al wizard (s'hi entra des del botó «Karaoke» de la portada).
-  karaoke: {
-    id: 'karaoke',
-    family: 'karaoke',
-    name: 'Karaoke',
-    playlistLimits: () => null,
-    description: 'Cua de cançons demanades pels jugadors, amb la lletra a la pantalla.',
-    available: false,
-    hidden: true,
-    usesPlayers: true,
-    defaults: () => ({ lyrics: 'always' }),
-    normalizeConfig: () => ({ lyrics: 'always' }),
-    validate: () => []
-  },
   hitster: {
     id: 'hitster',
     family: 'hitster',
@@ -301,7 +287,6 @@ function minimumSongsForConfig(config) {
 
 const familyOf = game => (getGame(game?.gameType) || games.bingo).family;
 const maxPlayersFor = game => (getGame(game?.gameType) || games.bingo).maxPlayers || DEFAULT_MAX_PLAYERS;
-const isKaraoke = game => familyOf(game) === 'karaoke';
 const isHitster = game => familyOf(game) === 'hitster';
 const isHitsterCustom = game => game?.gameType === 'hitster-custom';
 
@@ -309,7 +294,6 @@ module.exports = {
   playlistLimitsFor,
   familyOf,
   maxPlayersFor,
-  isKaraoke,
   isHitster,
   isHitsterCustom,
   usesPlayers,

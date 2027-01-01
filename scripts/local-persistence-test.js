@@ -11,7 +11,7 @@ const root = path.join(__dirname, '..');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bingo-persist-'));
 const env = { ...process.env, BINGO_MODE: 'local', BINGO_SQLITE_PATH: path.join(dir, 'bingo.sqlite'), NODE_ENV: 'test', SUPABASE_URL: '' };
 
-// Fase de repositoris (Karaoke, lletres, partida acabada) a processos separats = reinici real.
+// Fase de repositoris (lletres, partida acabada, Karaoke antic) a processos separats = reinici real.
 const run = code => {
   const result = spawnSync(process.execPath, ['-e', code], { cwd: root, env, encoding: 'utf8' });
   assert.strictEqual(result.status, 0, result.stderr || result.stdout);
@@ -80,14 +80,12 @@ const stop = child => new Promise(resolve => (child.once('exit', resolve), child
     await stop(server);
     server = null;
 
-    // 2) Karaoke, lletres i purga a nivell de repositori
+    // 2) Lletres i purga a nivell de repositori (partida acabada i sessions de Karaoke d'una versió anterior)
     run(`
       const { saveGame, writeLyricsCache } = require('./server/db/repositories');
-      const { enqueueRequest } = require('./server/db/karaoke-queue');
       (async () => {
-        const karaoke = { id: 'KARA01', hostId: 'h', gameType: 'karaoke', status: 'playing', players: [], drawn: [], karaokeQueue: [], createdAt: Date.now() };
-        await saveGame(karaoke);
-        await enqueueRequest(karaoke, { participantId: null, name: 'Ann', song: { title: 'Cançó' } });
+        await saveGame({ id: 'KARA01', hostId: 'h', gameType: 'karaoke', status: 'playing', players: [], drawn: [], createdAt: Date.now() });
+        await saveGame({ id: 'LIVE01', hostId: 'h', gameType: 'bingo', status: 'playing', players: [], drawn: [], createdAt: Date.now() });
         await saveGame({ id: 'DONE01', hostId: 'h', gameType: 'bingo', status: 'finished', players: [], drawn: [], createdAt: Date.now() });
         await writeLyricsCache('k1', { status: 'found', syncedLrc: null, plain: 'lletra' });
       })();
@@ -96,19 +94,20 @@ const stop = child => new Promise(resolve => (child.once('exit', resolve), child
       run(`
       const { findGame, readLyricsCache } = require('./server/db/repositories');
       (async () => {
-        const karaoke = await findGame('KARA01');
         const lyrics = await readLyricsCache(['k1']);
-        console.log(JSON.stringify({ queue: karaoke.karaokeQueue.map(i => i.name), done: Boolean(await findGame('DONE01')), lyrics: lyrics.get('k1')?.plain }));
+        console.log(JSON.stringify({ karaoke: Boolean(await findGame('KARA01')), live: Boolean(await findGame('LIVE01')), done: Boolean(await findGame('DONE01')), lyrics: lyrics.get('k1')?.plain }));
       })();
     `)
     );
     assert.deepStrictEqual(
       read,
-      { queue: ['Ann'], done: false, lyrics: 'lletra' },
-      'cua de Karaoke i lletres persistides; la partida acabada es purga'
+      { karaoke: false, live: true, done: false, lyrics: 'lletra' },
+      'les lletres i la partida en curs persisteixen; es purguen la partida acabada i la sessió de Karaoke antiga'
     );
 
-    console.log('Simple persistence test OK · partida, jugador, TV, cua de Karaoke i lletres sobreviuen al reinici');
+    console.log(
+      'Simple persistence test OK · partida, jugador, TV i lletres sobreviuen al reinici; es purguen les partides acabades i les de Karaoke'
+    );
   } finally {
     if (server) await stop(server);
     fs.rmSync(dir, { recursive: true, force: true });

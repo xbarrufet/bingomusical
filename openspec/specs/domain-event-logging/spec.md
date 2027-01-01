@@ -44,7 +44,7 @@ El sistema SHALL registrar `auth.register`, `auth.login`, `auth.login_failed`, `
 El sistema SHALL registrar `game.created`, `game.started`, `game.paused`, `game.resumed` i `game.closed` a nivell `info`. `game.created` SHALL incloure el tipus de joc, el nombre de cançons i el nombre de jugadors preconfigurats.
 
 #### Scenario: Partida creada
-- **WHEN** l'organitzador crea una partida de qualsevol tipus, inclosos Karaoke i Descobriment
+- **WHEN** l'organitzador crea una partida de qualsevol tipus, inclòs Descobriment
 - **THEN** es registra `game.created` amb `gameId`, `gameType`, `organizerId` i `songCount`
 
 #### Scenario: Partida iniciada
@@ -130,17 +130,6 @@ El sistema SHALL registrar `hitster.round_prepared`, `hitster.round_failed`, `hi
 #### Scenario: Deadline i revelació
 - **WHEN** s'acaba el temps de resposta o es revela la ronda
 - **THEN** es registra `hitster.round_deadline` o `hitster.round_revealed` amb `gameId`
-
-### Requirement: Esdeveniments de Karaoke
-El sistema SHALL registrar `karaoke.requested`, `karaoke.cancelled` i `karaoke.played` amb `gameId`, `playerId` quan en tingui, i la cançó.
-
-#### Scenario: Cançó demanada
-- **WHEN** un jugador o l'organitzador afegeix una cançó a la cua
-- **THEN** es registra `karaoke.requested` amb `gameId`, `playerId` i el títol
-
-#### Scenario: Cançó cancel·lada o reproduïda
-- **WHEN** es treu una cançó de la cua o es posa en reproducció
-- **THEN** es registra `karaoke.cancelled` o `karaoke.played` amb `gameId`
 
 ### Requirement: Esdeveniments de TV
 El sistema SHALL registrar `tv.paired` quan una TV es vincula a una partida i `tv.action_rejected` a nivell `warn` quan se'n rebutja una acció, amb `gameId` i el motiu.

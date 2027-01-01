@@ -58,9 +58,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .screen-song-number { display: grid; place-items: center; min-width: 42px; min-height: 42px; padding: 6px 12px; border: 1px solid rgba(216,255,62,.5); border-radius: 999px; color: var(--lime); font-size: 1.1rem; font-weight: 900; }
 .screen-players-zone { min-width: 0; }
 .screen-players-zone > .eyebrow { margin-bottom: 10px; }
-.screen-queue-item { min-width: 0; }
-.screen-queue-item span { overflow: hidden; }
-.screen-queue-item strong, .screen-queue-item small, .screen-queue-item em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Above the fold: the QR is an entry point, so it must be visible immediately. */
 body:has(.screen-page) { overflow: hidden; }
@@ -112,7 +109,6 @@ body:has(.screen-page) { overflow: hidden; }
 .home-tagline { position: relative; z-index: 1; max-width: 430px; margin: 0; color: rgba(255,255,255,.72); font-size: .98rem; line-height: 1.55; }
 .home-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
 .home-action { min-width: 190px; }
-.home-karaoke { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.24); color: var(--ink); box-shadow: none; }
 .home-auth-status { min-height: 1.2em; position: relative; z-index: 1; color: #ffaaa4; }
 .open-games { position: relative; z-index: 1; margin-top: 26px; }
 .open-games h2 { color: rgba(255,255,255,.54); }
@@ -124,8 +120,8 @@ body:has(.screen-page) { overflow: hidden; }
 .current-song { background: radial-gradient(circle at 85% 20%, rgba(216,255,62,.13), transparent 30%), linear-gradient(145deg, #30283d, #171620); border: 1px solid rgba(216,255,62,.18); box-shadow: inset 0 0 50px rgba(216,255,62,.035); }
 .current-song h2 { font-size: clamp(2rem, 5vw, 3.8rem); line-height: .96; }
 .radio-controls .draw-button, .admin-controls .primary { min-height: 58px; font-size: 1.05rem; }
-.history-row, .admin-player, .setup-playlist, .karaoke-result, .karaoke-queue-item { transition: border-color .2s ease, background .2s ease, transform .2s var(--ease-out); }
-.history-row:hover, .admin-player:hover, .setup-playlist:hover, .karaoke-result:hover, .karaoke-queue-item:hover { transform: translateY(-2px); border-color: rgba(216,255,62,.38); }
+.history-row, .admin-player, .setup-playlist { transition: border-color .2s ease, background .2s ease, transform .2s var(--ease-out); }
+.history-row:hover, .admin-player:hover, .setup-playlist:hover { transform: translateY(-2px); border-color: rgba(216,255,62,.38); }
 
 /* TV: make the reveal state the visual event of the room. */
 .screen-layout { border-color: rgba(216,255,62,.28); background: rgba(20,18,29,.92); }
@@ -348,9 +344,8 @@ body:has(.admin-page) #site-topbar, body:has(.admin-page) .mobile-hint { display
 .home-page::after { background:radial-gradient(circle at 50% 42%,rgba(240,0,202,.13),transparent 30%); }
 .home-hero::before { background:radial-gradient(circle,rgba(240,0,202,.16),transparent 68%); }
 .home-page .home-brand em,.home-page .home-kicker,.home-page .home-link-label { color:var(--accent-pink); }
-.home-page .home-action:not(.google-login):not(.email-login):not(.home-karaoke) { background:linear-gradient(100deg,#dd00be,#f12aa3); color:#fff; box-shadow:0 10px 32px rgba(240,0,202,.22); }
-.home-page .home-action:not(.google-login):not(.email-login):not(.home-karaoke):hover { box-shadow:0 14px 40px rgba(240,0,202,.34); }
-.home-page .home-action.home-karaoke { border-color:var(--accent-pink); }
+.home-page .home-action:not(.google-login):not(.email-login) { background:linear-gradient(100deg,#dd00be,#f12aa3); color:#fff; box-shadow:0 10px 32px rgba(240,0,202,.22); }
+.home-page .home-action:not(.google-login):not(.email-login):hover { box-shadow:0 14px 40px rgba(240,0,202,.34); }
 .login-dialog input:focus { outline:none; border-color:var(--accent-pink); box-shadow:0 0 0 3px rgba(240,0,202,.12); }
 .login-dialog .primary { background:linear-gradient(100deg,#dd00be,#f12aa3); color:#fff; }
 

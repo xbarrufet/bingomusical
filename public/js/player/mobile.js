@@ -2,10 +2,8 @@
 import { api } from '/js/core/api.js';
 import { exitButton, liveMessage, renderFinished, setButtonFeedback } from '/js/core/dom.js';
 import { app, room } from '/js/core/env.js';
-import { isKaraoke } from '/js/core/games.js';
 import { esc } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
-import { karaokePlayerView } from '/js/karaoke.js';
 import { renderCard } from '/js/player/card.js';
 import { scanRoomQr } from '/js/player/scan-qr.js';
 import { songListView } from '/js/player/song-panel.js';
@@ -23,7 +21,6 @@ export async function mobileView(id = '', playerName = '', isLocalMode = false) 
       } else if (game.players.some(p => p.id === savedPlayer)) {
         const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:savedPlayer, joinToken:sessionStorage.getItem(`bingo-token-${id}`)})});
         sessionStorage.setItem(`bingo-token-${id}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game; sessionStorage.setItem(ACTIVE_ROOM_KEY, id);
-        if (isKaraoke(joined.game)) return karaokePlayerView(id);
         if (joined.card) renderCard(id); else renderWaiting(id);
         return;
       }
@@ -45,7 +42,6 @@ export async function mobileView(id = '', playerName = '', isLocalMode = false) 
     try {
       const joined = await api(`/api/games/${encodeURIComponent(roomCode)}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})});
       sessionStorage.setItem(`bingo-player-${roomCode}`, joined.player.id); sessionStorage.setItem(`bingo-token-${roomCode}`, joined.joinToken); sessionStorage.setItem(ACTIVE_ROOM_KEY, roomCode); state.player = joined.player; state.card = joined.card; state.game = joined.game;
-      if (isKaraoke(joined.game)) return karaokePlayerView(roomCode);
       if (joined.card) renderCard(roomCode); else renderWaiting(roomCode);
     } catch (error) { if (/finalitzada/i.test(error.message)) return renderFinished(); setButtonFeedback(button, 'error', 'Torna-ho a provar'); document.querySelector('#mobile-error').innerHTML = `<div class="notice notice-error">${esc(error.message)}</div>`; liveMessage('#join-status', 'No s’ha pogut entrar a la sala.'); }
   });

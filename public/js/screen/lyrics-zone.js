@@ -1,4 +1,4 @@
-// Zona de lletra de la TV: lletra sincronitzada, lletra sense temps (amb desplaçament a Karaoke)
+// Zona de lletra de la TV: lletra sincronitzada, lletra sense temps
 // i llista de cançons de Descobriment, que ocupa la zona mentre no hi ha lletra per mostrar.
 import { api } from '/js/core/api.js';
 import { esc } from '/js/core/format.js';
@@ -11,7 +11,7 @@ const PAINT_INTERVAL_MS = 200;
 const VISIBLE_LINES = 4;
 
 // `onLyricsKind(available)`: avisa els controls de la TV de si l'ajust de sincronització té sentit.
-export function createLyricsZone({ id, karaoke = false, playlistDisplay = null, onLyricsKind = () => {} }) {
+export function createLyricsZone({ id, playlistDisplay = null, onLyricsKind = () => {} }) {
   const showList = Boolean(playlistDisplay?.show);
   let lyrics = null;
   let lyricsKey = '';
@@ -56,29 +56,14 @@ export function createLyricsZone({ id, karaoke = false, playlistDisplay = null, 
     }
   };
 
-  // Karaoke, lletra sense temps: el text avança proporcionalment a la durada de la cançó.
-  const scrollPlain = box => {
-    const scroller = box.querySelector('.plain-scroll');
-    const text = scroller?.firstElementChild;
-    if (!text) return;
-    const progress = clock?.durationMs ? Math.min(1, Math.max(0, elapsedMs() / clock.durationMs)) : 0;
-    text.style.transform = `translateY(${-(Math.max(0, text.offsetHeight - scroller.clientHeight) * progress).toFixed(1)}px)`;
-  };
-
-  const plainHtml = () =>
-    karaoke
-      ? `<div class="plain-scroll"><p>${esc(lyrics.plain)}</p></div><span class="lyrics-unsynced-badge">Lletra sense sincronitzar</span>`
-      : `<p>${esc(lyrics.plain)}</p>`;
-
   const paintPlain = (box, force) => {
     if (box.hidden || force) {
       box.hidden = false;
-      box.className = karaoke ? 'screen-lyrics is-plain is-karaoke' : 'screen-lyrics is-plain';
-      box.innerHTML = plainHtml();
+      box.className = 'screen-lyrics is-plain';
+      box.innerHTML = `<p>${esc(lyrics.plain)}</p>`;
       plainKey = '';
     }
-    if (karaoke) scrollPlain(box);
-    else fitPlain();
+    fitPlain();
   };
 
   const paintSynced = (box, force) => {
@@ -158,8 +143,7 @@ export function createLyricsZone({ id, karaoke = false, playlistDisplay = null, 
       ? {
           elapsedMs: data.playback.elapsedMs,
           running: data.playback.running,
-          receivedAt: performance.now(),
-          durationMs: data.drawn.at(-1)?.durationMs || 0
+          receivedAt: performance.now()
         }
       : null;
     const wanted = data.status === 'playing' && data.drawn.length && data.config?.lyrics !== 'off';
@@ -181,7 +165,7 @@ export function createLyricsZone({ id, karaoke = false, playlistDisplay = null, 
     }
     if (request !== lyricsRequest) return;
     lyrics = next;
-    onLyricsKind(karaoke ? next?.available : next?.synced);
+    onLyricsKind(next?.synced);
     paint(true);
   };
 

@@ -431,8 +431,8 @@ async function syncSpotifyPlaylist(playlist, organizerId) {
   );
   return { playlistId, count: uris.length };
 }
-// Cançó de Spotify normalitzada per al Karaoke.
-function karaokeTrack(track) {
+// Cançó de Spotify normalitzada (Hitster i catàleg BSO).
+function normalizeTrack(track) {
   return {
     id: track.id,
     uri: track.uri,
@@ -443,22 +443,13 @@ function karaokeTrack(track) {
     year: String(track.album?.release_date || '').slice(0, 4) || null
   };
 }
-// Cerca de cançons (només candidats, sense lletra); retorna fins a 10 resultats.
-async function searchSpotifyTracks(query, organizerId) {
-  const data = await spotifyRequest(
-    `https://api.spotify.com/v1/search?q=${encodeURIComponent(String(query || '').trim())}&type=track&limit=10`,
-    {},
-    organizerId
-  );
-  return (data.tracks?.items || []).filter(track => track?.uri && track.id && !track.is_local && track.name).map(karaokeTrack);
-}
 // Una cançó per id (per no fiar-se de les dades que envia el client); null si no existeix.
 async function getSpotifyTrack(trackId, organizerId) {
   const id = String(trackId || '').trim();
   if (!/^[A-Za-z0-9]{10,30}$/.test(id)) return null;
   try {
     const track = await spotifyRequest(`https://api.spotify.com/v1/tracks/${id}`, {}, organizerId);
-    return track?.uri ? karaokeTrack(track) : null;
+    return track?.uri ? normalizeTrack(track) : null;
   } catch (error) {
     if (error.status === 404 || error.status === 400) return null;
     throw error;
@@ -473,7 +464,7 @@ async function getSpotifyTrackDetails(trackId, organizerId) {
     const track = await spotifyRequest(`https://api.spotify.com/v1/tracks/${id}`, {}, organizerId);
     if (!track?.id) return null;
     return {
-      ...karaokeTrack(track),
+      ...normalizeTrack(track),
       albumTitle: String(track.album?.name || '').trim() || null,
       popularity: Number.isInteger(track.popularity) ? track.popularity : null
     };
@@ -554,7 +545,6 @@ module.exports = {
   listSpotifyPlaylists,
   playSpotifySong,
   listSpotifyDevices,
-  searchSpotifyTracks,
   getSpotifyTrack,
   getSpotifyTrackDetails,
   playSpotifyTrackById,

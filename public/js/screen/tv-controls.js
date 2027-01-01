@@ -1,15 +1,13 @@
 // Controls de la TV pensats per al comandament (fletxes + OK).
 //  - Mode `panel` (Bingo, Descobriment, Hitster): els botons s'incrusten a la columna dreta, l'ajust de la lletra sota la zona de lletra
 //    i el botó d'inici és el botó gran de la sala d'espera. Cada joc aporta el seu `profile` (accions, etiquetes i estats).
-//  - Mode barra (Karaoke): barra flotant que s'amaga sola per no tapar la lletra.
+//  - Mode barra: barra flotant que s'amaga sola per no tapar la lletra (només l'ajust de sincronització, sense token de TV).
 //  - `syncOnly`: només l'ajust de la sincronització de la lletra (pantalla TV oberta per l'organitzador, sense token de TV).
 import { api } from '/js/core/api.js';
-import { isKaraoke } from '/js/core/games.js';
 
 const HIDE_AFTER_MS = 7000;
 
 const BUTTONS_HTML = `
-  <button type="button" class="tv-control" id="tv-play" hidden>Reprodueix</button>
   <button type="button" class="tv-control" id="tv-toggle">Pausa</button>
   <button type="button" class="tv-control" id="tv-reveal">Revela</button>
   <button type="button" class="tv-control" id="tv-draw">Nova cançó</button>`;
@@ -23,24 +21,21 @@ const SYNC_HTML = `
   </div>`;
 
 // Accions del Bingo i Descobriment (i valors per defecte): cada acció és un endpoint de `/api/games/:id/`.
-export const classicActions = { start: 'start', pause: 'pause', resume: 'resume', reveal: 'reveal', next: 'draw', play: 'karaoke/play' };
+export const classicActions = { start: 'start', pause: 'pause', resume: 'resume', reveal: 'reveal', next: 'draw' };
 
 export const isLobby = data => data.status === 'lobby';
 
-// Estat dels botons del Bingo/Descobriment i Karaoke: etiqueta, si estan inactius i si s'amaguen.
+// Estat dels botons del Bingo/Descobriment: etiqueta i si estan inactius.
 export function classicControlState(data) {
   const started = data.status === 'playing' && data.drawn.length > 0;
-  const karaoke = isKaraoke(data);
   return {
     toggle: { label: data.paused ? 'Reprèn' : 'Pausa', off: !started },
-    reveal: { off: !started || data.revealed, hidden: karaoke },
+    reveal: { off: !started || data.revealed },
     next: {
       label: 'Nova cançó',
       busyLabel: 'Reproduint…',
-      off: data.status !== 'playing' || data.drawn.length >= data.maxSongs,
-      hidden: karaoke
-    },
-    play: { label: 'Reprodueix', busyLabel: 'Reproduint…', off: data.status !== 'playing', hidden: !karaoke }
+      off: data.status !== 'playing' || data.drawn.length >= data.maxSongs
+    }
   };
 }
 
@@ -67,7 +62,6 @@ export function mountTvControls(id, headers, { syncOnly = false, panel = null, p
       const el = bar.querySelector(selector);
       if (el) el.className = `${classes} tv-panel-button`;
     });
-    bar.querySelector('#tv-play')?.remove();
   } else {
     bar.className = 'tv-controls';
     bar.setAttribute('role', 'toolbar');
@@ -80,7 +74,7 @@ export function mountTvControls(id, headers, { syncOnly = false, panel = null, p
   const row = bar.querySelector('.tv-controls-row');
   const message = get('#tv-controls-msg');
   const start = panel?.start || null;
-  const named = { toggle: get('#tv-toggle'), reveal: get('#tv-reveal'), next: get('#tv-draw'), play: get('#tv-play') };
+  const named = { toggle: get('#tv-toggle'), reveal: get('#tv-reveal'), next: get('#tv-draw') };
   const sync = get('#tv-sync');
   const earlier = get('#tv-earlier');
   const later = get('#tv-later');
@@ -145,15 +139,6 @@ export function mountTvControls(id, headers, { syncOnly = false, panel = null, p
     if (!syncOnly) bar.classList.toggle('is-empty', isLobby(data));
   };
 
-  // Amb el comandament, OK ha de fer sonar la cua de Karaoke: el focus inicial és «Reprodueix», no «Pausa».
-  const focusKaraokePlay = data => {
-    if (panel || !isKaraoke(data) || focusedOnce) return;
-    focusedOnce = true;
-    lastFocus = 0;
-    const free = buttons.includes(document.activeElement) || document.activeElement === document.body;
-    if (!bar.classList.contains('is-hidden') && free) named.play.focus();
-  };
-
   const update = data => {
     current = data;
     if (panel) updatePanel(data);
@@ -161,7 +146,6 @@ export function mountTvControls(id, headers, { syncOnly = false, panel = null, p
     if (!syncOnly) {
       const state = profile.controlState(data);
       Object.keys(named).forEach(name => applyState(name, state[name]));
-      focusKaraokePlay(data);
     }
     updateStart(data);
     // Només té sentit ajustar la sincronització si la lletra de la cançó té temps (la de text pla no en té).
