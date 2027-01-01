@@ -17,28 +17,16 @@ Tot esdeveniment relacionat amb una partida SHALL incloure `gameId` i `gameType`
 - **WHEN** l'organitzador fa una acció sobre una partida
 - **THEN** l'esdeveniment porta `gameId` i `organizerId`, i cap adreça de correu
 
-### Requirement: Esdeveniments d'autenticació
-El sistema SHALL registrar `auth.register`, `auth.login`, `auth.login_failed`, `auth.login_blocked` i `auth.logout` amb l'identificador d'usuari i, si en té, la IP. Un login fallit SHALL registrar-se a nivell `warn` i NO SHALL incloure la contrasenya. En mode Supabase, un token rebutjat SHALL registrar-se com a `auth.token_rejected`.
-
-#### Scenario: Login correcte
-- **WHEN** un usuari inicia sessió amb èxit
-- **THEN** es registra `auth.login` a nivell `info` amb `userId`
-
-#### Scenario: Login fallit
-- **WHEN** les credencials són incorrectes
-- **THEN** es registra `auth.login_failed` a nivell `warn` amb el nom d'usuari i la IP, sense contrasenya
-
-#### Scenario: Bloqueig per intents
-- **WHEN** un usuari supera el límit d'intents fallits
-- **THEN** es registra `auth.login_blocked` a nivell `warn` amb el nom d'usuari i la IP
+### Requirement: Esdeveniments de rebuig d'autenticació
+El sistema SHALL registrar `auth.unauthorized` (401) i `auth.forbidden` (403) a nivell `warn` quan una petició d'organitzador es rebutja, i `auth.token_rejected` quan Supabase rebutja un token.
 
 #### Scenario: Accés d'organitzador denegat
 - **WHEN** una petició d'organitzador es rebutja per falta de sessió o de permisos sobre la partida
 - **THEN** es registra `auth.unauthorized` (401) o `auth.forbidden` (403) a nivell `warn` amb `gameId` i, si es coneix, `organizerId`
 
-#### Scenario: Registre i tancament de sessió
-- **WHEN** un usuari es registra o tanca la sessió
-- **THEN** es registra `auth.register` o `auth.logout` amb `userId`
+#### Scenario: Token rebutjat
+- **WHEN** Supabase rebutja el token d'una petició
+- **THEN** es registra `auth.token_rejected` a nivell `warn`
 
 ### Requirement: Esdeveniments del cicle de vida de la partida
 El sistema SHALL registrar `game.created`, `game.started`, `game.paused`, `game.resumed` i `game.closed` a nivell `info`. `game.created` SHALL incloure el tipus de joc, el nombre de cançons i el nombre de jugadors preconfigurats.
