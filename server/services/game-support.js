@@ -1,13 +1,13 @@
 // Helpers compartits pels jocs: avisos de reproducció, comprovacions de tipus de partida, mida de la playlist i
 // sincronització del rellotge de reproducció. Cap mòdul de joc depèn de la façana (game-service.js), només d'aquest.
 const { savePlayback } = require('../db/repositories');
-const { isKaraoke, usesPlayers } = require('../games-catalog');
+const { isKaraoke, isHitster, isHitsterCustom, usesPlayers } = require('../games-catalog');
 const { lyricsMode } = require('../lyrics/lyrics');
 const { applyProgress } = require('../lyrics/playback');
 const { fail } = require('./errors');
 const { spotifyPlaybackProgress } = require('./spotify-service');
 const { sampleSongs } = require('../spotify/client');
-const { currentRound } = require('../rounds');
+const { currentRound, hitsterOf } = require('../rounds');
 
 const DEVICE_FALLBACK_WARNING = 'El dispositiu triat no està disponible: sona al dispositiu actiu de Spotify.';
 
@@ -96,9 +96,17 @@ const assertAcceptsPlayers = game => {
 
 const hasStarted = game => game.rounds?.length || game.players.some(player => player.card);
 
-const isHitster = game => ['hitster-bso', 'hitster-custom'].includes(game?.gameType);
+const assertHitster = game => {
+  if (!isHitster(game)) fail(400, 'Aquesta acció només està disponible a Hitster');
+};
 
-const isHitsterCustom = game => game?.gameType === 'hitster-custom';
+// Ronda Hitster actual (pregunta activa o ja revelada); falla si encara no n'hi ha cap.
+const requireHitsterRound = game => {
+  const current = currentRound(game);
+  const round = hitsterOf(current);
+  if (!round) fail(409, 'No hi ha cap pregunta activa');
+  return { current, round };
+};
 
 module.exports = {
   noteFallback,
@@ -114,5 +122,7 @@ module.exports = {
   assertAcceptsPlayers,
   hasStarted,
   isHitster,
-  isHitsterCustom
+  isHitsterCustom,
+  assertHitster,
+  requireHitsterRound
 };

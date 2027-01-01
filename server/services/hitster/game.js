@@ -7,7 +7,14 @@ const { createCard, publicGame } = require('../../game');
 const { HITSTER_COLORS } = require('../../games-catalog');
 const { fail } = require('../errors');
 const { currentHitster } = require('../../rounds');
-const { assertPlaylistSize, isHitster, isSpotifyId, normalizePlaylistNumbers, spotifyPlaylistStub } = require('../game-support');
+const {
+  assertHitster,
+  assertPlaylistSize,
+  isHitster,
+  isSpotifyId,
+  normalizePlaylistNumbers,
+  spotifyPlaylistStub
+} = require('../game-support');
 const { allPlaylists } = require('../playlist-service');
 const { loadSpotifyPlaylist } = require('../spotify-service');
 const { logGameCreated, logCardGenerated } = require('../game-log');
@@ -111,7 +118,7 @@ async function markHitsterCell(game, data, player) {
 }
 
 async function setHitsterCorrectColor(game, data) {
-  if (!isHitster(game)) fail(400, 'Aquesta acció només està disponible a Hitster BSO');
+  assertHitster(game);
   const player = game.players.find(item => item.id === data.playerId);
   if (!player) fail(404, 'Jugador no trobat');
   const color = String(data.color || currentHitster(game)?.color || '');

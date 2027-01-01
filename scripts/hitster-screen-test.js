@@ -35,10 +35,10 @@ for (const file of screenFiles) {
 }
 assert.ok(!fs.existsSync('public/js/screen/hitster-screen.js'), 'Hitster ja no té una pantalla de TV pròpia');
 
-// Cada tipus de Hitster usa l'adaptador comú de la TV; Karaoke conserva el seu camí.
+// Cada família usa el seu adaptador comú de la TV (Hitster BSO i Custom comparteixen família); Karaoke conserva el seu camí.
 const entry = read('public/js/screen/screen.js');
-for (const gameType of ['hitster-bso', 'hitster-custom'])
-  assert.ok(entry.includes(`'${gameType}'`), `${gameType} ha de continuar usant l'adaptador Hitster`);
+assert.ok(/hitster:\s*\(\) => hitsterAdapter\(\)/.test(entry), "la família hitster ha de continuar usant l'adaptador Hitster");
+assert.ok(!entry.includes("'hitster-bso'"), 'el despatx de la TV no ha de dependre de llistes de tipus de joc');
 assert.match(entry, /karaokeScreenView/);
 
 // Botó d'inici comú: mateix text en tots els jocs, i Descobriment (sense sala d'espera real) l'activa sense jugadors.

@@ -3,6 +3,7 @@
 //   { id, number, playlistNumber|null, song: { spotifyId, uri, title, artist, year, cover, durationMs },
 //     startedAt, revealed, deadlineAt?, timerPausedAt?, extra?: { hitster } | { karaoke } }
 const crypto = require('crypto');
+const { isHitster } = require('./games-catalog');
 
 const currentRound = game => game?.rounds?.at(-1) || null;
 
@@ -75,7 +76,7 @@ function drawnItem(round) {
 }
 
 // Hitster no ha emès mai `drawn`: les seves rondes es veuen a `hitster.round`.
-const drawnItems = game => (['hitster-bso', 'hitster-custom'].includes(game.gameType) ? [] : (game.rounds || []).map(drawnItem));
+const drawnItems = game => (isHitster(game) ? [] : (game.rounds || []).map(drawnItem));
 
 // Temps de la ronda per als jocs que no el porten dins `hitster.round` (compte enrere informatiu del Bingo i Descobriment).
 function roundTimer(game) {

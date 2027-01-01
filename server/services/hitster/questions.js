@@ -3,7 +3,6 @@
 
 function hitsterQuestion(color, entry) {
   if (entry && entry.difficulty === 'expert') return hitsterExpertQuestion(color);
-  const year = Number(entry.releaseYear);
   if (color === 'green') return { type: 'media_type', text: 'És una sèrie o una pel·lícula?', options: ['series', 'movie'] };
   if (color === 'pink') return { type: 'before_after_2000', text: 'És anterior a l’any 2000?', options: ['before', 'after'] };
   if (color === 'purple')

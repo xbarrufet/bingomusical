@@ -7,14 +7,17 @@ import { esc } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
 import { deviceSelectorHtml, mountDeviceSelector } from '/js/device-selector.js';
 import { adminConsoleDashboard, adminConsoleFrame, mountAdminConsoleNext, mountAdminConsoleReveal, setAdminConsoleReveal, mountAdminConsolePause, mountAdminConsoleTvControls, renderAdminConsoleSong, setAdminConsoleNextDisabled, setAdminConsolePause } from '/js/admin/console.js';
+import { familyOf } from '/js/core/games.js';
 import { karaokeAdminView } from '/js/karaoke.js';
+
+// Control propi de cada família; Bingo i Descobriment es resolen més avall.
+const ADMIN_VIEWS = { karaoke: karaokeAdminView, hitster: hitsterAdminView };
 
 export async function hostView(id) {
   document.title = 'Control · Bingo Musical';
   let game = await api(`/api/games/${id}`); state.game = game;
-  if (game.gameType === 'karaoke') return karaokeAdminView(id, game);
-  if (['hitster-bso', 'hitster-custom'].includes(game.gameType)) return hitsterAdminView(id, game);
-  const spotify = await api('/api/spotify/status');
+  const familyView = ADMIN_VIEWS[familyOf(game)];
+  if (familyView) return familyView(id, game);
   const noPlayers = game.gameType === 'discovery';
   const gameTitle = noPlayers ? 'Bingo · Sense cartrons' : 'Bingo · Cartró digital';
   const specificHtml = `<div class="admin-song-specific"><p class="song-owners admin-song-owners" ${noPlayers ? 'hidden' : ''}><strong>La tenen al cartró:</strong> <span id="current-owners">—</span></p></div><div class="history"><div class="history-heading"><h3>Cançons que han sonat</h3><span id="draw-count">0</span></div><div class="history-list" id="history-list"><span class="empty">Encara no hi ha cançons.</span></div></div>`;

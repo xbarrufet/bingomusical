@@ -164,9 +164,15 @@ function hitsterCustomValidate(config) {
   return hitsterValidate(config);
 }
 
+// Família d'un joc: agrupa les variants que comparteixen flux (Bingo i Descobriment; Hitster BSO i Custom).
+// Tot el codi (servidor i clients) decideix per família, mai per llistes de tipus.
+const DEFAULT_MAX_PLAYERS = 40;
+const HITSTER_MAX_PLAYERS = 10;
+
 const games = {
   bingo: {
     id: 'bingo',
+    family: 'bingo',
     name: 'Bingo',
     playlistLimits: () => ({ max: maximumPlaylistSongs() }),
     description: 'Cartrons amb cançons: marca les que van sonant.',
@@ -178,6 +184,7 @@ const games = {
   },
   discovery: {
     id: 'discovery',
+    family: 'bingo',
     name: 'Descobriment',
     playlistLimits: () => null,
     description: 'Sense sala ni cartrons: només anar descobrint les cançons (per a cartrons físics de bingo o Hitster).',
@@ -191,6 +198,7 @@ const games = {
   // Activitat de sala sense cartrons ni playlist: no s'ofereix al wizard (s'hi entra des del botó «Karaoke» de la portada).
   karaoke: {
     id: 'karaoke',
+    family: 'karaoke',
     name: 'Karaoke',
     playlistLimits: () => null,
     description: 'Cua de cançons demanades pels jugadors, amb la lletra a la pantalla.',
@@ -203,6 +211,8 @@ const games = {
   },
   hitster: {
     id: 'hitster',
+    family: 'hitster',
+    maxPlayers: HITSTER_MAX_PLAYERS,
     name: 'Hitster',
     playlistLimits: () => null,
     description: 'Ordena les cançons per any de publicació.',
@@ -214,6 +224,8 @@ const games = {
   },
   'hitster-bso': {
     id: 'hitster-bso',
+    family: 'hitster',
+    maxPlayers: HITSTER_MAX_PLAYERS,
     name: 'Hitster BSO',
     playlistLimits: () => null,
     description: 'Endevina pel·lícules i sèries a partir de la seva banda sonora.',
@@ -225,6 +237,8 @@ const games = {
   },
   'hitster-custom': {
     id: 'hitster-custom',
+    family: 'hitster',
+    maxPlayers: HITSTER_MAX_PLAYERS,
     name: 'Hitster Custom',
     playlistLimits: () => null,
     description: 'Juga amb qualsevol playlist i verifica les cançons abans de reproduir-les.',
@@ -251,6 +265,7 @@ function publicCatalog() {
         id: definition.id,
         name: definition.name,
         description: definition.description,
+        family: definition.family,
         available: definition.available,
         usesPlayers: definition.usesPlayers !== false,
         playlistLimits: definition.playlistLimits?.() || null,
@@ -271,11 +286,19 @@ function minimumSongsForConfig(config) {
   return Math.max(config.columns, config.rows * config.numbersPerRow);
 }
 
-const isKaraoke = game => game?.gameType === 'karaoke';
+const familyOf = game => (getGame(game?.gameType) || games.bingo).family;
+const maxPlayersFor = game => (getGame(game?.gameType) || games.bingo).maxPlayers || DEFAULT_MAX_PLAYERS;
+const isKaraoke = game => familyOf(game) === 'karaoke';
+const isHitster = game => familyOf(game) === 'hitster';
+const isHitsterCustom = game => game?.gameType === 'hitster-custom';
 
 module.exports = {
   playlistLimitsFor,
+  familyOf,
+  maxPlayersFor,
   isKaraoke,
+  isHitster,
+  isHitsterCustom,
   usesPlayers,
   normalizePlaylistDisplay,
   getGame,
