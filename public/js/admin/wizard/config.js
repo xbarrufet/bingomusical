@@ -1,11 +1,6 @@
 // Valors per defecte, validació del formulari i dades de la petició de creació. Sense DOM: es pot provar sol.
 import { isDiscovery, isHitster } from '/js/admin/wizard/state.js';
 
-export const LYRICS_MODES = [
-  ['always', 'Sempre'],
-  ['after-reveal', 'En revelar']
-];
-
 const bounded = (value, min, max, fallback) => {
   const number = Number(value);
   return Number.isInteger(number) ? Math.min(max, Math.max(min, number)) : fallback;
@@ -22,6 +17,7 @@ export function applyCatalogDefaults(w) {
   const rows = bounded(bingo.rows, 2, 5, 3);
   const columns = bounded(bingo.columns, 5, 9, 9);
   const numbersPerRow = Math.min(bounded(bingo.numbersPerRow, 5, 9, 5), columns);
+  w.discoveryLimitDefault = discovery.defaults.songLimitEnabled ?? true;
   w.playlistDisplay = { ...discovery.playlistDisplay };
   w.config = {
     rows: String(rows),
@@ -29,9 +25,7 @@ export function applyCatalogDefaults(w) {
     numbersPerRow: String(numbersPerRow),
     difficulty: hitster.difficulty,
     songSeconds: String(hitster.songSeconds),
-    lyrics: !bingo.lyrics || bingo.lyrics === 'off' ? 'after-reveal' : bingo.lyrics,
-    lyricsOn: bingo.lyrics !== 'off',
-    songLimitEnabled: discovery.defaults.songLimitEnabled ?? true,
+    songLimitEnabled: false,
     songLimit: String(discovery.defaults.songLimit ?? 90)
   };
 }
@@ -50,10 +44,15 @@ function roundSecondsErrors(w) {
   return Number.isInteger(seconds) && seconds >= 1 && seconds <= 600 ? {} : { roundSeconds: 'Introdueix un enter entre 1 i 600 segons' };
 }
 
-function discoveryErrors(w) {
+function songLimitErrors(w, minimum = 1) {
+  if (!w.config.songLimitEnabled) return {};
   const songLimit = parse(w.config.songLimit);
-  const invalidLimit = w.config.songLimitEnabled && (!Number.isInteger(songLimit) || songLimit < 1);
-  return { ...(invalidLimit ? { songLimit: 'Introdueix un enter d’1 o més' } : {}), ...roundSecondsErrors(w) };
+  if (!Number.isInteger(songLimit) || songLimit < minimum) return { songLimit: `Introdueix un enter de ${minimum} o més` };
+  return {};
+}
+
+function discoveryErrors(w) {
+  return { ...songLimitErrors(w), ...roundSecondsErrors(w) };
 }
 
 function hitsterErrors(w) {
@@ -72,6 +71,8 @@ function bingoErrors(w) {
   if (!errors.columns && !errors.numbersPerRow && numbersPerRow > columns) errors.numbersPerRow = `No pot superar les columnes (${columns})`;
   if (!errors.rows && !errors.columns && !errors.numbersPerRow && rows * numbersPerRow < columns)
     errors.numbersPerRow = `El cartró (${rows * numbersPerRow} cançons) no cobreix les ${columns} columnes`;
+  if (!errors.columns && !errors.numbersPerRow && !errors.rows)
+    Object.assign(errors, songLimitErrors(w, Math.max(columns, rows * numbersPerRow)));
   return errors;
 }
 
@@ -86,7 +87,8 @@ export function configErrors(w) {
 export function playlistIssue(w, item) {
   if (isDiscovery(w)) return '';
   const { rows, columns, numbersPerRow } = numericConfig(w);
-  const count = Number(item.songCount) || 0;
+  const limit = w.config.songLimitEnabled ? parse(w.config.songLimit) : NaN;
+  const count = Math.min(Number(item.songCount) || 0, Number.isInteger(limit) ? limit : Infinity);
   if (count < columns) return `Necessita almenys ${columns} cançons (una per columna)`;
   if (count < rows * numbersPerRow) return `Necessita almenys ${rows * numbersPerRow} cançons per al cartró`;
   return '';
@@ -95,8 +97,9 @@ export function playlistIssue(w, item) {
 // Configuració que s'envia al servidor en crear la partida amb una playlist.
 export function playlistGameConfig(w) {
   return {
-    ...(isDiscovery(w) ? { songLimitEnabled: w.config.songLimitEnabled, songLimit: parse(w.config.songLimit) } : numericConfig(w)),
+    ...(isDiscovery(w) ? {} : numericConfig(w)),
+    ...(isHitster(w) ? {} : { songLimitEnabled: Boolean(w.config.songLimitEnabled), ...(w.config.songLimitEnabled ? { songLimit: parse(w.config.songLimit) } : {}) }),
     ...(!isHitster(w) && hasRoundSeconds(w) ? { songSeconds: parse(w.config.roundSeconds) } : {}),
-    lyrics: w.config.lyricsOn ? w.config.lyrics : 'off'
+    lyrics: 'after-reveal'
   };
 }

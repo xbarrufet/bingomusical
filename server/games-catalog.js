@@ -34,13 +34,23 @@ function bingoNormalize(input) {
   const source = input && typeof input === 'object' ? input : {};
   const pick = key => (source[key] === undefined || source[key] === null || source[key] === '' ? defaults[key] : toInteger(source[key]));
   const lyrics = source.lyrics === undefined || source.lyrics === null || source.lyrics === '' ? defaults.lyrics : source.lyrics;
-  return { rows: pick('rows'), columns: pick('columns'), numbersPerRow: pick('numbersPerRow'), lyrics, ...optionalSongSeconds(source) };
+  const songLimit = source.songLimitEnabled === true ? { songLimitEnabled: true, songLimit: toInteger(source.songLimit) } : {};
+  return {
+    rows: pick('rows'),
+    columns: pick('columns'),
+    numbersPerRow: pick('numbersPerRow'),
+    lyrics,
+    ...songLimit,
+    ...optionalSongSeconds(source)
+  };
 }
 
 // Retorna una llista d'errors { field, message }; buida si la configuració és vàlida.
 function bingoValidate(config, { songCount } = {}) {
   const errors = validateOptionalSongSeconds(config);
   const { rows, columns, numbersPerRow } = config;
+  if (config.songLimitEnabled && (!Number.isInteger(config.songLimit) || config.songLimit < 1))
+    errors.push({ field: 'songLimit', message: 'El límit de cançons ha de ser un enter positiu' });
   if (!LYRICS_MODES.includes(config.lyrics))
     errors.push({ field: 'lyrics', message: 'El mode de lletra ha de ser off, after-reveal o always' });
   const { rows: rowLimits, columns: columnLimits } = bingoLimits;
@@ -254,8 +264,11 @@ function getGame(id) {
   return games[String(id || 'bingo')] || null;
 }
 // Rang de cançons d'una playlist per a un joc: { min, max }, o null si el joc no en té (només cal almenys una cançó).
-function playlistLimitsFor(gameType) {
-  return getGame(gameType)?.playlistLimits?.() || null;
+// Si la configuració limita el nombre de cançons (Bingo amb cartrons), el màxim del joc es redueix a aquest límit.
+function playlistLimitsFor(gameType, config) {
+  const limits = getGame(gameType)?.playlistLimits?.() || null;
+  if (!limits || config?.songLimitEnabled !== true || !Number.isInteger(config.songLimit)) return limits;
+  return { ...limits, max: Math.min(limits.max, config.songLimit) };
 }
 function publicCatalog() {
   return {

@@ -57,13 +57,13 @@ async function startBingoGame(game, data, organizer) {
     if (!selected) fail(400, 'Selecciona una playlist vàlida');
     assertPlaylistSize(playlistCount(selected));
     if (hasStarted(game)) fail(409, 'No pots canviar la playlist quan la partida ja ha començat');
-    game.playlist = normalizePlaylistNumbers(capPlaylist(selected, playlistLimitsFor(game.gameType)));
+    game.playlist = normalizePlaylistNumbers(capPlaylist(selected, playlistLimitsFor(game.gameType, game.config)));
   }
   if (!game.playlist.songs?.length)
     game.playlist = await loadSpotifyPlaylist(
       game.playlist.spotifyUrl || game.playlist.id.replace(/^spotify-/, ''),
       organizer.id,
-      playlistLimitsFor(game.gameType)
+      playlistLimitsFor(game.gameType, game.config)
     );
   game.maxSongs = game.playlist.songs.length;
   const connectedPlayers = game.players.filter(player => player.connected || (player.lastSeenAt && Date.now() - player.lastSeenAt < 30000));
