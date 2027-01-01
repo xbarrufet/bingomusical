@@ -8,7 +8,7 @@ const { handle: handleTv } = require('./routes/tv');
 const { handle: handlePlaylists } = require('./routes/playlists');
 const { handle: handleSpotify } = require('./routes/spotify');
 const { handle: handleHitsterSoundtracks } = require('./routes/hitster-soundtracks');
-const { handle: handleHitsterMusic } = require('./routes/hitster-music');
+const { handle: handleHitsterHits } = require('./routes/hitster-hits');
 const { handle: handleSpotifyCredentials } = require('./routes/spotify-credentials');
 const { handle: handleAuth } = require('./routes/auth');
 
@@ -42,7 +42,7 @@ async function api(req, res, url) {
   if (res.headersSent) return true;
   if (parts[1] === 'hitster' && parts[2] === 'soundtracks') await handleHitsterSoundtracks(req, res, url);
   if (res.headersSent) return true;
-  if (parts[1] === 'hitster' && parts[2] === 'music') await handleHitsterMusic(req, res, url);
+  if (parts[1] === 'hitster' && parts[2] === 'hits') await handleHitsterHits(req, res, url);
   if (res.headersSent) return true;
   if (parts[1] === 'spotify') await handleSpotifyCredentials(req, res, url);
   if (res.headersSent) return true;

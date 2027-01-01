@@ -2,7 +2,7 @@
 import { homeUrl } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { configErrors, numericConfig, switchGameGroup } from '/js/admin/wizard/config.js';
-import { isDiscovery, isHitster, isHitsterCustom } from '/js/admin/wizard/state.js';
+import { isDiscovery, isHitster, isHitsterHits } from '/js/admin/wizard/state.js';
 import { ensurePlaylists } from '/js/admin/wizard/step2.js';
 import { frame, showFieldError } from '/js/admin/wizard/ui.js';
 
@@ -17,7 +17,7 @@ const VARIANTS = {
   ],
   hitster: [
     ['hitster-bso', 'BSO'],
-    ['hitster-custom', 'Hits']
+    ['hitster-hits', 'Hits']
   ]
 };
 const BINGO_FIELDS = [
@@ -68,7 +68,7 @@ function bingoConfigHtml(w) {
 
 const hitsterConfigHtml = w =>
   `<div id="hitster-config" ${hiddenIf(!isHitster(w))}><h2 class="wizard-subtitle">Configuració de ${
-    isHitsterCustom(w) ? 'Hits' : 'Hitster BSO'
+    isHitsterHits(w) ? 'Hits' : 'Hitster BSO'
   }</h2><div class="wizard-fields"><label class="wizard-field"><span>Dificultat</span><select id="cfg-difficulty"><option value="basic" ${selectedIf(
     w.config.difficulty === 'basic'
   )}>Basic</option><option value="expert" ${selectedIf(

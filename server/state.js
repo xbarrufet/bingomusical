@@ -22,7 +22,7 @@ const groups = new Map();
 const importedPlaylists = new Map();
 const tvSessions = new Map();
 const hitsterSoundtracks = new Map();
-const hitsterMusicTracks = new Map();
+const hitsterHitsTracks = new Map();
 
 module.exports = {
   publicDir,
@@ -33,5 +33,5 @@ module.exports = {
   importedPlaylists,
   tvSessions,
   hitsterSoundtracks,
-  hitsterMusicTracks
+  hitsterHitsTracks
 };

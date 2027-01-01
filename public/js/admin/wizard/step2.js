@@ -4,10 +4,10 @@ import { hideLoading, showLoading } from '/js/core/dom.js';
 import { adminUrl } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { hasRoundSeconds, parse, playlistGameConfig, playlistIssue } from '/js/admin/wizard/config.js';
-import { isDiscovery, isHitster, isHitsterCustom, songLimits } from '/js/admin/wizard/state.js';
+import { isDiscovery, isHitster, isHitsterHits, songLimits } from '/js/admin/wizard/state.js';
 import { frame, json } from '/js/admin/wizard/ui.js';
 
-const usesCatalog = w => isHitster(w) && !isHitsterCustom(w);
+const usesCatalog = w => isHitster(w) && !isHitsterHits(w);
 
 // Carrega les playlists de Spotify un cop per tipus de joc (Hitster BSO no en necessita).
 export async function ensurePlaylists(w) {
@@ -147,14 +147,14 @@ function renderPlaylistStep(w, nav) {
     w.playlistDisplayFor = w.gameType;
     w.playlistDisplay = { show: false, onlyDiscovered: false, ...(w.catalog.games.find(item => item.id === w.gameType)?.playlistDisplay || {}) };
   }
-  const customNotice = isHitsterCustom(w)
+  const hitsNotice = isHitsterHits(w)
     ? '<p class="wizard-hint">MusicBrainz és un servei gratuït. Verificarem cada cançó abans de reproduir-la amb el correu de l’administrador; les cançons dubtoses s’ometran automàticament.</p>'
     : '';
   frame(
     w,
     `<section class="panel wizard-panel"><div class="eyebrow">Pas 2</div><h2>Quina música sona?</h2><div class="playlist-tools"><input type="search" id="playlist-search" placeholder="Cerca una playlist..." value="${esc(
       w.search
-    )}" autocomplete="off" /></div><p class="form-hint" id="playlist-range">${esc(sampleNote())}</p>${customNotice}<div class="setup-playlist-list" id="setup-playlists">${list}</div>${playlistDisplayHtml(
+    )}" autocomplete="off" /></div><p class="form-hint" id="playlist-range">${esc(sampleNote())}</p>${hitsNotice}<div class="setup-playlist-list" id="setup-playlists">${list}</div>${playlistDisplayHtml(
       w
     )}<p class="form-hint wizard-error" id="wizard-status" role="alert"></p><div class="wizard-actions"><button class="button secondary" id="wizard-back" type="button">Enrere</button><button class="button primary" id="wizard-create" type="button" ${
       w.playlist ? '' : 'disabled'

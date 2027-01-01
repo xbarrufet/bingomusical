@@ -1,7 +1,7 @@
 // Helpers compartits pels jocs: avisos de reproducció, comprovacions de tipus de partida, mida de la playlist i
 // sincronització del rellotge de reproducció. Cap mòdul de joc depèn de la façana (game-service.js), només d'aquest.
 const { savePlayback } = require('../db/repositories');
-const { isHitster, isHitsterCustom, usesPlayers } = require('../games-catalog');
+const { isHitster, isHitsterHits, usesPlayers } = require('../games-catalog');
 const { lyricsMode } = require('../lyrics/lyrics');
 const { applyProgress } = require('../lyrics/playback');
 const { fail } = require('./errors');
@@ -116,7 +116,7 @@ module.exports = {
   assertAcceptsPlayers,
   hasStarted,
   isHitster,
-  isHitsterCustom,
+  isHitsterHits,
   assertHitster,
   requireHitsterRound
 };

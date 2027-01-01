@@ -1,4 +1,4 @@
-// Partides de Hitster (BSO i Custom): creació, inici, marcatge lliure del taulell i resum de colors encertats.
+// Partides de Hitster (BSO i Hits): creació, inici, marcatge lliure del taulell i resum de colors encertats.
 const crypto = require('crypto');
 const hitsterCatalog = require('../../db/hitster-soundtracks');
 const core = require('../../game');
@@ -57,7 +57,7 @@ async function createHitsterGame({ data, config, gameType = 'hitster-bso' }, org
   return publicGame(game);
 }
 
-async function createHitsterCustomGame({ data, config }, organizer) {
+async function createHitsterHitsGame({ data, config }, organizer) {
   let playlist = allPlaylists().find(item => item.id === String(data.playlistId || ''));
   if (!playlist && isSpotifyId(data)) playlist = spotifyPlaylistStub(data);
   if (!playlist) fail(400, 'Selecciona una playlist vàlida');
@@ -73,7 +73,7 @@ async function createHitsterCustomGame({ data, config }, organizer) {
     id,
     groupId: id,
     hostId: organizer.testBypass ? null : organizer.id,
-    gameType: 'hitster-custom',
+    gameType: 'hitster-hits',
     config,
     playlist,
     cardFields: [],
@@ -133,4 +133,4 @@ async function setHitsterCorrectColor(game, data) {
   return publicGame(game);
 }
 
-module.exports = { createHitsterGame, createHitsterCustomGame, startHitsterGame, markHitsterCell, setHitsterCorrectColor };
+module.exports = { createHitsterGame, createHitsterHitsGame, startHitsterGame, markHitsterCell, setHitsterCorrectColor };

@@ -1,13 +1,13 @@
 const { body, send, logRouteError } = require('../response');
 const { requireOrganizer } = require('../auth/organizer-auth');
-const store = require('../db/hitster-music');
-const { normalizeDocument, normalizePatch } = require('../services/hitster-music-service');
+const store = require('../db/hitster-hits');
+const { normalizeDocument, normalizePatch } = require('../services/hitster-hits-service');
 function errorResponse(res, error) {
   if (error?.code === 'validation_error') return send(res, 400, { error: error.message, code: error.code, field: error.field });
   if (store.isDuplicate(error) || error?.code === '23505')
     return send(res, 409, { error: 'La cançó ja existeix al catàleg', code: 'spotify_id_conflict' });
   logRouteError(error, 500);
-  return send(res, 500, { error: error?.message || 'No s’ha pogut actualitzar el catàleg musical', code: 'hitster_music_catalog_error' });
+  return send(res, 500, { error: error?.message || 'No s’ha pogut actualitzar el catàleg musical', code: 'hitster_hits_catalog_error' });
 }
 const activeFilter = url => {
   const value = url.searchParams.get('active');

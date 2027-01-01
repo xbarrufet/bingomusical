@@ -1,7 +1,7 @@
 // Arrencada: tria la vista segons la ruta i els paràmetres de la URL.
 import { authLoadingEnabled, restoreOAuthSession, home, isLocalMode } from '/admin-home.js';
 import { hostView } from '/js/admin/host.js';
-import { settingsMusicView, settingsView } from '/js/admin/settings.js';
+import { settingsHitsView, settingsView } from '/js/admin/settings.js';
 import { wizardView } from '/js/admin/wizard.js';
 import { hideLoading, showLoading } from '/js/core/dom.js';
 import { app, homeUrl, isAdminEntry, isAdminPc, isPlayerEntry, isSmartTvEntry, params, pathname, room } from '/js/core/env.js';
@@ -24,7 +24,11 @@ const pendingLoginFlow = isAdminEntry && authLoadingEnabled && (sessionStorage.g
     if (isSmartTvEntry) await smartTvView();
     else if (isPlayerEntry) { if (room && await songListView(room)) return; if (room) await mobileView(room, '', isLocalMode); else await playerHome(isLocalMode); }
     else if (isAdminPc && pathname === '/settings') await settingsView();
-    else if (isAdminPc && pathname === '/settings/music') await settingsMusicView();
+    // `/settings/music` era l'adreça antiga del catàleg de Hits: pot estar en favorits i redirigeix a la nova.
+    else if (isAdminPc && (pathname === '/settings/hits' || pathname === '/settings/music')) {
+      if (pathname === '/settings/music') history.replaceState(null, '', `/settings/hits${location.search}${location.hash}`);
+      await settingsHitsView();
+    }
     else if (params.get('screen')) await screenView(params.get('screen'));
     else if (params.get('admin') || params.get('host')) await hostView(params.get('admin') || params.get('host'));
     else if (params.get('setup')) await wizardView(params.get('setup'));

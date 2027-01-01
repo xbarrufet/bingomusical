@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Catàleg pla de cançons de Hits (Hitster Custom): una única taula identificada per `spotify_id`, consultable, importable i exportable en JSON, que serveix de memòria de dades confirmades i de referència.
+Catàleg pla de cançons de Hits (Hitster Hits): una única taula identificada per `spotify_id`, consultable, importable i exportable en JSON, que serveix de memòria de dades confirmades i de referència.
 
 ## Requirements
 
@@ -14,11 +14,11 @@ El sistema SHALL emmagatzemar les cançons de Hits en una única taula, sense ag
 - **THEN** l'operació es rebutja amb un conflicte i no es crea una segona fila
 
 #### Scenario: Cap concepte de bloc a l'API
-- **WHEN** es consulta l'API del catàleg musical
+- **WHEN** es consulta l'API del catàleg de Hits
 - **THEN** no existeixen endpoints ni paràmetres de bloc (`blocks`, `blockId`)
 
-### Requirement: Cerca per spotify_id a Hitster Custom
-Hitster Custom SHALL resoldre les dades d'una cançó consultant el catàleg per `spotify_id`, donant prioritat a la cançó confirmada manualment sobre qualsevol altra dada del catàleg.
+### Requirement: Cerca per spotify_id a Hitster Hits
+Hitster Hits SHALL resoldre les dades d'una cançó consultant el catàleg per `spotify_id`, donant prioritat a la cançó confirmada manualment sobre qualsevol altra dada del catàleg.
 
 #### Scenario: Cançó confirmada
 - **WHEN** el catàleg conté la cançó confirmada manualment
@@ -52,7 +52,7 @@ El sistema SHALL deixar de permetre crear partides de tipus `hitster-music` i de
 
 #### Scenario: Wizard
 - **WHEN** l'organitzador crea una partida Hitster
-- **THEN** només hi ha les variants BSO i Hits (Custom), sense selector de bloc
+- **THEN** només hi ha les variants BSO i Hits, sense selector de bloc
 
 #### Scenario: Creació directa
 - **WHEN** s'envia una petició de crear una partida `hitster-music`
@@ -74,7 +74,7 @@ La importació SHALL acceptar un array pla de cançons, validar-lo sencer abans 
 - **THEN** es rebutja tot el lot amb un error identificable i no s'escriu res
 
 ### Requirement: Exportació JSON del catàleg de Hits
-La pantalla `/settings/music` SHALL oferir un botó d'exportació al costat del d'importació que descarregui un fitxer JSON amb un array de cançons en el format que accepta la importació.
+La pantalla `/settings/hits` SHALL oferir un botó d'exportació al costat del d'importació que descarregui un fitxer JSON amb un array de cançons en el format que accepta la importació.
 
 #### Scenario: Exportació amb filtres
 - **WHEN** l'organitzador prem «Exportar JSON» amb cerca o estat actius
@@ -89,7 +89,7 @@ La pantalla `/settings/music` SHALL oferir un botó d'exportació al costat del 
 - **THEN** no es descarrega res i es mostra un missatge que no hi ha res a exportar
 
 ### Requirement: Edició de cançons des de Settings
-La pantalla `/settings/music` SHALL permetre editar `track_title`, `artist_name`, `artist_type`, `release_year` i `is_active` de cada cançó. El `spotify_id` SHALL romandre immutable.
+La pantalla `/settings/hits` SHALL permetre editar `track_title`, `artist_name`, `artist_type`, `release_year` i `is_active` de cada cançó. El `spotify_id` SHALL romandre immutable.
 
 #### Scenario: Edició correcta
 - **WHEN** l'organitzador modifica el títol d'una cançó i desa
@@ -97,7 +97,7 @@ La pantalla `/settings/music` SHALL permetre editar `track_title`, `artist_name`
 
 #### Scenario: Cançó confirmada per l'edició
 - **WHEN** es desa una edició de dades d'una cançó de referència
-- **THEN** la cançó queda confirmada manualment i Hitster Custom la prioritza
+- **THEN** la cançó queda confirmada manualment i Hitster Hits la prioritza
 
 #### Scenario: Dades invàlides
 - **WHEN** es desa un any fora de rang, un tipus d'artista no permès o un camp obligatori buit
@@ -108,7 +108,7 @@ La pantalla `/settings/music` SHALL permetre editar `track_title`, `artist_name`
 - **THEN** no es modifica res
 
 ### Requirement: Actualització parcial per l'API
-`PATCH /api/hitster/music/tracks/:id` SHALL acceptar qualsevol subconjunt dels camps editables, validar-los i respondre amb la cançó actualitzada. Un `spotify_id` en el cos SHALL ser rebutjat.
+`PATCH /api/hitster/hits/tracks/:id` SHALL acceptar qualsevol subconjunt dels camps editables, validar-los i respondre amb la cançó actualitzada. Un `spotify_id` en el cos SHALL ser rebutjat.
 
 #### Scenario: Actualització parcial
 - **WHEN** s'envia només `{ "releaseYear": 1999 }`
@@ -127,7 +127,7 @@ La pantalla `/settings/music` SHALL permetre editar `track_title`, `artist_name`
 - **THEN** respon 401 i no exposa dades
 
 ### Requirement: Reproducció de cançons des de la llista de Hits
-Cada fila de la llista de `/settings/music` SHALL tenir un botó Play que reprodueixi la cançó al dispositiu Spotify de l'organitzador i es converteixi en Pausa mentre sona. Només una cançó SHALL sonar alhora.
+Cada fila de la llista de `/settings/hits` SHALL tenir un botó Play que reprodueixi la cançó al dispositiu Spotify de l'organitzador i es converteixi en Pausa mentre sona. Només una cançó SHALL sonar alhora.
 
 #### Scenario: Reproduir i pausar
 - **WHEN** l'organitzador prem Play en una fila i després Pausa
@@ -144,3 +144,22 @@ Cada fila de la llista de `/settings/music` SHALL tenir un botó Play que reprod
 #### Scenario: Fila en edició
 - **WHEN** una fila és en mode edició
 - **THEN** la reproducció no s'interromp ni es perd l'estat dels botons de la resta de files
+
+### Requirement: Tipus de joc Hitster Hits
+El tipus de joc de Hits SHALL ser `hitster-hits` al catàleg de jocs, a la creació de partides i a les partides desades. El valor anterior `hitster-custom` NO SHALL acceptar-se per crear partides, però les partides ja desades amb aquest valor SHALL continuar funcionant com a `hitster-hits`.
+
+#### Scenario: Crear una partida Hits
+- **WHEN** s'envia una petició de crear una partida amb `gameType: 'hitster-hits'` i una playlist vàlida
+- **THEN** es crea la partida amb aquest tipus i apareix amb el nom «Hitster Hits» al catàleg i al wizard
+
+#### Scenario: Valor anterior a la creació
+- **WHEN** s'envia una petició de crear una partida amb `gameType: 'hitster-custom'`
+- **THEN** es rebutja amb un error de joc desconegut i no es crea cap partida
+
+#### Scenario: Partida desada amb el valor anterior
+- **WHEN** es carrega una partida desada amb `gameType: 'hitster-custom'`
+- **THEN** es tracta com a `hitster-hits`, amb les seves rondes, jugadors i revisió de dades intactes
+
+#### Scenario: Migració de les dades
+- **WHEN** s'aplica la migració sobre una base amb partides `hitster-custom`
+- **THEN** passen a `hitster-hits`, sense modificar la resta de dades, i tornar-la a aplicar no canvia res

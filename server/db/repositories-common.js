@@ -1,7 +1,7 @@
 // Peces compartides per les dues implementacions dels repositoris (supabase i local): identificadors, hidratació de
 // partides des de files de Supabase, hash dels tokens de jugador i regles de caducitat de la cache de lletres.
 const crypto = require('crypto');
-const { configForGame } = require('../games-catalog');
+const { configForGame, canonicalGameType } = require('../games-catalog');
 
 function normalizeId(id) {
   return String(id || '').toUpperCase();
@@ -12,7 +12,7 @@ function playlistFromSnapshot(snapshot) {
 }
 
 function hydrateGame(gameRow, participantRows, cardRows) {
-  const gameType = gameRow.game_type || 'bingo';
+  const gameType = canonicalGameType(gameRow.game_type || 'bingo');
   const config = configForGame({ gameType, config: gameRow.game_config });
   const cards = new Map(cardRows.map(row => [row.participant_id, row.cells]));
   return {
@@ -44,8 +44,8 @@ function hydrateGame(gameRow, participantRows, cardRows) {
       card: cards.has(row.id)
         ? {
             playerId: row.id,
-            rows: ['hitster-bso', 'hitster-custom'].includes(gameType) ? 5 : config.rows,
-            columns: ['hitster-bso', 'hitster-custom'].includes(gameType) ? 5 : config.columns,
+            rows: ['hitster-bso', 'hitster-hits'].includes(gameType) ? 5 : config.rows,
+            columns: ['hitster-bso', 'hitster-hits'].includes(gameType) ? 5 : config.columns,
             cells: cards.get(row.id)
           }
         : null

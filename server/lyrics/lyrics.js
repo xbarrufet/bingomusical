@@ -1,5 +1,5 @@
 const { readLyricsCache: readCache, writeLyricsCache: writeCache, lyricsMemoryCache: memoryCache } = require('../db/repositories');
-const { configForGame } = require('../games-catalog');
+const { configForGame, canonicalGameType } = require('../games-catalog');
 const { createLrclibClient, defaultClient } = require('./lrclib-client');
 const { currentRound } = require('../rounds');
 
@@ -24,7 +24,7 @@ function lyricsKey(song) {
 }
 
 function lyricsMode(game) {
-  if (['hitster-bso', 'hitster-music', 'hitster-custom'].includes(game?.gameType)) return 'off';
+  if (['hitster-bso', 'hitster-hits'].includes(canonicalGameType(game?.gameType))) return 'off';
   const mode = configForGame(game).lyrics;
   return ['off', 'after-reveal', 'always'].includes(mode) ? mode : 'after-reveal';
 }

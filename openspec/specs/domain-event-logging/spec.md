@@ -123,8 +123,8 @@ El sistema SHALL registrar `hitster.round_prepared`, `hitster.round_failed`, `hi
 - **WHEN** l'organitzador valida una resposta o confirma la ronda
 - **THEN** es registra `hitster.answer_validated` amb `playerId` i `correct`, o `hitster.round_confirmed`
 
-#### Scenario: Revisió de dades de Hitster Custom
-- **WHEN** l'organitzador edita o confirma les dades d'una cançó de Hitster Custom
+#### Scenario: Revisió de dades de Hitster Hits
+- **WHEN** l'organitzador edita o confirma les dades d'una cançó de Hitster Hits
 - **THEN** es registra `hitster.data_edited` o `hitster.data_confirmed` amb `gameId` i `spotifyId`
 
 #### Scenario: Deadline i revelació

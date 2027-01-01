@@ -3,7 +3,7 @@ require('./helpers/only-mode')('local');
 process.env.BINGO_MODE = 'local';
 process.env.BINGO_SQLITE_PATH = ':memory:';
 const assert = require('assert');
-const catalog = require('../server/db/hitster-music');
+const catalog = require('../server/db/hitster-hits');
 
 const track = {
   spotify_id: '12345678901',
@@ -32,7 +32,7 @@ async function main() {
   assert.strictEqual((await catalog.listTracks({ active: 'all' })).length, 1);
 
   // Confirmar una cançó de referència actualitza la mateixa fila
-  const confirmed = await catalog.upsertCustomTrack({ ...track, release_year: 1985 });
+  const confirmed = await catalog.upsertHitsTrack({ ...track, release_year: 1985 });
   assert.strictEqual(confirmed.id, found.id);
   assert.strictEqual((await catalog.listTracks({ active: 'all' })).length, 1);
   const again = await catalog.findTrackBySpotifyId('12345678901', { confirmedOnly: true });

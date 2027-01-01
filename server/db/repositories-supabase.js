@@ -1,7 +1,7 @@
 // Repositoris del mode supabase: només Supabase, sense estat en memòria (la implementació local és a repositories-local.js).
 const crypto = require('crypto');
 const { supabase } = require('./supabase');
-const { configForGame } = require('../games-catalog');
+const { configForGame, canonicalGameType } = require('../games-catalog');
 const { normalizeId, hydrateGame, tokenHash, freshLyrics, lyricsFromRow } = require('./repositories-common');
 
 // De l'estat Hitster de partida només es desa el que cal per recuperar-la: `prepare` és transitori.
@@ -121,7 +121,7 @@ async function listOpenGames(hostId) {
     playerCount: count(participants.data || [], 'group_id', row.group_id),
     drawnCount: Array.isArray(row.rounds) ? row.rounds.length : 0,
     playlistName: row.playlist_snapshot?.name || '',
-    gameType: row.game_type || 'bingo'
+    gameType: canonicalGameType(row.game_type || 'bingo')
   }));
 }
 

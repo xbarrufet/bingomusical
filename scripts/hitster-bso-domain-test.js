@@ -1,15 +1,15 @@
 require('./helpers/only-mode')('local');
 const assert = require('assert');
 const { createHitsterCard } = require('../server/game');
-const { hitsterMusicAnswerCorrect } = require('../server/services/game-service');
+const { hitsterHitsAnswerCorrect } = require('../server/services/game-service');
 
 const marginRound = { difficulty: 'basic', color: 'yellow', question: { type: 'release_year_margin' }, soundtrack: { releaseYear: 1984 } };
-assert.strictEqual(hitsterMusicAnswerCorrect(marginRound, '1983'), true);
+assert.strictEqual(hitsterHitsAnswerCorrect(marginRound, '1983'), true);
 for (const value of ['1984.0', '1e3', ' 1984', '1984 ', '1984x', 'abc'])
-  assert.strictEqual(hitsterMusicAnswerCorrect(marginRound, value), false, `format d'any invàlid: ${value}`);
+  assert.strictEqual(hitsterHitsAnswerCorrect(marginRound, value), false, `format d'any invàlid: ${value}`);
 const exactRound = { difficulty: 'expert', color: 'pink', question: { type: 'release_year' }, soundtrack: { releaseYear: 1984 } };
-assert.strictEqual(hitsterMusicAnswerCorrect(exactRound, '1984'), true);
-assert.strictEqual(hitsterMusicAnswerCorrect(exactRound, ' 1984'), false);
+assert.strictEqual(hitsterHitsAnswerCorrect(exactRound, '1984'), true);
+assert.strictEqual(hitsterHitsAnswerCorrect(exactRound, ' 1984'), false);
 
 const card = createHitsterCard('player-1');
 assert.strictEqual(card.rows, 5);

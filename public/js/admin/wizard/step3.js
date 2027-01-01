@@ -16,7 +16,7 @@ function recapText(data) {
   const config = data.config || {};
   const playlistName = data.playlist?.name || 'Playlist de Spotify';
   if (data.gameType === 'hitster-bso') return `Hitster BSO · ${difficultyLabel(config)} · ${config.songSeconds} segons · Catàleg Hitster`;
-  if (data.gameType === 'hitster-custom') return `Hitster Custom · ${difficultyLabel(config)} · ${config.songSeconds} segons · ${playlistName}`;
+  if (data.gameType === 'hitster-hits') return `Hitster Hits · ${difficultyLabel(config)} · ${config.songSeconds} segons · ${playlistName}`;
   return `Bingo · ${config.rows}×${config.columns} · ${config.numbersPerRow} cançons per fila · ${playlistName}`;
 }
 

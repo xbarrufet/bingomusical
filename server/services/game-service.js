@@ -25,7 +25,7 @@ const {
   spotifyPlaylistStub,
   syncPlayback
 } = require('./game-support');
-const { hitsterMusicAnswerCorrect, hitsterMusicExpected, hitsterMusicQuestion } = require('./hitster/questions');
+const { hitsterHitsAnswerCorrect, hitsterHitsExpected, hitsterHitsQuestion } = require('./hitster/questions');
 const {
   answerHitster,
   confirmHitsterRound,
@@ -36,8 +36,8 @@ const {
 } = require('./hitster/rounds');
 const { createDiscoveryGame, limitDiscoveryPlaylist } = require('./discovery-service');
 const { createBingoGame, markBingoCell, startBingoGame } = require('./bingo-service');
-const { createHitsterCustomGame, createHitsterGame, markHitsterCell, setHitsterCorrectColor, startHitsterGame } = require('./hitster/game');
-const { editHitsterCustomData, confirmHitsterCustomData } = require('./hitster/custom-review');
+const { createHitsterHitsGame, createHitsterGame, markHitsterCell, setHitsterCorrectColor, startHitsterGame } = require('./hitster/game');
+const { editHitsterHitsData, confirmHitsterHitsData } = require('./hitster/hits-review');
 const LYRICS_DRAW_WAIT_MS = 2500;
 
 // Comportament propi de cada família de joc (vegeu `family` a games-catalog.js); la resta de la façana és comuna.
@@ -89,7 +89,7 @@ async function createGame(data, organizer) {
   const configInput = gameType === 'discovery' ? { ...definition.defaults(), ...(data.config || {}) } : data.config;
   const config = definition.normalizeConfig(configInput);
   if (gameType === 'hitster-bso') return createHitsterGame({ data, config, gameType }, organizer);
-  if (gameType === 'hitster-custom') return createHitsterCustomGame({ data, config }, organizer);
+  if (gameType === 'hitster-hits') return createHitsterHitsGame({ data, config }, organizer);
   let playlist = resolvePlaylist(data, { spotifyFirst: false });
   const limits = playlistLimitsFor(gameType, config);
   const count = effectiveCount(playlistCount(playlist), limits);
@@ -398,10 +398,10 @@ module.exports = {
   confirmHitsterRound,
   revealHitsterRound,
   setHitsterCorrectColor,
-  editHitsterCustomData,
-  confirmHitsterCustomData,
+  editHitsterHitsData,
+  confirmHitsterHitsData,
   touchParticipant,
-  hitsterMusicQuestion,
-  hitsterMusicExpected,
-  hitsterMusicAnswerCorrect
+  hitsterHitsQuestion,
+  hitsterHitsExpected,
+  hitsterHitsAnswerCorrect
 };

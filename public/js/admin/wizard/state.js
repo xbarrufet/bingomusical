@@ -25,5 +25,5 @@ export const gameDef = w => w.catalog?.games.find(item => item.id === w.gameType
 export const isDiscovery = w => gameDef(w)?.usesPlayers === false;
 // Sense catàleg (partida ja creada) la família ve de la pròpia partida.
 export const isHitster = w => (w.catalog ? gameDef(w) : w.game)?.family === 'hitster';
-export const isHitsterCustom = w => w.gameType === 'hitster-custom';
+export const isHitsterHits = w => w.gameType === 'hitster-hits';
 export const songLimits = w => gameDef(w)?.playlistLimits || null;

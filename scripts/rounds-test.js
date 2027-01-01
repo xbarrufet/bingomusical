@@ -67,7 +67,7 @@ function testPlaylistNumberFallsBackToOrder() {
 }
 
 function testHitsterRoundsAreNotDrawn() {
-  const game = baseGame('hitster-custom', { difficulty: 'basic', songSeconds: 25 });
+  const game = baseGame('hitster-hits', { difficulty: 'basic', songSeconds: 25 });
   game.hitster = {};
   rounds.startRound(game, {
     song: { title: 'H', artist: 'Q' },

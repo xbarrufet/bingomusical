@@ -10,7 +10,7 @@ const publicUrl = pathToFileURL(path.join(__dirname, '..', 'public')).href;
 registerHooks({ resolve: (spec, ctx, next) => next(spec.startsWith('/js/') ? publicUrl + spec : spec, ctx) });
 
 (async () => {
-  const { createWizard, isDiscovery, isHitster, isHitsterCustom, songLimits } = await import('../public/js/admin/wizard/state.js');
+  const { createWizard, isDiscovery, isHitster, isHitsterHits, songLimits } = await import('../public/js/admin/wizard/state.js');
   const { applyCatalogDefaults, configErrors, playlistGameConfig, playlistIssue, parse, switchGameGroup } =
     await import('../public/js/admin/wizard/config.js');
 
@@ -27,8 +27,8 @@ registerHooks({ resolve: (spec, ctx, next) => next(spec.startsWith('/js/') ? pub
   assert.deepStrictEqual([bingo.config.rows, bingo.config.columns, bingo.config.numbersPerRow], ['3', '9', '5']);
   assert.deepStrictEqual(configErrors(bingo), {});
   assert.ok(!isHitster(bingo) && !isDiscovery(bingo));
-  assert.ok(isHitster(wizard('hitster-bso')) && !isHitsterCustom(wizard('hitster-bso')));
-  assert.ok(isHitster(wizard('hitster-custom')) && isHitsterCustom(wizard('hitster-custom')));
+  assert.ok(isHitster(wizard('hitster-bso')) && !isHitsterHits(wizard('hitster-bso')));
+  assert.ok(isHitster(wizard('hitster-hits')) && isHitsterHits(wizard('hitster-hits')));
   assert.ok(isDiscovery(wizard('discovery')));
   assert.ok(songLimits(bingo).max > 0);
   assert.strictEqual(songLimits(wizard('discovery')), null);

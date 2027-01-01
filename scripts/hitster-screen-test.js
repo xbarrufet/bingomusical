@@ -35,7 +35,7 @@ for (const file of screenFiles) {
 }
 assert.ok(!fs.existsSync('public/js/screen/hitster-screen.js'), 'Hitster ja no té una pantalla de TV pròpia');
 
-// Cada família usa el seu adaptador comú de la TV (Hitster BSO i Custom comparteixen família).
+// Cada família usa el seu adaptador comú de la TV (Hitster BSO i Hits comparteixen família).
 const entry = read('public/js/screen/screen.js');
 assert.ok(/hitster:\s*\(\) => hitsterAdapter\(\)/.test(entry), "la família hitster ha de continuar usant l'adaptador Hitster");
 assert.ok(!entry.includes("'hitster-bso'"), 'el despatx de la TV no ha de dependre de llistes de tipus de joc');

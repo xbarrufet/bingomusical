@@ -1,5 +1,5 @@
-const catalog = require('../../db/hitster-music');
-const { normalizeReview } = require('../hitster-music-service');
+const catalog = require('../../db/hitster-hits');
+const { normalizeReview } = require('../hitster-hits-service');
 const { saveGame } = require('../../db/repositories');
 const { publicGame } = require('../../game');
 const { fail } = require('../errors');
@@ -8,7 +8,7 @@ const { currentHitster } = require('../../rounds');
 
 function currentReview(game) {
   const round = currentHitster(game);
-  if (!round || game.gameType !== 'hitster-custom') fail(409, 'No hi ha cap cançó Custom activa');
+  if (!round || game.gameType !== 'hitster-hits') fail(409, 'No hi ha cap cançó Hits activa');
   // La revisió viu dins la ronda a la qual pertany: no pot correspondre a una altra cançó.
   if (!round.review) fail(409, 'Les dades de revisió ja no corresponen a la cançó actual');
   return round.review;
@@ -30,8 +30,8 @@ function applyReview(game, values) {
   return review;
 }
 
-async function editHitsterCustomData(game, data) {
-  if (game.gameType !== 'hitster-custom') fail(400, 'Aquesta acció només està disponible a Hitster Custom');
+async function editHitsterHitsData(game, data) {
+  if (game.gameType !== 'hitster-hits') fail(400, 'Aquesta acció només està disponible a Hitster Hits');
   const normalized = normalizeReview({ ...data, spotifyId: data.spotifyId || currentHitster(game)?.review?.spotifyId });
   applyReview(game, normalized);
   await saveGame(game);
@@ -39,11 +39,11 @@ async function editHitsterCustomData(game, data) {
   return publicGame(game);
 }
 
-async function confirmHitsterCustomData(game, data = {}) {
-  if (game.gameType !== 'hitster-custom') fail(400, 'Aquesta acció només està disponible a Hitster Custom');
+async function confirmHitsterHitsData(game, data = {}) {
+  if (game.gameType !== 'hitster-hits') fail(400, 'Aquesta acció només està disponible a Hitster Hits');
   const review = currentReview(game);
   const normalized = normalizeReview({ ...review, ...data, spotifyId: review.spotifyId });
-  const stored = await catalog.upsertCustomTrack({
+  const stored = await catalog.upsertHitsTrack({
     ...normalized,
     musicbrainz_id: review.musicbrainzId,
     confidence: review.confidence
@@ -54,7 +54,7 @@ async function confirmHitsterCustomData(game, data = {}) {
   review.sourceStatus = 'confirmed';
   await saveGame(game);
   gameLog(game).info('hitster.data_confirmed', { spotifyId: review.spotifyId });
-  return { ...publicGame(game), customReview: stored };
+  return { ...publicGame(game), hitsReview: stored };
 }
 
-module.exports = { editHitsterCustomData, confirmHitsterCustomData };
+module.exports = { editHitsterHitsData, confirmHitsterHitsData };
