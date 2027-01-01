@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const { games, groups, importedPlaylists } = require('../state');
 const { isLocal } = require('../mode');
 const { normalizeId, tokenHash, hydrateGame, freshLyrics } = require('./repositories-common');
+const { canonicalGameType } = require('../games-catalog');
 
 const store = isLocal ? require('./sqlite') : null;
 
@@ -19,7 +20,10 @@ const lyricsMemoryCache = new LyricsCache();
 
 if (store) {
   store.purgeGames();
-  for (const game of store.loadGames()) games.set(game.id, game);
+  for (const game of store.loadGames()) {
+    if (game.gameType) game.gameType = canonicalGameType(game.gameType);
+    games.set(game.id, game);
+  }
 }
 
 const persist = game => {
@@ -50,7 +54,7 @@ async function listOpenGames(hostId) {
     playerCount: game.players.length,
     drawnCount: game.rounds?.length || 0,
     playlistName: game.playlist?.name || '',
-    gameType: game.gameType || 'bingo'
+    gameType: canonicalGameType(game.gameType || 'bingo')
   });
   return [...games.values()]
     .filter(game => game.hostId === hostId && game.status === 'playing')

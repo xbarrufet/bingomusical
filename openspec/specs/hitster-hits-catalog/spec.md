@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Catàleg pla de cançons de Hits (Hitster Custom): una única taula identificada per `spotify_id`, consultable, importable i exportable en JSON, que serveix de memòria de dades confirmades i de referència.
+Catàleg pla de cançons de Hits (Hitster Hits): una única taula identificada per `spotify_id`, consultable, importable i exportable en JSON, que serveix de memòria de dades confirmades i de referència.
 
 ## Requirements
 

@@ -27,7 +27,7 @@ de l'usuari, vegeu [funcional.md](funcional.md); per instal·lar-la, el [README]
 | API | Node.js (la imatge Docker usa la 22), mòduls CommonJS, sense framework | Rutes HTTP, regles del joc, integració amb Spotify i LRCLIB |
 | Dades i identitat | Supabase (Postgres + Auth) | Estat persistent i comptes d'organitzador |
 | Música | Spotify Web API | Playlists i control de la reproducció |
-| Metadades | MusicBrainz (Hitster Custom) i LRCLIB (lletres) | Verificació d'any/artista sota demanda i lletres sincronitzades |
+| Metadades | MusicBrainz (Hitster Hits) i LRCLIB (lletres) | Verificació d'any/artista sota demanda i lletres sincronitzades |
 | Hosting | Vercel (estàtic + una Function Node) | Mateix domini per a frontend i API |
 
 Decisions principals:
@@ -46,7 +46,7 @@ api/index.js                    entrada de la Function de Vercel
 server/
   http.js                       HTTP, fitxers estàtics, callback d'OAuth
   api.js                        enrutament /api/*
-  routes/ auth|groups|games|tv|playlists|spotify|spotify-credentials|hitster-soundtracks|hitster-music
+  routes/ auth|groups|games|tv|playlists|spotify|spotify-credentials|hitster-soundtracks|hitster-hits
   services/game-service.js      façana: cicle de vida compartit (entrar, extreure, pausar...); el que és propi
                                 d'una família es delega al registre `FAMILIES` (start, markCell, tick, timerRuns)
   services/errors.js            GameError i fail()
@@ -58,12 +58,12 @@ server/
   services/hitster/             game.js (crear, iniciar, marcar), rounds.js (preparar, respondre, validar, tancar),
                                 questions.js (preguntes i correcció, pur), custom-review.js (revisió de dades Custom)
   services/                     altres capes (group, playlist, spotify, musicbrainz,
-                                hitster-soundtrack, hitster-music)
+                                hitster-soundtrack, hitster-hits)
   mode.js                       resol BINGO_MODE (local | supabase; simple = àlies de local)
   auth/                         organizer-auth.js (selector), supabase-auth.js, local-auth.js
   db/supabase.js                carrega l'entorn i crea el client (service role)
   db/repositories.js            façana: lectura/escriptura de partides i grups; hidratació (repositories-supabase | -local)
-  db/                           tv-sessions, hitster-soundtracks, hitster-music
+  db/                           tv-sessions, hitster-soundtracks, hitster-hits
   game.js                       cartrons, vistes públiques (publicGame, amb `family` i `drawn` derivat de les rondes)
   rounds.js                     model de ronda comú a tots els jocs (startRound, currentRound, temporitzador)
   games-catalog.js              jocs, família (`family`), configuració, límits de jugadors i de playlist
@@ -113,7 +113,7 @@ L'aplicació té **tres famílies de joc** (`family` a [games-catalog.js](../ser
 | Família | Tipus (`gameType`) | Jugadors | Màx. jugadors | Vistes pròpies |
 |---|---|---|---|---|
 | `bingo` | `bingo`, `discovery` | Bingo sí; Descobriment no | 40 | adaptador de TV `bingo`, consola d'admin comuna, cartró |
-| `hitster` | `hitster-bso`, `hitster-custom` | sí | 10 | adaptador de TV `hitster`, `hitsterAdminView`, `renderHitsterPlayer` |
+| `hitster` | `hitster-bso`, `hitster-hits` | sí | 10 | adaptador de TV `hitster`, `hitsterAdminView`, `renderHitsterPlayer` |
 
 `family` viatja dins de cada partida pública (`publicGame`) i del catàleg (`GET /api/games/catalog`). Al servidor, `familyOf`, `isHitster`, `isHitsterCustom` i `maxPlayersFor` són al catàleg.
 
@@ -191,7 +191,7 @@ games      1──N marks N──1 participants
 song_lyrics                            (cache compartida entre partides)
 tv_sessions N──1 games                 (vinculació de Smart TV)
 hitster_soundtracks                    (catàleg de BSO, independent de les partides)
-hitster_music_tracks                   (catàleg pla de Hits, un registre per spotify_id)
+hitster_hits_tracks                   (catàleg pla de Hits, un registre per spotify_id)
 ```
 
 `organizers.id` és el `auth.users.id` de Supabase Auth; el backend el crea o actualitza a cada petició autenticada.
@@ -207,7 +207,7 @@ hitster_music_tracks                   (catàleg pla de Hits, un registre per sp
 | `song_lyrics` | Lletres LRC per cançó, incloent cache negatiu. |
 | `tv_sessions` | Sessions de Smart TV: codi de vinculació, `secret_hash` (només el hash) i `game_id`. |
 | `hitster_soundtracks` | Catàleg de Hitster BSO: `spotify_id` únic, pel·lícula o sèrie, any, directors i repartiment; `is_active` per desactivar sense esborrar. |
-| `hitster_music_tracks` | Catàleg pla de Hits: una cançó per `spotify_id` (títol, artista i tipus, any, dades de MusicBrainz); `is_active`. Les confirmades manualment (`manual_review` i `source_status = 'confirmed'`) tenen prioritat a Hitster Custom. Les taules `hitster_music_blocks_legacy` i `hitster_music_tracks_legacy` són còpies de seguretat de la migració cap al model pla. |
+| `hitster_hits_tracks` | Catàleg pla de Hits: una cançó per `spotify_id` (títol, artista i tipus, any, dades de MusicBrainz); `is_active`. Les confirmades manualment (`manual_review` i `source_status = 'confirmed'`) tenen prioritat a Hitster Hits. Les taules `hitster_music_blocks_legacy` i `hitster_music_tracks_legacy` són còpies de seguretat de la migració cap al model pla. |
 
 L'estat de les rondes de Hitster (ronda activa, cançons usades i descartades, colors correctes) viu a la partida (`game.hitster`) i es desa amb ella; la configuració del joc, a `game_config`.
 
@@ -342,12 +342,12 @@ Sincronització: el servidor desa l'inici de la cançó i el temps en pausa (gam
 
 ### 5.6 ter Hitster (BSO i Custom)
 
-Dos tipus de joc (`hitster-bso`, `hitster-custom`) que comparteixen la mecànica (rondes, taulell 5×5, marcatge i playback) a `services/hitster/`. Els gestionen la mateixa vista d'administració, pantalla i jugador al frontend (`hitsterAdminView`, l'adaptador `adapters/hitster.js` de la TV i `renderHitsterPlayer`). Configuració: `difficulty` (`basic`|`expert`) i `songSeconds` (1–600, 25 per defecte); cap dels dos té límit de cançons de playlist.
+Dos tipus de joc (`hitster-bso`, `hitster-hits`) que comparteixen la mecànica (rondes, taulell 5×5, marcatge i playback) a `services/hitster/`. Els gestionen la mateixa vista d'administració, pantalla i jugador al frontend (`hitsterAdminView`, l'adaptador `adapters/hitster.js` de la TV i `renderHitsterPlayer`). Configuració: `difficulty` (`basic`|`expert`) i `songSeconds` (1–600, 25 per defecte); cap dels dos té límit de cançons de playlist.
 
 | Tipus | Font de cançons | Creació |
 |---|---|---|
 | `hitster-bso` | `hitster_soundtracks` actives (totes) | `createHitsterGame` |
-| `hitster-custom` | playlist de Spotify de l'organitzador | `createHitsterCustomGame` |
+| `hitster-hits` | playlist de Spotify de l'organitzador | `createHitsterHitsGame` |
 
 ```text
 POST /hitster/round    : 409 si no és playing o ja hi ha una ronda `answering`
@@ -372,7 +372,7 @@ POST /mark {cellId, marked} : marcatge lliure (flux per confiança): només exig
 - **MusicBrainz** (`services/musicbrainz-service.js`): cua d'una sola petició amb separació mínima d'1 s (`MUSICBRAINZ_MIN_INTERVAL_MS`, mai per sota d'1000), 3 intents amb *backoff*, descarta versions alternatives (remix, live, acústic...) i tria l'any més antic. El `User-Agent` porta el correu de l'organitzador (ofuscat als logs). **La cache és un `Map` en memòria del procés**: a Vercel és per instància i es perd en un fred, amb el cost d'unes consultes addicionals.
 - **Alta guiada de BSO.** El botó «+» de `/settings` (`public/js/admin/bso-import.js`) demana un ID, URI o URL de cançó de Spotify i fa servir `GET /api/hitster/soundtracks/lookup` (cançó amb àlbum i popularitat, consulta per defecte i entrada existent), `GET .../tmdb/search?query=` i `GET .../tmdb/details?type=&id=` (`services/tmdb-service.js`: títol en-US, títol localitzat es-ES, any, directors o creadors, 5 actors i `poster_path`). L'organitzador ha de tenir Spotify connectat. Desar reutilitza `POST` o, si la cançó ja existia, `PATCH :id`. `poster_path` (ruta parcial de TMDB) es desa a `hitster_soundtracks`; la solució de la ronda exposa `posterUrl` (`w342`) i la TV la mostra al panell d'informació amb l'atribució obligatòria de TMDB. Per a les entrades anteriors: `python3 tools/catalog-prep/backfill_poster_paths.py [--apply]` (simulacre per defecte). Les partides ja creades guarden una còpia de la cançó i no mostraran pòster.
 - **Reproducció a Settings.** Cada fila dels catàlegs té un botó Play/Pausa (`public/js/admin/track-player.js`) que crida `POST /api/spotify/play-track` (`{ spotifyId }`: ID, URI o URL) i `POST /api/spotify/pause`. La cançó sona sencera al dispositiu actiu de l'organitzador (o al primer disponible) amb `findDevice` i `playOnDevice`, com a les partides; errors: 401 `spotify_auth_required`, 409 `spotify_no_device`, 400 si el codi no és vàlid. No hi ha sondeig: si la cançó s'acaba, el botó queda en Pausa fins que es prem. Reproduir interromp el que soni al dispositiu.
-- **Catàlegs.** `routes/hitster-soundtracks.js` (`GET`, `GET :id`, `POST`, `POST import`, `PATCH :id`) i `routes/hitster-music.js` (`GET tracks`, `POST import` amb un array pla de cançons, `PATCH tracks/:id`) exigeixen organitzador. La importació és atòmica (tot o res) i les entrades es desactiven en lloc d'esborrar-se. Es mantenen des de `/settings` i `/settings/music`.
+- **Catàlegs.** `routes/hitster-soundtracks.js` (`GET`, `GET :id`, `POST`, `POST import`, `PATCH :id`) i `routes/hitster-hits.js` (`GET tracks`, `POST import` amb un array pla de cançons, `PATCH tracks/:id`) exigeixen organitzador. La importació és atòmica (tot o res) i les entrades es desactiven en lloc d'esborrar-se. Es mantenen des de `/settings` i `/settings/hits`.
 
 ### 5.7 Finalitzar i recuperar
 
@@ -395,7 +395,7 @@ GET  /api/games : llista les partides `playing` de l'organitzador (per recuperar
 | Cançons | `GET /api/games/:id/songs` | públic |
 | Jugador | `POST /api/games/:id/` `join`, `heartbeat`, `mark` | públic / token de jugador |
 | Hitster | `POST /api/games/:id/hitster/` `round`, `resolve` (`validate`), `confirm`, `ledger` · `POST .../hitster/answer` | amfitrió o TV · jugador (token) |
-| Catàlegs Hitster | `/api/hitster/soundtracks` i `/api/hitster/music/tracks\|import` | organitzador |
+| Catàlegs Hitster | `/api/hitster/soundtracks` i `/api/hitster/hits/tracks\|import` | organitzador |
 | Smart TV | `POST /api/tv/sessions`, `GET /api/tv/sessions/:id` · `POST /api/games/:id/tv/pair` | públic (secret de TV) · amfitrió |
 | Lletres | `GET /api/games/:id/lyrics`, `POST .../lyrics/prefetch`, `POST .../lyrics/offset` | públic / amfitrió |
 | Playlists | `GET /api/playlists`, `POST /api/playlists/import` | públic / organitzador |
@@ -406,7 +406,7 @@ Les rutes d'API desconegudes responen 404 `Ruta no trobada`. Els errors de valid
 
 ## 7. Frontend
 
-- **Una sola aplicació de mòduls ES** (`public/js/`, carregada amb `<script type="module" src="/js/main.js">`, sense *bundler*) que decideix la pantalla a partir de la ruta i els paràmetres (`/admin`, `/admin/mobile`, `/player`, `/smarttv`, `/settings`, `/settings/music`, `?screen=`, `?admin=`, `?setup=`, `?new=1`). Estructura de `public/js/`: `main.js` (arrencada i enrutament), `core/` (`env`, `api`, `auth`, `dom`, `state`, `pwa` i `format`, que és pur i es prova amb `node --test`), `core/games.js` (família d'un joc), `admin/` (`settings`, `host`, `hitster-admin`, `home-links`, i l'assistent `wizard.js` amb els seus mòduls a `wizard/`), `screen/` (`screen` tria el joc; `shell` és la TV comuna de Bingo, Descobriment i Hitster, amb `adapters/bingo` i `adapters/hitster`, i les peces `lobby`, `song-card`, `played-grid`, `lyrics-zone` i `tv-controls`; `smarttv`, `pairing`), `player/` (`mobile`, `card`, `hitster-player`, `scan-qr`, `song-panel`), `device-selector.js`, `lyrics-prefetch.js` i `modes/` (el servidor serveix el del mode actiu com a `/admin-home.js`; s'hi registra a `core/auth.js`). Els imports són absoluts (`/js/...`) perquè el mode s'executa des de la URL `/admin-home.js`. Les dependències van en una sola direcció (`core` ← vistes ← `main`) i no hi pot haver cicles: ho comprova `scripts/frontend-modules-test.js`, que també verifica que cada import existeix i que els *service workers* precarreguen tots els mòduls (en afegir-ne un, cal afegir-lo a les llistes d'`admin-sw.js` i `player-sw.js`).
+- **Una sola aplicació de mòduls ES** (`public/js/`, carregada amb `<script type="module" src="/js/main.js">`, sense *bundler*) que decideix la pantalla a partir de la ruta i els paràmetres (`/admin`, `/admin/mobile`, `/player`, `/smarttv`, `/settings`, `/settings/hits`, `?screen=`, `?admin=`, `?setup=`, `?new=1`). Estructura de `public/js/`: `main.js` (arrencada i enrutament), `core/` (`env`, `api`, `auth`, `dom`, `state`, `pwa` i `format`, que és pur i es prova amb `node --test`), `core/games.js` (família d'un joc), `admin/` (`settings`, `host`, `hitster-admin`, `home-links`, i l'assistent `wizard.js` amb els seus mòduls a `wizard/`), `screen/` (`screen` tria el joc; `shell` és la TV comuna de Bingo, Descobriment i Hitster, amb `adapters/bingo` i `adapters/hitster`, i les peces `lobby`, `song-card`, `played-grid`, `lyrics-zone` i `tv-controls`; `smarttv`, `pairing`), `player/` (`mobile`, `card`, `hitster-player`, `scan-qr`, `song-panel`), `device-selector.js`, `lyrics-prefetch.js` i `modes/` (el servidor serveix el del mode actiu com a `/admin-home.js`; s'hi registra a `core/auth.js`). Els imports són absoluts (`/js/...`) perquè el mode s'executa des de la URL `/admin-home.js`. Les dependències van en una sola direcció (`core` ← vistes ← `main`) i no hi pot haver cicles: ho comprova `scripts/frontend-modules-test.js`, que també verifica que cada import existeix i que els *service workers* precarreguen tots els mòduls (en afegir-ne un, cal afegir-lo a les llistes d'`admin-sw.js` i `player-sw.js`).
 - **TV comuna** (`public/js/screen/shell.js`): pinta l'estructura (zona superior, zona inferior, columna dreta, botons) i tot el que és igual a Bingo, Descobriment i Hitster —sala d'espera, botó d'inici, fitxa de la cançó revelada, sondeig d'1 s—. Cada joc és un **adaptador** (`adapters/bingo.js`, `adapters/hitster.js`) que diu què mostra a la zona superior abans de revelar (`prompt`), les dades de la fitxa (`solution`), la zona inferior (`extraHtml`/`refresh`) i la columna dreta durant la partida (`sideHtml`/`paintSide`), i el seu `profile` per als botons: endpoints de cada acció (`actions`), fase (`phase`), botó d'inici i estat dels botons (`controlState`). `tv-controls.js` és genèric: executa l'acció que indica el perfil. Descobriment no té sala d'espera real (la partida comença en `playing`): la fase d'espera és «encara no ha sortit cap cançó» i «Començar» fa el primer `draw`. Per afegir un joc cal escriure un adaptador.
 - **Despatx per família al client.** El client no té llistes de tipus: `familyOf(game)` (`core/games.js`) tria la vista a tres registres: `ADMIN_VIEWS` (`admin/host.js`: `hitster`; Bingo i Descobriment són la consola comuna), `ADAPTERS` (`screen/screen.js`: `hitster`, `bingo`) i `player/card.js` (Hitster o cartró de Bingo).
 - **Assistent de creació** (`admin/wizard.js` + `admin/wizard/`). L'entrada carrega el catàleg (o la partida existent) i encadena els passos a través d'un objecte `nav`; els passos no s'importen entre ells. `state.js` (estat `w` i `isHitster`, `isDiscovery`...) i `config.js` (valors per defecte, validació per joc, configuració de la petició) són purs i es proven sols (`scripts/wizard-form-test.js`). `step1.js` (joc i configuració), `step2.js` (catàleg Hitster BSO o playlists; `createRoom` comú), `step3.js` (sala preparada, recap i inici), `lyrics-progress.js` i `ui.js` (marc i `json`).
@@ -504,8 +504,8 @@ Catàleg d'esdeveniments (camps a part dels comuns `ts`, `level`, `event`, `requ
 | `test:discovery` | Joc Descobriment |
 | `test:tv-sessions`, `test:smarttv` | Vinculació de Smart TV i permisos limitats del token |
 | `test:hitster-soundtracks`, `test:hitster-bso` | Catàleg i partida Hitster BSO |
-| `test:hitster-music-catalog`, `test:hitster-music` | Catàleg pla de Hits i preguntes de Hitster Custom (fixtures a `scripts/fixtures/`) |
-| `frontend-modules` (imports, cicles i assets dels service workers), `frontend-format` (helpers purs del frontend), `hitster-bso-domain`, `hitster-screen`, `hitster-round-completion`, `hitster-custom`, `musicbrainz-service` (sense script `npm` propi; s'executen amb `npm test` o `node scripts/<nom>-test.js`) | Regles del domini, QR del lobby, tancament de ronda, Hitster Custom i MusicBrainz |
+| `test:hitster-hits-catalog`, `test:hitster-hits-questions` | Catàleg pla de Hits i preguntes de Hitster Hits (fixtures a `scripts/fixtures/`) |
+| `frontend-modules` (imports, cicles i assets dels service workers), `frontend-format` (helpers purs del frontend), `hitster-bso-domain`, `hitster-screen`, `hitster-round-completion`, `hitster-hits`, `musicbrainz-service` (sense script `npm` propi; s'executen amb `npm test` o `node scripts/<nom>-test.js`) | Regles del domini, QR del lobby, tancament de ronda, Hitster Hits i MusicBrainz |
 | `test` (`test:all`), `test:local`, `test:supabase-mode` | Executa tots els `scripts/**/*-test.js` amb `node --test` (en paral·lel, un procés per fitxer) per mode, amb les variables de Supabase buides. Els tests d'un sol mode es salten sols als altres (`scripts/helpers/only-mode.js`). Cada test fa servir un port propi: no repeteixis ports als tests nous |
 | `test:vercel-health` | Function de salut |
 | `test:supabase`, `deploy:check` | Esquema real de Supabase i variables de desplegament |
@@ -564,3 +564,11 @@ La migració elimina `hitster_music_blocks` i la columna `block_id`; `hitster_mu
 - **Supabase:** aplicar `supabase/migrations/202612310001_hitster_hits_flat.sql` i desplegar el codi nou immediatament (el codi vell espera `block_id` i fallaria). Si el recompte de cançons no coincideix amb els `spotify_id` distints, la migració avorta i no canvia res. És idempotent. Rollback manual: eliminar `hitster_music_tracks` i renombrar les `_legacy` al nom original (recreant els índexs i triggers originals).
 - Les taules `_legacy` s'eliminaran en una migració posterior, un cop validat.
 - Les partides `hitster-music` ja desades es conserven però no es poden jugar; no es poden crear de noves.
+
+## Canvi de nom de Hitster Custom a Hitster Hits
+
+El tipus de joc `hitster-custom` passa a dir-se `hitster-hits`, la taula `hitster_music_tracks` a `hitster_hits_tracks` i les rutes `/api/hitster/music/*` i `/settings/music` a `/api/hitster/hits/*` i `/settings/hits`. El valor intern `kind: 'music'` de les rondes desades no canvia (descriu la forma de la pregunta, no el joc).
+
+- **Compatibilitat:** `canonicalGameType` (`server/games-catalog.js`) tradueix `hitster-custom` a `hitster-hits` en carregar una partida, de manera que les ja desades continuen funcionant. No es poden crear partides amb el nom antic. `/settings/music` redirigeix a `/settings/hits`; `/api/hitster/music/*` ja no existeix.
+- **SQLite (mode local):** migració automàtica en obrir la base (actualitza `gameType` a les partides i reanomena la taula).
+- **Supabase:** desplegar primer el codi i aplicar tot seguit `supabase/migrations/202701010003_rename_custom_to_hits.sql` (idempotent). Entre els dos passos el catàleg de Hits falla, perquè el codi nou consulta la taula nova; fer-los seguits i sense partides de Hits en curs. Les taules `_legacy` no es toquen.

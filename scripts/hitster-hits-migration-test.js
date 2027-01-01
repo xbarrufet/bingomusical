@@ -35,7 +35,7 @@ track('t6', 'b1', 'CCCCCCCCCCC', 'Única');
 const version = sqlite.MIGRATIONS.length;
 for (let i = BASE; i < version; i += 1) db.exec(sqlite.MIGRATIONS[i]);
 
-const rows = db.prepare('SELECT * FROM hitster_music_tracks ORDER BY spotify_id').all();
+const rows = db.prepare('SELECT * FROM hitster_hits_tracks ORDER BY spotify_id').all();
 const distinct = db.prepare('SELECT COUNT(DISTINCT spotify_id) AS n FROM hitster_music_tracks_legacy').get().n;
 assert.strictEqual(rows.length, distinct, 'tants registres com spotify_id distints');
 assert.deepStrictEqual(
@@ -54,7 +54,7 @@ assert.throws(
   () =>
     db
       .prepare(
-        "INSERT INTO hitster_music_tracks (id, spotify_id, track_title, artist_name, artist_type, release_year, created_at, updated_at) VALUES ('x','CCCCCCCCCCC','d','a','grupo',2000,'x','x')"
+        "INSERT INTO hitster_hits_tracks (id, spotify_id, track_title, artist_name, artist_type, release_year, created_at, updated_at) VALUES ('x','CCCCCCCCCCC','d','a','grupo',2000,'x','x')"
       )
       .run(),
   /UNIQUE/,
@@ -82,14 +82,42 @@ try {
   old.close();
   const first = sqlite.open(file);
   assert.strictEqual(first.prepare('PRAGMA user_version').get().user_version, version);
-  assert.strictEqual(sqlite.loadHitsterMusicTracks().length, 1);
+  assert.strictEqual(sqlite.loadHitsterHitsTracks().length, 1);
   sqlite.close();
   const second = sqlite.open(file);
   assert.strictEqual(second.prepare('PRAGMA user_version').get().user_version, version);
-  assert.strictEqual(sqlite.loadHitsterMusicTracks().length, 1);
+  assert.strictEqual(sqlite.loadHitsterHitsTracks().length, 1);
   assert.strictEqual(second.prepare('SELECT COUNT(*) AS n FROM hitster_music_tracks_legacy').get().n, 1);
   sqlite.close();
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
+}
+
+// Renombrat a Hits: una base anterior (catàleg pla i partida `hitster-custom`) migra la taula i el tipus, i repetir-ho no canvia res
+{
+  const RENAME = sqlite.MIGRATIONS.length - 1;
+  const before = new DatabaseSync(':memory:');
+  for (let i = 0; i < RENAME; i += 1) before.exec(sqlite.MIGRATIONS[i]);
+  before.exec(`PRAGMA user_version = ${RENAME}`);
+  before
+    .prepare(
+      "INSERT INTO hitster_music_tracks (id, spotify_id, track_title, artist_name, artist_type, release_year, created_at, updated_at) VALUES ('r1','RRRRRRRRRRR','T','A','grupo',1990,'2026-01-01','2026-01-01')"
+    )
+    .run();
+  const game = type => JSON.stringify({ id: type, gameType: type, status: 'playing' });
+  const saveGame = (id, data) =>
+    before.prepare("INSERT INTO games (id, host_id, status, data, updated_at) VALUES (?, 'h', 'playing', ?, 1)").run(id, data);
+  saveGame('OLD', game('hitster-custom'));
+  saveGame('BSO', game('hitster-bso'));
+  before.exec(sqlite.MIGRATIONS[RENAME]);
+  const types = Object.fromEntries(
+    before
+      .prepare("SELECT id, json_extract(data, '$.gameType') AS t FROM games")
+      .all()
+      .map(row => [row.id, row.t])
+  );
+  assert.deepStrictEqual(types, { OLD: 'hitster-hits', BSO: 'hitster-bso' }, 'només es migra el tipus antic');
+  assert.strictEqual(before.prepare('SELECT COUNT(*) AS n FROM hitster_hits_tracks').get().n, 1, 'el catàleg passa a hitster_hits_tracks');
+  assert.throws(() => before.prepare('SELECT * FROM hitster_music_tracks').all(), /no such table/, 'el nom antic ja no existeix');
 }
 console.log('Hitster hits migration OK');

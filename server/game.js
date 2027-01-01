@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const os = require('os');
 const { playlistSummary } = require('./playlists');
-const { configForGame, familyOf, isHitster, isHitsterCustom } = require('./games-catalog');
+const { configForGame, familyOf, isHitster, isHitsterHits } = require('./games-catalog');
 const { publicPlayback } = require('./lyrics/playback');
 const { HITSTER_COLORS } = require('./games-catalog');
 const { currentRound, hitsterOf, drawnItems, roundTimer, usedSoundtrackIds } = require('./rounds');
@@ -87,7 +87,7 @@ function hitsterView(game, audience, playerId = null, isLinkedTv = false) {
     base.cover = current.song.cover || round.soundtrack?.image || round.soundtrack?.cover || null;
   }
   if (round.status !== 'answering') {
-    if (isHitsterCustom(game) && (audience === 'admin' || isLinkedTv)) base.review = round.review || null;
+    if (isHitsterHits(game) && (audience === 'admin' || isLinkedTv)) base.review = round.review || null;
     // Rondes revelades abans d'afegir els camps de cançó a la solució: es completen des de la pista.
     base.solution =
       round.solution && round.kind !== 'music' && round.solution.songTitle === undefined && round.soundtrack

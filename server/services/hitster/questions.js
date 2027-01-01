@@ -1,4 +1,4 @@
-// Preguntes, respostes esperades i correcció de Hitster (BSO, musical i Custom). Funcions pures: sense Spotify, sense
+// Preguntes, respostes esperades i correcció de Hitster (BSO i Hits). Funcions pures: sense Spotify, sense
 // repositoris i sense estat; es poden provar soles.
 const { posterUrl } = require('../tmdb-service');
 
@@ -30,7 +30,7 @@ function hitsterSong(entry) {
   };
 }
 
-function hitsterMusicQuestion(color, entry, difficulty) {
+function hitsterHitsQuestion(color, entry, difficulty) {
   if (difficulty === 'expert') {
     if (color === 'green') return { type: 'title', text: 'Quin és el títol exacte de la cançó?' };
     if (color === 'pink') return { type: 'release_year', text: 'Quin és l’any exacte de publicació?' };
@@ -47,7 +47,7 @@ function hitsterMusicQuestion(color, entry, difficulty) {
   return { type: 'release_year_margin', text: 'Quin any és? (marge de ±2 anys)' };
 }
 
-function hitsterMusicExpected(round) {
+function hitsterHitsExpected(round) {
   const entry = round.soundtrack;
   const year = Number(entry.releaseYear);
   if (round.difficulty === 'expert') {
@@ -63,8 +63,8 @@ function hitsterMusicExpected(round) {
   return year;
 }
 
-function hitsterMusicAnswerCorrect(round, value) {
-  const expected = hitsterMusicExpected(round);
+function hitsterHitsAnswerCorrect(round, value) {
+  const expected = hitsterHitsExpected(round);
   const raw = String(value ?? '');
   const type = round.question?.type;
   if (type === 'release_year_margin') {
@@ -81,7 +81,7 @@ function hitsterMusicAnswerCorrect(round, value) {
 }
 
 function hitsterExpected(round) {
-  if (round.kind === 'music') return hitsterMusicExpected(round);
+  if (round.kind === 'music') return hitsterHitsExpected(round);
   const entry = round.soundtrack;
   if (round.difficulty === 'expert') {
     if (round.color === 'green') return entry.directors || [];
@@ -98,7 +98,7 @@ function hitsterExpected(round) {
 }
 
 function hitsterAnswerCorrect(round, value) {
-  if (round.kind === 'music') return hitsterMusicAnswerCorrect(round, value);
+  if (round.kind === 'music') return hitsterHitsAnswerCorrect(round, value);
   const expected = hitsterExpected(round);
   if (round.difficulty === 'expert') {
     if (round.color === 'pink') return /^\d{4}$/.test(String(value ?? '')) && Number(value) === expected;
@@ -117,7 +117,7 @@ function hitsterRoundSolution(round) {
       artistName: round.soundtrack.artistName,
       artistType: round.soundtrack.artistType,
       releaseYear: round.soundtrack.releaseYear,
-      expected: hitsterMusicExpected(round)
+      expected: hitsterHitsExpected(round)
     };
   return {
     mediaType: round.soundtrack.mediaType,
@@ -136,9 +136,9 @@ module.exports = {
   hitsterQuestion,
   hitsterExpertQuestion,
   hitsterSong,
-  hitsterMusicQuestion,
-  hitsterMusicExpected,
-  hitsterMusicAnswerCorrect,
+  hitsterHitsQuestion,
+  hitsterHitsExpected,
+  hitsterHitsAnswerCorrect,
   hitsterExpected,
   hitsterAnswerCorrect,
   hitsterRoundSolution

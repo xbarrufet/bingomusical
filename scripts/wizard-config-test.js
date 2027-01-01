@@ -28,7 +28,7 @@ function unit() {
     catalog.games.some(game => game.id === 'hitster'),
     false
   );
-  assert.strictEqual(catalog.games.find(game => game.id === 'hitster-custom').available, true);
+  assert.strictEqual(catalog.games.find(game => game.id === 'hitster-hits').available, true);
 
   const songs = Array.from({ length: 60 }, (_, index) => ({ title: `T${index}`, artist: 'A', number: index + 1 }));
   const build = config => createCard({ id: 'X', gameType: 'bingo', config, playlist: { songs }, drawn: [] }, 'p1');
@@ -111,7 +111,7 @@ async function integration() {
       catalog.data.games.some(game => game.id === 'hitster'),
       false
     );
-    assert.strictEqual(catalog.data.games.find(game => game.id === 'hitster-custom').available, true);
+    assert.strictEqual(catalog.data.games.find(game => game.id === 'hitster-hits').available, true);
     const playlist = (await call('/api/playlists')).data.find(item => item.songCount >= 30);
     assert.ok(playlist, 'cal una playlist local amb 30 cançons');
     const create = body => call('/api/games', { method: 'POST', body: { playlistId: playlist.id, players: ['Prova'], ...body } });

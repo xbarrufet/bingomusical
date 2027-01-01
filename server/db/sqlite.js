@@ -116,7 +116,11 @@ const MIGRATIONS = [
      ) AS rn
      FROM hitster_music_tracks_legacy
    )
-   WHERE rn = 1;`
+   WHERE rn = 1;`,
+  // Hits: `hitster-custom` passa a `hitster-hits` (partides desades) i el catàleg plàn a `hitster_hits_tracks`.
+  // Les taules `_legacy` conserven el seu nom. Repetir-la no canvia res (l'UPDATE no troba files).
+  `UPDATE games SET data = json_set(data, '$.gameType', 'hitster-hits') WHERE json_extract(data, '$.gameType') = 'hitster-custom';
+   ALTER TABLE hitster_music_tracks RENAME TO hitster_hits_tracks;`
 ];
 
 function migrate(database) {
@@ -260,14 +264,14 @@ function loadTvSessions() {
   return open().prepare('SELECT data FROM tv_sessions').all().map(parse);
 }
 
-function loadHitsterMusicTracks() {
-  return open().prepare('SELECT * FROM hitster_music_tracks').all();
+function loadHitsterHitsTracks() {
+  return open().prepare('SELECT * FROM hitster_hits_tracks').all();
 }
 
-function saveHitsterMusicTrack(row) {
+function saveHitsterHitsTrack(row) {
   open()
     .prepare(
-      `INSERT OR REPLACE INTO hitster_music_tracks
+      `INSERT OR REPLACE INTO hitster_hits_tracks
        (id, spotify_id, track_title, artist_name, artist_type, release_year, musicbrainz_id, source_status, manual_review, confidence, source, is_active, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
@@ -312,6 +316,6 @@ module.exports = {
   findSessionUser,
   deleteSession,
   purgeSessions,
-  loadHitsterMusicTracks,
-  saveHitsterMusicTrack
+  loadHitsterHitsTracks,
+  saveHitsterHitsTrack
 };

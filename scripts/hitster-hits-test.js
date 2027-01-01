@@ -87,7 +87,7 @@ async function main() {
   };
   try {
     const game = await call('/api/games', {
-      gameType: 'hitster-custom',
+      gameType: 'hitster-hits',
       config: { difficulty: 'basic', songSeconds: 1 },
       playlistId: 'spotify-testplaylist',
       playlistName: 'Custom test',
@@ -95,7 +95,7 @@ async function main() {
       songCount: 2,
       players: []
     });
-    assert.strictEqual(game.gameType, 'hitster-custom');
+    assert.strictEqual(game.gameType, 'hitster-hits');
     const joined = await call(`/api/games/${game.id}/join`, { name: 'Ana' });
     const joinedB = await call(`/api/games/${game.id}/join`, { name: 'Berta' });
     await call(`/api/games/${game.id}/start`, {});
@@ -143,7 +143,7 @@ async function main() {
     assert.strictEqual(edited.hitster.round.review.artistName, 'The Group');
     const confirmed = await call(`/api/games/${game.id}/hitster/data/confirm`, {});
     assert.strictEqual(confirmed.hitster.round.review.confirmed, true);
-    const customTracks = await call('/api/hitster/music/tracks');
+    const customTracks = await call('/api/hitster/hits/tracks');
     const stored = customTracks.find(track => track.spotifyId === 'good-track');
     assert.strictEqual(stored.releaseYear, 1985);
     assert.strictEqual(stored.manualReview, true);
@@ -162,13 +162,13 @@ async function main() {
     const failed = await call(`/api/games/${game.id}?view=screen`);
     assert.strictEqual(failed.hitster.round.prepare.status, 'failed');
     assert.ok(joined.player.id);
-    console.log('Hitster Custom HTTP test OK · salt, prepare, feedback, any, playback i revelació');
+    console.log('Hitster Hits HTTP test OK · salt, prepare, feedback, any, playback i revelació');
   } finally {
     global.fetch = originalFetch;
     server.close();
   }
 }
 main().catch(error => {
-  console.error(`Hitster Custom HTTP test ERROR: ${error.stack}`);
+  console.error(`Hitster Hits HTTP test ERROR: ${error.stack}`);
   process.exitCode = 1;
 });

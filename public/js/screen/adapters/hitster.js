@@ -1,4 +1,4 @@
-// Adaptador de la TV per a Hitster BSO i Custom: pregunta amb compte enrere, targetes de resposta dels jugadors i informació de la solució.
+// Adaptador de la TV per a Hitster BSO i Hits: pregunta amb compte enrere, targetes de resposta dels jugadors i informació de la solució.
 // La revisió i edició de dades de la cançó es fa només a la consola d'administració, no a la TV.
 import { api, json } from '/js/core/api.js';
 import { esc, gameStateLabel, hitsterInfoHtml, hitsterPlayerState, hitsterStateBadge } from '/js/core/format.js';

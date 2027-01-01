@@ -156,10 +156,10 @@ function hitsterValidate(config) {
   return errors;
 }
 
-function hitsterCustomDefaults() {
+function hitsterHitsDefaults() {
   return { difficulty: 'basic', songSeconds: HITSTER_DEFAULT_SONG_SECONDS };
 }
-function hitsterCustomNormalize(input) {
+function hitsterHitsNormalize(input) {
   const source = input && typeof input === 'object' ? input : {};
   return {
     difficulty:
@@ -170,11 +170,11 @@ function hitsterCustomNormalize(input) {
         : toInteger(source.songSeconds)
   };
 }
-function hitsterCustomValidate(config) {
+function hitsterHitsValidate(config) {
   return hitsterValidate(config);
 }
 
-// Família d'un joc: agrupa les variants que comparteixen flux (Bingo i Descobriment; Hitster BSO i Custom).
+// Família d'un joc: agrupa les variants que comparteixen flux (Bingo i Descobriment; Hitster BSO i Hits).
 // Tot el codi (servidor i clients) decideix per família, mai per llistes de tipus.
 const DEFAULT_MAX_PLAYERS = 40;
 const HITSTER_MAX_PLAYERS = 10;
@@ -231,20 +231,25 @@ const games = {
     normalizeConfig: hitsterNormalize,
     validate: hitsterValidate
   },
-  'hitster-custom': {
-    id: 'hitster-custom',
+  'hitster-hits': {
+    id: 'hitster-hits',
     family: 'hitster',
     maxPlayers: HITSTER_MAX_PLAYERS,
-    name: 'Hitster Custom',
+    name: 'Hitster Hits',
     playlistLimits: () => null,
     description: 'Juga amb qualsevol playlist i verifica les cançons abans de reproduir-les.',
     available: true,
     usesPlayers: true,
-    defaults: hitsterCustomDefaults,
-    normalizeConfig: hitsterCustomNormalize,
-    validate: hitsterCustomValidate
+    defaults: hitsterHitsDefaults,
+    normalizeConfig: hitsterHitsNormalize,
+    validate: hitsterHitsValidate
   }
 };
+
+// Tipus de joc amb el nom antic: `hitster-custom` es va renombrar a `hitster-hits`. Les partides desades amb el valor
+// antic es llegeixen amb el nou; la creació de partides NO l'accepta (getGame no el coneix).
+const LEGACY_GAME_TYPES = { 'hitster-custom': 'hitster-hits' };
+const canonicalGameType = type => LEGACY_GAME_TYPES[type] || type;
 
 function getGame(id) {
   return games[String(id || 'bingo')] || null;
@@ -288,14 +293,15 @@ function minimumSongsForConfig(config) {
 const familyOf = game => (getGame(game?.gameType) || games.bingo).family;
 const maxPlayersFor = game => (getGame(game?.gameType) || games.bingo).maxPlayers || DEFAULT_MAX_PLAYERS;
 const isHitster = game => familyOf(game) === 'hitster';
-const isHitsterCustom = game => game?.gameType === 'hitster-custom';
+const isHitsterHits = game => canonicalGameType(game?.gameType) === 'hitster-hits';
 
 module.exports = {
   playlistLimitsFor,
   familyOf,
   maxPlayersFor,
   isHitster,
-  isHitsterCustom,
+  isHitsterHits,
+  canonicalGameType,
   usesPlayers,
   normalizePlaylistDisplay,
   getGame,

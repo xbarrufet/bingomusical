@@ -1,8 +1,8 @@
-// Rondes de Hitster (BSO, musical i Custom): preparar la cançó, respondre, resoldre, confirmar i tancar per temps
+// Rondes de Hitster (BSO i Hits): preparar la cançó, respondre, resoldre, confirmar i tancar per temps
 // o quan han respost tots. És l'únic mòdul que toca MusicBrainz, els catàlegs de Hitster i la reproducció de Spotify.
 const crypto = require('crypto');
 const hitsterCatalog = require('../../db/hitster-soundtracks');
-const hitsterCustomCatalog = require('../../db/hitster-music');
+const hitsterHitsCatalog = require('../../db/hitster-hits');
 const musicbrainz = require('../musicbrainz-service');
 const { saveGame } = require('../../db/repositories');
 const { publicGame } = require('../../game');
@@ -11,8 +11,8 @@ const { HITSTER_COLORS } = require('../../games-catalog');
 const { startPlayback, pausePlayback } = require('../../lyrics/playback');
 const { fail } = require('../errors');
 const { gameLog } = require('../game-log');
-const { assertHitster, isHitsterCustom, noteFallback, requireHitsterRound } = require('../game-support');
-const { hitsterAnswerCorrect, hitsterMusicQuestion, hitsterQuestion, hitsterRoundSolution, hitsterSong } = require('./questions');
+const { assertHitster, isHitsterHits, noteFallback, requireHitsterRound } = require('../game-support');
+const { hitsterAnswerCorrect, hitsterHitsQuestion, hitsterQuestion, hitsterRoundSolution, hitsterSong } = require('./questions');
 const { getSpotifyTrack, pauseSpotify, playSpotifySong } = require('../spotify-service');
 
 // Una dada del catàleg només compta com a confirmada si ho ha validat l'organitzador.
@@ -98,9 +98,9 @@ function setCorrectColor(game, playerId, color, correct) {
   game.hitster.correctColors[playerId] = [...colors].sort();
 }
 
-// Entrades candidates a una ronda: les cançons de la playlist (Custom) o el catàleg de bandes sonores (BSO).
+// Entrades candidates a una ronda: les cançons de la playlist (Hits) o el catàleg de bandes sonores (BSO).
 async function candidateEntries(game) {
-  if (!isHitsterCustom(game)) return hitsterCatalog.list({ active: true });
+  if (!isHitsterHits(game)) return hitsterCatalog.list({ active: true });
   return (game.playlist.songs || []).map(song => ({
     id: song.spotifyId || song.uri || song.number,
     spotifyId: song.spotifyId,
@@ -122,9 +122,9 @@ const withEntry = (song, entry) => ({ ...song, title: entry.trackTitle, artist: 
 
 const isArtist = type => ['artista', 'grupo'].includes(type);
 
-// Dades verificades d'una cançó Custom: del catàleg confirmat o de MusicBrainz. Retorna `null` si s'ha de descartar.
-async function resolveCustomCandidate(game, organizer, candidate, color, roundId) {
-  const confirmed = await hitsterCustomCatalog.findTrackBySpotifyId(candidate.spotifyId);
+// Dades verificades d'una cançó Hits: del catàleg confirmat o de MusicBrainz. Retorna `null` si s'ha de descartar.
+async function resolveHitsCandidate(game, organizer, candidate, color, roundId) {
+  const confirmed = await hitsterHitsCatalog.findTrackBySpotifyId(candidate.spotifyId);
   const song = {
     ...(candidate.sourceSong || {}),
     title: confirmed?.trackTitle || candidate.trackTitle,
@@ -190,29 +190,30 @@ async function pickHitsterEntry(game, organizer, roundId) {
     .slice(0, Math.min(10, remaining.length));
   for (const candidate of shuffled) {
     const color = HITSTER_COLORS[Math.floor(Math.random() * HITSTER_COLORS.length)];
-    if (!isHitsterCustom(game)) return { entry: candidate, song: hitsterSong(candidate), confirmed: null, color };
-    const picked = await resolveCustomCandidate(game, organizer, candidate, color, roundId);
+    if (!isHitsterHits(game)) return { entry: candidate, song: hitsterSong(candidate), confirmed: null, color };
+    const picked = await resolveHitsCandidate(game, organizer, candidate, color, roundId);
     if (picked) return { ...picked, color };
     skipTrack(game, candidate.id);
   }
-  fail(503, 'No s’ha trobat cap cançó prou fiable per preparar la ronda', { code: 'hitster_custom_prepare_failed' });
+  fail(503, 'No s’ha trobat cap cançó prou fiable per preparar la ronda', { code: 'hitster_hits_prepare_failed' });
 }
 
 // Dades pròpies de Hitster d'aquesta ronda; el que és comú (cançó, temps, portada) viu a la ronda.
 function buildHitsterExtra(game, { entry, color, confirmed }) {
-  const custom = isHitsterCustom(game);
+  const hits = isHitsterHits(game);
   const difficulty = game.config.difficulty === 'expert' ? 'expert' : 'basic';
   const extra = {
-    kind: custom ? 'music' : 'bso',
+    // `kind` és la forma de la pregunta (cançó, artista, any) i està desat a les rondes: no porta el nom del joc.
+    kind: hits ? 'music' : 'bso',
     soundtrack: entry,
     difficulty,
     color,
-    question: custom ? hitsterMusicQuestion(color, entry, difficulty) : hitsterQuestion(color, { ...entry, difficulty }),
+    question: hits ? hitsterHitsQuestion(color, entry, difficulty) : hitsterQuestion(color, { ...entry, difficulty }),
     status: 'answering',
     answers: [],
     requiredPlayerIds: game.players.map(player => player.id)
   };
-  if (custom) {
+  if (hits) {
     const isConfirmed = isConfirmedTrack(confirmed);
     extra.review = {
       spotifyId: entry.spotifyId,

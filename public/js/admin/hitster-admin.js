@@ -7,12 +7,12 @@ import { deviceSelectorHtml, mountDeviceSelector } from '/js/device-selector.js'
 import { adminConsoleDashboard, adminConsoleFrame, mountAdminConsoleNext, mountAdminConsoleReveal, setAdminConsoleReveal, mountAdminConsolePause, mountAdminConsoleTvControls, renderAdminConsoleSong, setAdminConsoleNextDisabled, setAdminConsolePause } from '/js/admin/console.js';
 
 export async function hitsterAdminView(id, first) {
-  const custom = first.gameType === 'hitster-custom';
+  const custom = first.gameType === 'hitster-hits';
   const gameTitle = custom ? 'Hitster · Hits' : 'Hitster · BSO';
   document.title = `${gameTitle} · Administració`;
   state.game = first;
   let reviewEditing = false;
-  const reviewHtml = '<div id="hitster-custom-review" class="hitster-custom-review-row"></div>';
+  const reviewHtml = '<div id="hitster-hits-review" class="hitster-hits-review-row"></div>';
   const answersHtml = '<div id="hitster-answers" class="hitster-answers"><span class="empty">Encara no hi ha cap ronda.</span></div>';
   const specificHtml = `<div class="hitster-round-details"><div class="hitster-question-line"><div id="hitster-color" class="hitster-color-badge">Hitster</div><h3 id="hitster-question" aria-live="polite">Prem «Següent» per començar.</h3><div id="hitster-countdown" class="hitster-countdown" aria-live="off"></div></div><div id="hitster-credits" class="hitster-credits"></div>${reviewHtml}${answersHtml}</div>`;
   const asideHtml = '<aside class="panel admin-participants" hidden><div class="eyebrow">Sala en directe</div><h2>Participants</h2><div id="admin-players" class="participant-list"></div></aside>';
@@ -33,11 +33,11 @@ export async function hitsterAdminView(id, first) {
     const credits = document.querySelector('#hitster-credits'); if (credits) credits.innerHTML = visibleRound && visibleRound.status !== 'answering' && !custom ? hitsterCreditsHtml(visibleRound.solution) : '';
     setAdminConsoleReveal({ revealed: Boolean(visibleRound) && visibleRound.status !== 'answering', disabled: data.status === 'finished' || visibleRound?.status !== 'answering' });
     setAdminConsolePause({ paused: data.paused, disabled: data.status === 'finished' || !visibleRound });
-    const reviewBox = document.querySelector('#hitster-custom-review');
+    const reviewBox = document.querySelector('#hitster-hits-review');
     const review = visibleRound?.review;
     if (custom && reviewBox && (!reviewEditing || !reviewBox.querySelector('form'))) {
       const sourceError = review?.sourceStatus === 'spotify-fallback';
-      reviewBox.innerHTML = review && !review.confirmed ? `<div class="hitster-review ${sourceError ? 'has-source-error' : ''}">${sourceError ? '<div class="hitster-review-alert"><span class="hitster-review-dot" aria-hidden="true"></span>MusicBrainz no disponible · dades de Spotify</div>' : ''}<span class="hitster-review-status">Dades pendents de revisar</span><div class="hitster-review-actions"><button class="button secondary small-button" data-custom-review-edit type="button">Editar dades</button><button class="button primary small-button" data-custom-review-confirm type="button">Dades OK</button></div></div>` : '';
+      reviewBox.innerHTML = review && !review.confirmed ? `<div class="hitster-review ${sourceError ? 'has-source-error' : ''}">${sourceError ? '<div class="hitster-review-alert"><span class="hitster-review-dot" aria-hidden="true"></span>MusicBrainz no disponible · dades de Spotify</div>' : ''}<span class="hitster-review-status">Dades pendents de revisar</span><div class="hitster-review-actions"><button class="button secondary small-button" data-hits-review-edit type="button">Editar dades</button><button class="button primary small-button" data-hits-review-confirm type="button">Dades OK</button></div></div>` : '';
     }
     setAdminConsoleNextDisabled(Boolean(visibleRound?.status === 'answering') || data.status === 'finished' || preparing);
     answers.innerHTML = visibleRound ? ((visibleRound.answers || []).length ? visibleRound.answers.map(answer => { const status = answer.validationStatus || answer.status; const pending = status === 'pending'; const ok = (answer.validatedCorrect ?? answer.correct) === true; const rowState = hitsterPlayerState(visibleRound, answer); const validationControls = visibleRound.status !== 'answering' ? hitsterStateBadge(rowState, answer.playerId) : ''; return `<div class="hitster-answer-row ${ok ? 'is-valid' : ''} ${pending ? 'is-pending' : ''}"><strong>${esc(answer.playerName)}</strong><span>${esc(String(answer.value))}</span><small>Auto: ${answer.automaticCorrect === null ? 'manual' : answer.automaticCorrect ? 'OK' : 'KO'}</small><b class="answer-${esc(status)}">${esc(status)}</b>${validationControls}</div>`; }).join('') : '<span class="empty">Encara no ha contestat ningú.</span>') : `<span class="empty">${preparing ? 'Preparant la cançó...' : prepareFailed ? esc(prepare.message || 'No hi ha cap cançó vàlida.') : 'Encara no hi ha cap ronda.'}</span>`;
@@ -83,30 +83,30 @@ export async function hitsterAdminView(id, first) {
   };
   document.querySelector('#hitster-answers').addEventListener('click', onToggleClick);
   document.querySelector('#admin-players').addEventListener('click', onToggleClick);
-  document.querySelector('#hitster-custom-review')?.addEventListener('click', async event => {
-    const box = document.querySelector('#hitster-custom-review');
+  document.querySelector('#hitster-hits-review')?.addEventListener('click', async event => {
+    const box = document.querySelector('#hitster-hits-review');
     const review = state.game?.hitster?.round?.review;
     if (!review) return;
-    if (event.target.closest('[data-custom-review-edit]')) {
+    if (event.target.closest('[data-hits-review-edit]')) {
       reviewEditing = true;
-      box.innerHTML = `<form class="hitster-review-form"><div class="hitster-review-artist"><span class="hitster-review-label">Intèrpret</span><span class="hitster-review-choice"><label><input type="radio" name="custom-artist-type" value="artista" ${review.artistType !== 'grupo' ? 'checked' : ''}> Solista</label><label><input type="radio" name="custom-artist-type" value="grupo" ${review.artistType === 'grupo' ? 'checked' : ''}> Grup</label></span></div><label>Cantant o grup <input name="custom-group" type="text" value="${esc(review.artistName || '')}" /></label><label>Any <input name="custom-year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="${esc(String(review.releaseYear || ''))}" /></label><div class="hitster-review-actions"><button class="button primary small-button" data-custom-review-save type="button">Salvar</button><button class="button secondary small-button" data-custom-review-cancel type="button">Cancel·lar</button></div><p class="form-hint" data-custom-review-error></p></form>`;
+      box.innerHTML = `<form class="hitster-review-form"><div class="hitster-review-artist"><span class="hitster-review-label">Intèrpret</span><span class="hitster-review-choice"><label><input type="radio" name="hits-artist-type" value="artista" ${review.artistType !== 'grupo' ? 'checked' : ''}> Solista</label><label><input type="radio" name="hits-artist-type" value="grupo" ${review.artistType === 'grupo' ? 'checked' : ''}> Grup</label></span></div><label>Cantant o grup <input name="hits-group" type="text" value="${esc(review.artistName || '')}" /></label><label>Any <input name="hits-year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="${esc(String(review.releaseYear || ''))}" /></label><div class="hitster-review-actions"><button class="button primary small-button" data-hits-review-save type="button">Salvar</button><button class="button secondary small-button" data-hits-review-cancel type="button">Cancel·lar</button></div><p class="form-hint" data-hits-review-error></p></form>`;
       return;
     }
-    if (event.target.closest('[data-custom-review-cancel]')) { reviewEditing = false; render(state.game); return; }
-    if (event.target.closest('[data-custom-review-save]')) {
-      const save = event.target.closest('[data-custom-review-save]');
-      const type = box.querySelector('input[name="custom-artist-type"]:checked')?.value;
-      const group = box.querySelector('input[name="custom-group"]')?.value || '';
-      const year = box.querySelector('input[name="custom-year"]')?.value || '';
-      const errorBox = box.querySelector('[data-custom-review-error]');
+    if (event.target.closest('[data-hits-review-cancel]')) { reviewEditing = false; render(state.game); return; }
+    if (event.target.closest('[data-hits-review-save]')) {
+      const save = event.target.closest('[data-hits-review-save]');
+      const type = box.querySelector('input[name="hits-artist-type"]:checked')?.value;
+      const group = box.querySelector('input[name="hits-group"]')?.value || '';
+      const year = box.querySelector('input[name="hits-year"]')?.value || '';
+      const errorBox = box.querySelector('[data-hits-review-error]');
       if (!/^\d{4}$/.test(year) || (type === 'grupo' && !group.trim())) { errorBox.textContent = 'Indica un grup i un any de quatre dígits.'; return; }
       save.disabled = true;
       try { await runAdminMutation(() => api(`/api/games/${id}/hitster/data/edit`, json({ spotifyId: review.spotifyId, trackTitle: review.trackTitle, artistType: type, artistName: group || review.artistName, releaseYear: year }))); reviewEditing = false; }
       catch (error) { save.disabled = false; errorBox.textContent = error.message; }
       return;
     }
-    if (event.target.closest('[data-custom-review-confirm]')) {
-      const confirmButton = event.target.closest('[data-custom-review-confirm]'); confirmButton.disabled = true;
+    if (event.target.closest('[data-hits-review-confirm]')) {
+      const confirmButton = event.target.closest('[data-hits-review-confirm]'); confirmButton.disabled = true;
       try { await runAdminMutation(() => api(`/api/games/${id}/hitster/data/confirm`, json({}))); }
       catch (error) { confirmButton.disabled = false; alert(error.message); }
     }

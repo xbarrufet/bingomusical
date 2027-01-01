@@ -135,7 +135,7 @@ El joc **Hitster BSO** no fa servir una playlist: utilitza totes les entrades ac
    Camps obligatoris: `media_type` (`movie` o `series`), `spotify_id`, `track_title` i `title`. Els JSON de pel·lícules (`titulo_es`/`titulo_en`) i de sèries (`serie`) ja generats es poden enganxar tal qual; a `tools/catalog-prep/hister/game_series.json` hi ha un exemple de sèries.
 3. La importació és **atòmica**: si una entrada és invàlida o el `spotify_id` ja existeix, no s'importa res i es mostra l'error. Corregeix el JSON i torna-ho a provar.
 4. A la llista de la dreta pots cercar, filtrar per tipus i activar o desactivar entrades (no s'esborren).
-5. El catàleg de Hits (Hitster Custom) es manté a `/settings/music`: s'hi importa i exporta un array JSON de cançons (`spotify_id`, `cancion`, `nombre`, `tipo`, `anio_publicacion`). `tools/catalog-prep/flatten_hitster_blocks.py` converteix els JSON antics per blocs.
+5. El catàleg de Hits (Hitster Hits) es manté a `/settings/hits`: s'hi importa i exporta un array JSON de cançons (`spotify_id`, `cancion`, `nombre`, `tipo`, `anio_publicacion`). `tools/catalog-prep/flatten_hitster_blocks.py` converteix els JSON antics per blocs.
 
 > **Important (mode local):** els catàlegs de Hitster es guarden **en memòria**, no a SQLite. Es perden en reiniciar el servidor i cal tornar a importar els JSON cada vegada que arrenquis. Guarda els JSON a mà per enganxar-los de nou.
 
@@ -421,4 +421,4 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs   # opcional: que git bla
 ## Carpetes de suport
 
 - `tools/catalog-prep/`: scripts Python i CSV font per generar el catàleg Hitster (vegeu `tools/catalog-prep/hister/PROCESO_MUSICBRAINZ.md`). No es desplega ni forma part de l'app.
-- `scripts/fixtures/`: JSON de MusicBrainz que fan servir els tests `test:hitster-music` i `test:hitster-music-catalog`.
+- `scripts/fixtures/`: JSON de MusicBrainz que fan servir els tests `test:hitster-hits-questions` i `test:hitster-hits-catalog`.

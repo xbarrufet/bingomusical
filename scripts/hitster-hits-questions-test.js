@@ -2,7 +2,7 @@ require('./helpers/only-mode')('local');
 process.env.BINGO_MODE = 'local';
 process.env.NODE_ENV = 'test';
 const assert = require('assert');
-const { hitsterMusicQuestion, hitsterMusicExpected, hitsterMusicAnswerCorrect } = require('../server/services/game-service');
+const { hitsterHitsQuestion, hitsterHitsExpected, hitsterHitsAnswerCorrect } = require('../server/services/game-service');
 const appSource = require('./helpers/frontend-source').frontendSource();
 const port = 3127;
 const base = `http://127.0.0.1:${port}`;
@@ -48,18 +48,18 @@ async function main() {
     color,
     difficulty,
     soundtrack: { trackTitle: entry.cancion, artistName: entry.nombre, artistType: entry.tipo, releaseYear: entry.anio_publicacion },
-    question: hitsterMusicQuestion(color, null, difficulty)
+    question: hitsterHitsQuestion(color, null, difficulty)
   });
-  assert.strictEqual(hitsterMusicQuestion('green', null, 'basic').type, 'artist_type');
-  assert.strictEqual(hitsterMusicAnswerCorrect(round({ color: 'green' }), entry.tipo), true);
-  assert.strictEqual(hitsterMusicAnswerCorrect(round({ color: 'yellow' }), entry.anio_publicacion + 4), true);
-  assert.strictEqual(hitsterMusicAnswerCorrect(round({ color: 'yellow' }), entry.anio_publicacion + 5), false);
-  assert.strictEqual(hitsterMusicAnswerCorrect(round({ color: 'blue' }), entry.anio_publicacion + 2), true);
-  assert.strictEqual(hitsterMusicAnswerCorrect(round({ color: 'blue' }), entry.anio_publicacion + 3), false);
-  assert.strictEqual(hitsterMusicAnswerCorrect(round({ color: 'pink', difficulty: 'expert' }), entry.anio_publicacion), true);
-  console.log('Hitster music questions test OK · preguntes i correcció de Custom');
+  assert.strictEqual(hitsterHitsQuestion('green', null, 'basic').type, 'artist_type');
+  assert.strictEqual(hitsterHitsAnswerCorrect(round({ color: 'green' }), entry.tipo), true);
+  assert.strictEqual(hitsterHitsAnswerCorrect(round({ color: 'yellow' }), entry.anio_publicacion + 4), true);
+  assert.strictEqual(hitsterHitsAnswerCorrect(round({ color: 'yellow' }), entry.anio_publicacion + 5), false);
+  assert.strictEqual(hitsterHitsAnswerCorrect(round({ color: 'blue' }), entry.anio_publicacion + 2), true);
+  assert.strictEqual(hitsterHitsAnswerCorrect(round({ color: 'blue' }), entry.anio_publicacion + 3), false);
+  assert.strictEqual(hitsterHitsAnswerCorrect(round({ color: 'pink', difficulty: 'expert' }), entry.anio_publicacion), true);
+  console.log('Hitster Hits questions test OK · preguntes i correcció de Hits');
 }
 main().catch(error => {
-  console.error(`Hitster music questions test ERROR: ${error.stack}`);
+  console.error(`Hitster Hits questions test ERROR: ${error.stack}`);
   process.exitCode = 1;
 });
