@@ -23,6 +23,7 @@ const importedPlaylists = new Map();
 const tvSessions = new Map();
 const hitsterSoundtracks = new Map();
 const hitsterHitsTracks = new Map();
+const carreraStates = new Map();
 
 module.exports = {
   publicDir,
@@ -33,5 +34,6 @@ module.exports = {
   importedPlaylists,
   tvSessions,
   hitsterSoundtracks,
-  hitsterHitsTracks
+  hitsterHitsTracks,
+  carreraStates
 };

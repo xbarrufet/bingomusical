@@ -131,8 +131,8 @@ export function mountTvControls(id, headers, { syncOnly = false, panel = null, p
 
   const updatePanel = data => {
     const lobby = profile.phase(data) === 'lobby';
-    row.hidden = lobby;
-    row.style.display = lobby ? 'none' : '';
+    row.hidden = false;
+    row.style.display = '';
     if (!lobby && !focusedOnce && data.status === 'playing') {
       focusedOnce = true;
       named[profile.primary?.(data) || 'next'].focus();

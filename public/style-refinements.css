@@ -547,25 +547,25 @@ body:has(.admin-page) #site-topbar, body:has(.admin-page) .mobile-hint { display
 .hitster-credits:empty { display:none; } .hitster-credits { display:grid; gap:6px; padding:0 4px; } .hitster-credits .hitster-solution-cast { margin:0; padding-left:1.2em; }
 
 /* Hitster TV revelat: dalt com a Bingo (portada, cançó, intèrpret, any); a sota la informació de la pel·lícula centrada. */
-.hitster-screen-page .hitster-tv-info { flex:1 1 0; align-self:stretch; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(6px,1.4vh,18px); padding:12px 24px; text-align:center; overflow:hidden; }
-.hitster-screen-page .hitster-tv-info[hidden] { display:none; }
-.hitster-screen-page .hitster-info-body { flex:1 1 0; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; gap:clamp(16px,3vw,56px); }
-.hitster-screen-page .hitster-info-poster { flex:none; height:100%; aspect-ratio:2/3; width:auto; max-width:42%; object-fit:cover; border-radius:10px; box-shadow:0 8px 30px rgba(0,0,0,.5); }
-.hitster-screen-page .hitster-info-text { min-width:0; display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.4vh,18px); }
-.hitster-screen-page .hitster-info-body:has(.hitster-info-poster) .hitster-info-text { align-items:flex-start; text-align:left; }
-.hitster-screen-page .hitster-info-attribution { flex:none; color:#d5d2dc; opacity:.6; font-size:min(.9vw,1.8vh); letter-spacing:normal; }
-.hitster-screen-page .hitster-info-kind { color:var(--ink); opacity:.75; font-size:clamp(.9rem,1.4vw,1.5rem); letter-spacing:.18em; text-transform:uppercase; }
-.hitster-screen-page .hitster-info-title { color:var(--lime); font-size:clamp(2.4rem,6vw,7rem); font-weight:950; line-height:1.02; overflow-wrap:anywhere; }
-.hitster-screen-page .hitster-info-director, .hitster-screen-page .hitster-info-year { color:var(--ink); font-size:clamp(1.5rem,3.4vw,4rem); font-weight:800; line-height:1.1; }
-.hitster-screen-page .hitster-info-cast { list-style:none; margin:4px 0 0; padding:0; color:#d5d2dc; font-size:clamp(1rem,1.7vw,2rem); font-weight:600; line-height:1.35; }
+.hitster-screen-page .hitster-tv-info, .carrera-screen-page .hitster-tv-info { flex:1 1 0; align-self:stretch; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(6px,1.4vh,18px); padding:12px 24px; text-align:center; overflow:hidden; }
+.hitster-screen-page .hitster-tv-info[hidden], .carrera-screen-page .hitster-tv-info[hidden] { display:none; }
+.hitster-screen-page .hitster-info-body, .carrera-screen-page .hitster-info-body { flex:1 1 0; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; gap:clamp(16px,3vw,56px); }
+.hitster-screen-page .hitster-info-poster, .carrera-screen-page .hitster-info-poster { flex:none; height:100%; aspect-ratio:2/3; width:auto; max-width:42%; object-fit:cover; border-radius:10px; box-shadow:0 8px 30px rgba(0,0,0,.5); }
+.hitster-screen-page .hitster-info-text, .carrera-screen-page .hitster-info-text { min-width:0; display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.4vh,18px); }
+.hitster-screen-page .hitster-info-body:has(.hitster-info-poster) .hitster-info-text, .carrera-screen-page .hitster-info-body:has(.hitster-info-poster) .hitster-info-text { align-items:flex-start; text-align:left; }
+.hitster-screen-page .hitster-info-attribution, .carrera-screen-page .hitster-info-attribution { flex:none; color:#d5d2dc; opacity:.6; font-size:min(.9vw,1.8vh); letter-spacing:normal; }
+.hitster-screen-page .hitster-info-kind, .carrera-screen-page .hitster-info-kind { color:var(--ink); opacity:.75; font-size:clamp(.9rem,1.4vw,1.5rem); letter-spacing:.18em; text-transform:uppercase; }
+.hitster-screen-page .hitster-info-title, .carrera-screen-page .hitster-info-title { color:var(--lime); font-size:clamp(2.4rem,6vw,7rem); font-weight:950; line-height:1.02; overflow-wrap:anywhere; }
+.hitster-screen-page .hitster-info-director, .hitster-screen-page .hitster-info-year, .carrera-screen-page .hitster-info-director, .carrera-screen-page .hitster-info-year { color:var(--ink); font-size:clamp(1.5rem,3.4vw,4rem); font-weight:800; line-height:1.1; }
+.hitster-screen-page .hitster-info-cast, .carrera-screen-page .hitster-info-cast { list-style:none; margin:4px 0 0; padding:0; color:#d5d2dc; font-size:clamp(1rem,1.7vw,2rem); font-weight:600; line-height:1.35; }
 /* Ajust de mides (TV Hitster revelat): més petit i limitat per l'alçada de la pantalla. */
 .hitster-screen-page #screen-reveal.hitster-revealed-top .screen-song-text b { font-size:min(2.6vw,5vh); line-height:1.05; letter-spacing:normal; text-transform:none; -webkit-line-clamp:2; }
 .hitster-screen-page #screen-reveal.hitster-revealed-top .screen-song-text strong { font-size:min(1.6vw,3vh); letter-spacing:normal; text-transform:none; }
 .hitster-screen-page #screen-reveal.hitster-revealed-top .screen-song-text .screen-song-year { font-size:min(1.3vw,2.6vh); letter-spacing:normal; }
-.hitster-screen-page .hitster-info-kind { font-size:min(1vw,2vh); }
-.hitster-screen-page .hitster-info-title { font-size:min(3.6vw,7.5vh); letter-spacing:normal; }
-.hitster-screen-page .hitster-info-director, .hitster-screen-page .hitster-info-year { font-size:min(2.2vw,4.5vh); letter-spacing:normal; }
-.hitster-screen-page .hitster-info-cast { font-size:min(1.2vw,2.5vh); letter-spacing:normal; }
+.hitster-screen-page .hitster-info-kind, .carrera-screen-page .hitster-info-kind { font-size:min(1vw,2vh); }
+.hitster-screen-page .hitster-info-title, .carrera-screen-page .hitster-info-title { font-size:min(3.6vw,7.5vh); letter-spacing:normal; }
+.hitster-screen-page .hitster-info-director, .hitster-screen-page .hitster-info-year, .carrera-screen-page .hitster-info-director, .carrera-screen-page .hitster-info-year { font-size:min(2.2vw,4.5vh); letter-spacing:normal; }
+.hitster-screen-page .hitster-info-cast, .carrera-screen-page .hitster-info-cast { font-size:min(1.2vw,2.5vh); letter-spacing:normal; }
 .screen-players.is-answers .screen-answer { font-size:.7em; font-weight:600; letter-spacing:.06em; text-transform:uppercase; opacity:.7; }
 
 /* Estat visual dels jugadors de Hitster (TV i Admin): icona + color de targeta. */
@@ -643,3 +643,48 @@ button.hitster-state-badge.is-toggle:disabled { opacity:.5; }
 @media (max-width:500px) { .home-logo-link img, .wizard-brand img, .admin-brand img { width:60px; height:60px; } }
 .lyrics-preview { max-height: 20vh; overflow: auto; margin: 8px 0; padding: 8px 10px; white-space: pre-wrap; font: inherit; font-size: .9rem; color: var(--muted, inherit); background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 8px; }
 .bso-result small { display: block; }
+.carrera-admin-page, .carrera-player-page { display:grid; gap:18px; }
+.carrera-admin-page .admin-head { align-items:end; }
+.carrera-admin-panel, .carrera-player-panel { display:grid; gap:18px; }
+.carrera-latency { font-size:.78rem; }
+.carrera-create-form { display:grid; gap:12px; margin-top:20px; }
+.carrera-create-form select { min-height:48px; padding:12px; color:var(--text); background:#14131a; border:1px solid var(--line); border-radius:12px; }
+.carrera-lobby, .carrera-round-state { display:grid; gap:14px; }
+.carrera-lobby h2, .carrera-round-state h2 { margin:0; }
+.carrera-lobby a, .carrera-admin-page a:not(.button) { color:var(--lime); }
+.carrera-players { display:flex; flex-wrap:wrap; gap:8px; }
+.carrera-player-chip { padding:8px 12px; border:1px solid var(--line); border-radius:99px; opacity:.5; }
+.carrera-player-chip.is-connected { border-color:var(--lime); opacity:1; }
+.carrera-admin-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.carrera-answering { display:grid; gap:5px; padding:20px; background:rgba(216,255,62,.09); border:1px solid rgba(216,255,62,.35); border-radius:16px; }
+.carrera-answering span, .carrera-answering small, .carrera-admin-note, .carrera-player-hint { color:var(--muted); }
+.carrera-answering strong { font-size:clamp(1.7rem,5vw,3rem); }
+.carrera-queue { display:grid; gap:8px; padding-left:28px; }
+.carrera-queue li { padding:10px 12px; background:#14131a; border:1px solid var(--line); border-radius:10px; }
+.carrera-queue li.is-current { border-color:var(--lime); }
+.carrera-score-panel { display:grid; gap:9px; }
+.carrera-score-row { display:flex; justify-content:space-between; gap:12px; padding:10px 12px; border-bottom:1px solid var(--line); }
+.carrera-score-row b { color:var(--lime); white-space:nowrap; }
+.carrera-player-page { max-width:620px; }
+.carrera-player-panel { text-align:center; }
+.carrera-live-status { min-height:2em; font-weight:800; font-size:1.15rem; }
+.carrera-buzz-button { width:100%; min-height:38vh; padding:24px; color:#111; background:var(--lime); border:0; border-radius:26px; font-size:clamp(2rem,9vw,4.5rem); font-weight:1000; letter-spacing:-.06em; box-shadow:0 12px 40px rgba(216,255,62,.18); touch-action:manipulation; }
+.carrera-buzz-button:disabled { color:var(--muted); background:#25242b; box-shadow:none; }
+.carrera-player-hint { margin:0; font-size:.85rem; }
+.carrera-screen-page .screen-state-label { display:none; }
+.carrera-screen-page .screen-status { grid-template-rows:25fr 75fr; }
+.carrera-screen-page .screen-reveal:not(.revealed) { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+.carrera-screen-page .screen-game-side { min-height:0; width:100%; overflow:auto; }
+.carrera-tv-queue,.carrera-tv-scoreboard { width:100%; height:100%; min-height:0; display:flex; flex-direction:column; gap:12px; }
+.carrera-tv-queue h2,.carrera-tv-scoreboard h2 { margin:0; color:var(--lime); font-size:clamp(1.2rem,2vw,2rem); }
+.carrera-tv-current { min-height:0; display:grid; gap:5px; }
+.carrera-tv-current:empty { display:none; }
+.carrera-tv-current span { color:var(--muted); font-size:clamp(.8rem,1.2vw,1.1rem); }
+.carrera-tv-current strong { color:var(--lime); font-size:clamp(1.4rem,3vw,3rem); }
+.carrera-tv-queue ol { flex:1; min-height:0; overflow:auto; margin:0; padding-left:1.7em; display:grid; align-content:start; gap:8px; }
+.carrera-tv-queue li { padding:clamp(7px,1vw,14px); border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.035); font-size:clamp(.9rem,1.35vw,1.3rem); }
+.carrera-tv-queue li.is-current { border-color:var(--lime); }
+.carrera-tv-scores { display:grid; gap:10px; }
+.carrera-tv-score { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:clamp(10px,1.3vw,18px); border-bottom:1px solid var(--line); font-size:clamp(1rem,1.55vw,1.5rem); }
+.carrera-tv-score b { color:var(--lime); white-space:nowrap; }
+@media (max-width:760px) { .carrera-buzz-button { min-height:34vh; } }

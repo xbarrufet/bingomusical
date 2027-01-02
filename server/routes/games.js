@@ -29,7 +29,10 @@ const TV_ACTIONS = new Set([
   'hitster/reveal',
   'hitster/data/edit',
   'hitster/data/confirm',
-  'hitster/round'
+  'hitster/round',
+  'carrera/pause',
+  'carrera/resume',
+  'carrera/next'
 ]);
 
 async function handle(req, res, url) {
@@ -90,9 +93,11 @@ async function route(req, res, url) {
   const action =
     parts[3] === 'lyrics' || parts[3] === 'tv'
       ? `${parts[3]}/${parts[4]}`
-      : parts[3] === 'hitster'
-        ? `${parts[3]}/${parts[4]}${parts[5] ? `/${parts[5]}` : ''}`
-        : parts[3];
+      : parts[3] === 'carrera'
+        ? `${parts[3]}/${parts[4]}`
+        : parts[3] === 'hitster'
+          ? `${parts[3]}/${parts[4]}${parts[5] ? `/${parts[5]}` : ''}`
+          : parts[3];
   // Credencial de TV: es resol abans de qualsevol altra autorització perquè mai pugui actuar com a organitzador.
   let tvOrganizer = null;
   if (req.headers['x-tv-secret']) {
@@ -117,6 +122,7 @@ async function route(req, res, url) {
   if (action === 'join') return send(res, 200, await service.joinGame(game, await body(req)));
   if (action === 'heartbeat') return send(res, 200, await service.heartbeat(game, await body(req)));
   if (action === 'mark') return send(res, 200, await service.markCell(game, await body(req)));
+  if (action === 'carrera/buzz') return send(res, 200, await service.buzzCarrera(game, await body(req)));
   if (action === 'hitster/answer') {
     const data = await body(req);
     if (!(await service.touchParticipant(game.id, data.playerId, data.joinToken)))
@@ -135,6 +141,16 @@ async function route(req, res, url) {
     return send(res, 200, { paired: true });
   }
   if (action === 'lyrics/prefetch') return send(res, 200, await service.prefetchLyricsFor(game, await body(req), organizer));
+  if (action === 'carrera/resolve') return send(res, 200, await service.resolveCarreraAnswer(game, await body(req), organizer));
+  if (action === 'carrera/pause' || action === 'carrera/resume' || action === 'carrera/next') {
+    const result =
+      action === 'carrera/pause'
+        ? await service.pauseGame(game, organizer)
+        : action === 'carrera/resume'
+          ? await service.resumeGame(game, organizer)
+          : await service.nextCarreraSong(game, organizer);
+    return send(res, 200, tvOrganizer ? await service.getGameView(game, 'screen', { tv: true }) : result);
+  }
   if (action === 'hitster/round') return send(res, 200, await service.startHitsterRound(game, organizer));
   if (action === 'hitster/resolve' || action === 'hitster/validate')
     return send(res, 200, await service.resolveHitsterAnswer(game, await body(req)));

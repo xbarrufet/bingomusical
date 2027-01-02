@@ -10,7 +10,7 @@ const publicUrl = pathToFileURL(path.join(__dirname, '..', 'public')).href;
 registerHooks({ resolve: (spec, ctx, next) => next(spec.startsWith('/js/') ? publicUrl + spec : spec, ctx) });
 
 (async () => {
-  const { createWizard, isDiscovery, isHitster, isHitsterHits, songLimits } = await import('../public/js/admin/wizard/state.js');
+  const { createWizard, isCarrera, isDiscovery, isHitster, isHitsterHits, songLimits } = await import('../public/js/admin/wizard/state.js');
   const { applyCatalogDefaults, configErrors, playlistGameConfig, playlistIssue, parse, switchGameGroup } =
     await import('../public/js/admin/wizard/config.js');
 
@@ -32,6 +32,14 @@ registerHooks({ resolve: (spec, ctx, next) => next(spec.startsWith('/js/') ? pub
   assert.ok(isDiscovery(wizard('discovery')));
   assert.ok(songLimits(bingo).max > 0);
   assert.strictEqual(songLimits(wizard('discovery')), null);
+  const carrera = wizard('carrera');
+  assert.ok(isCarrera(carrera));
+  assert.deepStrictEqual(configErrors(carrera), {});
+  assert.strictEqual(playlistIssue(carrera, { songCount: 1 }), '');
+  assert.deepStrictEqual(playlistGameConfig(carrera), { lyrics: 'after-reveal', limitMode: 'points', limit: 100 });
+  carrera.config.limit = '1000';
+  assert.deepStrictEqual(Object.keys(configErrors(carrera)), ['limit']);
+  carrera.config.limit = '100';
 
   // Sense catàleg (partida ja creada) la família ve de la partida.
   const existing = createWizard('ABC');
