@@ -4,8 +4,8 @@ export function createWizard(existingId = '') {
     step: existingId ? 3 : 1,
     gameType: 'bingo',
     gameGroup: 'bingo',
-    gameSelections: { bingo: 'bingo', hitster: 'hitster-bso', carrera: 'carrera' },
-    config: { rows: '', columns: '', numbersPerRow: '' },
+    gameSelections: { bingo: 'bingo', hitster: 'hitster-bso', carrera: 'carrera-bso' },
+    config: { rows: '', columns: '', numbersPerRow: '', carreraMode: 'standard' },
     playlist: null,
     gameId: existingId,
     game: null,
@@ -26,5 +26,6 @@ export const isDiscovery = w => gameDef(w)?.usesPlayers === false;
 // Sense catàleg (partida ja creada) la família ve de la pròpia partida.
 export const isHitster = w => (w.catalog ? gameDef(w) : w.game)?.family === 'hitster';
 export const isHitsterHits = w => w.gameType === 'hitster-hits';
-export const isCarrera = w => w.gameType === 'carrera';
+export const isCarrera = w => ['carrera', 'carrera-bso'].includes(w.gameType);
+export const isCarreraBso = w => w.gameType === 'carrera-bso' || (w.gameType === 'carrera' && w.config.carreraMode === 'bso');
 export const songLimits = w => gameDef(w)?.playlistLimits || null;

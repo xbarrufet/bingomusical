@@ -11,14 +11,17 @@ const { currentRound, isRevealed, hitsterOf } = require('./rounds');
 function publicRound(round, audience, gameType) {
   const base = { number: round.number, playlistNumber: round.playlistNumber ?? round.number, status: round.status };
   if (audience === 'player')
-    return gameType === 'carrera' && isRevealed(round) ? { ...base, song: round.song } : base;
+    return gameType === 'carrera' && isRevealed(round)
+      ? { ...base, song: round.song, ...(round.carreraSolution ? { carreraSolution: round.carreraSolution } : {}) }
+      : base;
   return {
     id: round.id,
     ...base,
     startedAt: round.startedAt,
     deadlineAt: round.deadlineAt ?? null,
     timerPausedAt: round.timerPausedAt ?? null,
-    song: audience === 'admin' || isRevealed(round) ? round.song : null
+    song: audience === 'admin' || isRevealed(round) ? round.song : null,
+    ...(isRevealed(round) && round.carreraSolution ? { carreraSolution: round.carreraSolution } : {})
   };
 }
 

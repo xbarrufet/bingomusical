@@ -20,7 +20,10 @@ const VARIANTS = {
     ['hitster-bso', 'BSO'],
     ['hitster-hits', 'Hits']
   ],
-  carrera: [['carrera', 'Carrera']]
+  carrera: [
+    ['carrera-bso', 'BSO'],
+    ['carrera', 'Hits']
+  ]
 };
 const BINGO_FIELDS = [
   { key: 'rows', label: 'Files', values: [2, 3, 4, 5] },

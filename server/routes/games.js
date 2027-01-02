@@ -29,7 +29,10 @@ const TV_ACTIONS = new Set([
   'hitster/reveal',
   'hitster/data/edit',
   'hitster/data/confirm',
-  'hitster/round'
+  'hitster/round',
+  'carrera/pause',
+  'carrera/resume',
+  'carrera/next'
 ]);
 
 async function handle(req, res, url) {
@@ -139,7 +142,15 @@ async function route(req, res, url) {
   }
   if (action === 'lyrics/prefetch') return send(res, 200, await service.prefetchLyricsFor(game, await body(req), organizer));
   if (action === 'carrera/resolve') return send(res, 200, await service.resolveCarreraAnswer(game, await body(req), organizer));
-  if (action === 'carrera/next') return send(res, 200, await service.nextCarreraSong(game, organizer));
+  if (action === 'carrera/pause' || action === 'carrera/resume' || action === 'carrera/next') {
+    const result =
+      action === 'carrera/pause'
+        ? await service.pauseCarreraGame(game, organizer)
+        : action === 'carrera/resume'
+          ? await service.resumeCarreraGame(game, organizer)
+          : await service.nextCarreraSong(game, organizer);
+    return send(res, 200, tvOrganizer ? await service.getGameView(game, 'screen', { tv: true }) : result);
+  }
   if (action === 'hitster/round') return send(res, 200, await service.startHitsterRound(game, organizer));
   if (action === 'hitster/resolve' || action === 'hitster/validate')
     return send(res, 200, await service.resolveHitsterAnswer(game, await body(req)));

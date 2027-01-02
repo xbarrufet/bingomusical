@@ -3,7 +3,18 @@ import { adminUrl, app, isAdminPc } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
 import { deviceSelectorHtml, mountDeviceSelector } from '/js/device-selector.js';
-import { adminConsoleDashboard, adminConsoleFrame, mountAdminConsoleTvControls, renderAdminConsoleSong } from '/js/admin/console.js';
+import {
+  adminConsoleDashboard,
+  adminConsoleFrame,
+  mountAdminConsoleNext,
+  mountAdminConsolePause,
+  mountAdminConsoleReveal,
+  mountAdminConsoleTvControls,
+  renderAdminConsoleSong,
+  setAdminConsoleNextDisabled,
+  setAdminConsolePause,
+  setAdminConsoleReveal
+} from '/js/admin/console.js';
 import { carreraRankings } from '/js/core/carrera-presentation.js';
 import { subscribeCarrera } from '/js/core/realtime.js';
 
@@ -17,8 +28,8 @@ function lobbyHtml(game) {
   return `<div class="carrera-lobby"><div id="carrera-admin-feedback" class="form-hint" role="status" aria-live="polite"></div><h2>Jugadors a la sala</h2><div class="carrera-players" id="carrera-lobby-players"></div><button class="button primary" type="button" data-carrera-action="start" ${connected ? '' : 'disabled'}>Inicia la cursa</button><p class="carrera-admin-note">Cal que hi hagi almenys un jugador connectat per començar.</p></div>`;
 }
 
-function gameHtml(game) {
-  return `<div class="carrera-round-state"><div id="carrera-admin-feedback" class="form-hint" role="status" aria-live="polite"></div><div class="carrera-answering" id="carrera-current-answer" hidden></div><div class="carrera-admin-actions"><button class="button primary" type="button" data-carrera-action="correct" hidden>Correcte</button><button class="button secondary" type="button" data-carrera-action="wrong" hidden>Incorrecte</button><button class="button primary" type="button" data-carrera-action="next" hidden>Nova cançó</button></div><h3>Cua de resposta</h3><ol class="carrera-queue" id="carrera-answer-queue"></ol><p class="carrera-admin-note">La puntuació compta només els segons en què la cançó sona.</p></div>`;
+function gameHtml() {
+  return `<div class="carrera-round-state"><div id="carrera-admin-feedback" class="form-hint" role="status" aria-live="polite"></div><div class="carrera-answering" id="carrera-current-answer" hidden></div><div class="carrera-admin-actions"><button class="button primary" type="button" data-carrera-action="correct" hidden>Correcte</button><button class="button secondary" type="button" data-carrera-action="wrong" hidden>Incorrecte</button></div><h3>Cua de resposta</h3><ol class="carrera-queue" id="carrera-answer-queue"></ol><p class="carrera-admin-note">La puntuació compta només els segons en què la cançó sona.</p></div>`;
 }
 
 export async function carreraAdminView(id, first) {
@@ -28,15 +39,16 @@ export async function carreraAdminView(id, first) {
   let unsubscribe = null;
   const lobby = game.status === 'lobby';
   const body = adminConsoleDashboard({
-    specificHtml: lobby ? lobbyHtml(game) : gameHtml(game),
+    specificHtml: lobby ? lobbyHtml(game) : gameHtml(),
     asideHtml: '<aside class="panel carrera-score-panel"><div class="eyebrow">Marcador</div><div id="carrera-scoreboard"></div></aside>',
     dashboardClass: 'has-aside carrera-console-dashboard',
     mainClass: 'carrera-console-main',
-    commonActions: false
+    commonActions: true,
+    reveal: true
   });
   app.innerHTML = adminConsoleFrame({
     id,
-    gameTitle: 'Carrera',
+    gameTitle: game.config?.carreraMode === 'bso' ? 'Carrera BSO' : 'Carrera',
     infoHtml: `<p class="game-playlist">Playlist: <strong>${esc(game.playlist.name)}</strong> · ${esc(game.playlist.songCount)} cançons</p>`,
     deviceHtml: deviceSelectorHtml(),
     bodyHtml: body,
@@ -52,6 +64,9 @@ export async function carreraAdminView(id, first) {
     window.deviceSelectorUpdate?.(data);
     const roundSong = data.round?.song;
     renderAdminConsoleSong({ title: roundSong?.title, artist: roundSong?.artist, year: roundSong?.year, image: roundSong?.cover, number: data.round?.playlistNumber });
+    setAdminConsolePause({ paused: data.carrera?.status === 'paused', disabled: !['playing', 'paused'].includes(data.carrera?.status) });
+    setAdminConsoleNextDisabled(data.status === 'finished');
+    setAdminConsoleReveal({ revealed: false, disabled: false });
     if (data.status === 'lobby') {
       const roster = document.querySelector('#carrera-lobby-players');
       if (roster)
@@ -64,7 +79,6 @@ export async function carreraAdminView(id, first) {
       const carrera = data.carrera || {};
       const current = carrera.queue?.find(item => item.playerId === carrera.currentPlayerId);
       const answering = carrera.status === 'answering';
-      const won = carrera.status === 'won';
       const answer = document.querySelector('#carrera-current-answer');
       if (answer) {
         answer.hidden = !current;
@@ -74,16 +88,17 @@ export async function carreraAdminView(id, first) {
       }
       const correct = document.querySelector('[data-carrera-action="correct"]');
       const wrong = document.querySelector('[data-carrera-action="wrong"]');
-      const next = document.querySelector('[data-carrera-action="next"]');
       correct.hidden = !answering;
       correct.disabled = !answering;
       wrong.hidden = !answering;
       wrong.disabled = !answering;
-      next.hidden = !won;
-      next.disabled = !won;
       const queue = document.querySelector('#carrera-answer-queue');
-      if (queue)
+      if (queue) {
+        const revealed = carrera.status === 'won' && data.round?.status === 'revealed';
+        queue.hidden = revealed;
+        if (queue.previousElementSibling) queue.previousElementSibling.hidden = revealed;
         queue.innerHTML = (carrera.queue || []).map((item, index) => `<li class="${item.playerId === carrera.currentPlayerId ? 'is-current' : ''}"><b>${index + 1}.</b> ${esc(item.playerName)}</li>`).join('') || '<li class="empty">Ningú a la cua</li>';
+      }
     }
     const scoreboard = document.querySelector('#carrera-scoreboard');
     if (scoreboard) {
@@ -104,6 +119,40 @@ export async function carreraAdminView(id, first) {
   render(game);
   mountDeviceSelector(id, game);
   mountAdminConsoleTvControls(id);
+  mountAdminConsolePause(async button => {
+    button.disabled = true;
+    try {
+      const action = game.carrera?.status === 'paused' ? 'resume' : 'pause';
+      await api(`/api/games/${encodeURIComponent(id)}/carrera/${action}`, { method: 'POST' });
+      await refresh();
+    } catch (error) {
+      button.disabled = false;
+      const feedback = document.querySelector('#carrera-admin-feedback');
+      if (feedback) feedback.textContent = error.message;
+    }
+  });
+  mountAdminConsoleNext(async button => {
+    button.disabled = true;
+    try {
+      await api(`/api/games/${encodeURIComponent(id)}/carrera/next`, { method: 'POST' });
+      await refresh();
+    } catch (error) {
+      button.disabled = false;
+      const feedback = document.querySelector('#carrera-admin-feedback');
+      if (feedback) feedback.textContent = error.message;
+    }
+  });
+  mountAdminConsoleReveal(async button => {
+    button.disabled = true;
+    try {
+      await api(`/api/games/${encodeURIComponent(id)}/reveal`, { method: 'POST' });
+      await refresh();
+    } catch (error) {
+      button.disabled = false;
+      const feedback = document.querySelector('#carrera-admin-feedback');
+      if (feedback) feedback.textContent = error.message;
+    }
+  });
   const finish = document.querySelector('#finish-game');
   finish.addEventListener('click', async () => {
     if (finish.dataset.finished === 'true') {
@@ -135,6 +184,8 @@ export async function carreraAdminView(id, first) {
         return;
       }
       if (action === 'next') await api(`/api/games/${encodeURIComponent(id)}/carrera/next`, { method: 'POST' });
+      else if (action === 'toggle') await api(`/api/games/${encodeURIComponent(id)}/carrera/${game.carrera?.status === 'paused' ? 'resume' : 'pause'}`, { method: 'POST' });
+      else if (action === 'reveal') return;
       else await api(`/api/games/${encodeURIComponent(id)}/carrera/resolve`, json({ correct: action === 'correct' }));
       await refresh();
     } catch (error) {

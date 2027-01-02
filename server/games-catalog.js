@@ -219,6 +219,7 @@ const games = {
       const source = input && typeof input === 'object' ? input : {};
       return {
         lyrics: source.lyrics || DEFAULT_LYRICS_MODE,
+        carreraMode: source.carreraMode === 'bso' ? 'bso' : 'standard',
         limitMode: ['points', 'rounds'].includes(source.limitMode) ? source.limitMode : 'points',
         limit: source.limit === undefined || source.limit === null || source.limit === '' ? 100 : toInteger(source.limit)
       };

@@ -34,14 +34,14 @@ function toggle(el, visible, shownDisplay = '') {
   el.style.display = visible ? shownDisplay : 'none';
 }
 
-const skeletonHtml = ({ adapter, join, tv }) => `
+const skeletonHtml = ({ adapter, join, controls }) => `
   <main class="screen-page ${adapter.pageClass}" data-game-state="">
     <section class="screen-layout">
       <div class="screen-status">
         <div class="screen-state-label" id="screen-state-label" role="status" aria-live="polite"></div>
         <div class="screen-reveal" id="screen-reveal"></div>
         <div class="screen-lyrics-zone" id="screen-extra">${adapter.extraHtml()}</div>
-        ${tv ? '<div class="screen-sync-box" id="screen-sync-box"></div>' : ''}
+        ${controls ? '<div class="screen-sync-box" id="screen-sync-box"></div>' : ''}
       </div>
       <div class="screen-qr">
         <div class="screen-lobby" id="screen-lobby">
@@ -49,7 +49,7 @@ const skeletonHtml = ({ adapter, join, tv }) => `
         </div>
         <div class="screen-game-side" id="screen-game-side" hidden>${adapter.sideHtml()}</div>
         ${
-          tv
+          controls
             ? `<div class="screen-controls">
                 <div id="screen-start-box"><button class="button primary tv-start-button" id="screen-start" type="button">Començar partida</button></div>
                 <div id="screen-play-box"></div>
@@ -63,7 +63,8 @@ const skeletonHtml = ({ adapter, join, tv }) => `
 export async function mountTvShell({ id, tv, adapter }) {
   document.title = adapter.title;
   const join = adapter.acceptsPlayers ? { id, ...(await loadJoinInfo(id)) } : null;
-  app.innerHTML = skeletonHtml({ adapter, join, tv });
+  const canControl = Boolean(tv || auth.hasOrganizerSession());
+  app.innerHTML = skeletonHtml({ adapter, join, controls: canControl });
   watchSongCard();
 
   const headers = tv ? { 'X-TV-Session': tv.sessionId, 'X-TV-Secret': tv.secret } : {};
@@ -117,14 +118,14 @@ export async function mountTvShell({ id, tv, adapter }) {
     controls?.update(data);
   };
 
-  if (tv) {
+  if (canControl) {
     const panel = {
       actions: document.querySelector('#screen-play-box'),
       sync: document.querySelector('#screen-sync-box'),
       start: document.querySelector('#screen-start')
     };
     controls = mountTvControls(id, headers, { panel, profile: adapter.profile });
-  } else if (auth.hasOrganizerSession()) controls = mountTvControls(id, {}, { syncOnly: true });
+  }
   adapter.mount?.({ id, tv, headers, apply, setLyricsSynced: value => controls?.setLyricsSynced(value) });
 
   const refresh = async () => {

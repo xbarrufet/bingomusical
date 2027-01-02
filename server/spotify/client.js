@@ -256,6 +256,14 @@ async function spotifyTrackForSong(game, song, organizerId) {
       artists: [{ name: song.artist }],
       album: { images: await trackCoverForSong(song, organizerId) }
     };
+  const directTrackId = spotifyTrackId(song.spotifyId || song.spotifyUri);
+  if (directTrackId)
+    return {
+      uri: `spotify:track:${directTrackId}`,
+      name: song.title,
+      artists: [{ name: song.artist }],
+      album: { images: await trackCoverForSong({ ...song, spotifyId: directTrackId }, organizerId) }
+    };
   const playlistId = spotifyPlaylistId(game.playlist.spotifyUrl);
   if (!playlistId) throw new Error('La playlist no té una URL de Spotify vàlida');
   if (!game.spotifyTracks) {

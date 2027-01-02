@@ -2,6 +2,7 @@
 // (només es crida a repositories). Els errors de domini es llancen com a GameError.
 const crypto = require('crypto');
 const { saveGame, touchParticipant, tokenHash } = require('../db/repositories');
+const hitsterCatalog = require('../db/hitster-soundtracks');
 const { getCarreraState, compareAndSwapCarreraState } = require('../db/carrera-state');
 const { publishCarreraChange } = require('./carrera-realtime');
 const { initialCarreraState, activeElapsedMs, startCarreraRound, enqueueBuzz, adjudicate } = require('./carrera-rules');
@@ -29,6 +30,7 @@ const {
   syncPlayback
 } = require('./game-support');
 const { hitsterHitsAnswerCorrect, hitsterHitsExpected, hitsterHitsQuestion } = require('./hitster/questions');
+const { posterUrl } = require('./tmdb-service');
 const {
   answerHitster,
   confirmHitsterRound,
@@ -78,7 +80,7 @@ async function getGameView(game, audience, options = {}) {
     const stored = await getCarreraState(game.id);
     const carrera = stored?.state || initialCarreraState();
     view.carrera = publicCarreraState(game, carrera, audience);
-    view.paused = carrera.status === 'answering' || carrera.status === 'won';
+    view.paused = ['answering', 'won', 'paused'].includes(carrera.status);
   }
   return view;
 }
@@ -129,6 +131,7 @@ async function createGame(data, organizer) {
   const config = definition.normalizeConfig(configInput);
   if (gameType === 'hitster-bso') return createHitsterGame({ data, config, gameType }, organizer);
   if (gameType === 'hitster-hits') return createHitsterHitsGame({ data, config }, organizer);
+  if (gameType === 'carrera' && config.carreraMode === 'bso') return createCarreraBsoGame(data, config, organizer);
   let playlist = resolvePlaylist(data, { spotifyFirst: false });
   const limits = playlistLimitsFor(gameType, config);
   const count = effectiveCount(playlistCount(playlist), limits);
@@ -142,6 +145,41 @@ async function createGame(data, organizer) {
   const playlistDisplay = display.value;
   if (definition.usesPlayers === false) return createDiscoveryGame({ gameType, config, playlist, playlistDisplay, count }, organizer);
   return createBingoGame({ data, gameType, config, playlist, playlistDisplay, count }, organizer);
+}
+
+async function createCarreraBsoGame(data, config, organizer) {
+  const entries = await hitsterCatalog.list({ active: true });
+  if (!entries.length) fail(400, 'El catàleg BSO no té cap entrada activa');
+  const configErrors = getGame('carrera').validate(config, { songCount: entries.length });
+  if (configErrors.length) fail(400, configErrors[0].message, { field: configErrors[0].field, errors: configErrors });
+  const songs = entries.map((entry, index) => ({
+    number: index + 1,
+    spotifyId: entry.spotifyId,
+    title: entry.trackTitle,
+    artist: entry.albumTitle || 'Banda sonora',
+    year: entry.releaseYear || null,
+    soundtrack: entry
+  }));
+  const id = core.newGameId();
+  const game = {
+    id,
+    groupId: id,
+    hostId: organizer.testBypass ? null : organizer.id,
+    gameType: 'carrera',
+    config,
+    playlist: { id: 'hitster-catalog', name: 'Catàleg BSO', description: 'Pel·lícules i sèries', songCount: songs.length, songs },
+    cardFields: ['number', 'title', 'artist'],
+    maxSongs: songs.length,
+    playlistDisplay: { show: false, onlyDiscovered: false },
+    status: 'lobby',
+    rounds: [],
+    paused: false,
+    createdAt: Date.now(),
+    players: (Array.isArray(data.players) ? data.players : []).map(name => ({ id: crypto.randomUUID(), name: String(name).trim(), connected: false, card: null }))
+  };
+  await saveGame(game);
+  gameLog(game).info('game.created', { gameType: 'carrera', mode: 'bso', source: sourceOf(organizer), songCount: songs.length });
+  return publicGame(game);
 }
 
 // Llista pública de la playlist (QR de Descobriment o swipe del cartró de bingo): només número, títol i intèrpret.
@@ -229,7 +267,26 @@ async function emitCarreraChange(game, version) {
 async function startCarreraGame(game, _data, organizer) {
   const connectedPlayers = game.players.filter(player => player.connected || (player.lastSeenAt && Date.now() - player.lastSeenAt < 30000));
   if (!connectedPlayers.length) fail(400, 'Encara no hi ha cap jugador connectat');
-  if (!game.playlist.songs?.length) {
+  if (game.config?.carreraMode === 'bso' || game.playlist?.id === 'hitster-catalog') {
+    const entries = await hitsterCatalog.list({ active: true });
+    if (!entries.length) fail(400, 'El catàleg BSO no té cap entrada activa');
+    game.playlist = {
+      id: 'hitster-catalog',
+      name: 'Catàleg BSO',
+      description: 'Pel·lícules i sèries',
+      songCount: entries.length,
+      songs: entries.map((entry, index) => ({
+        number: index + 1,
+        spotifyId: entry.spotifyId,
+        title: entry.trackTitle,
+        artist: entry.albumTitle || 'Banda sonora',
+        year: entry.releaseYear || null,
+        soundtrack: entry
+      }))
+    };
+    game.maxSongs = game.playlist.songs.length;
+    await saveGame(game);
+  } else if (!game.playlist.songs?.length) {
     game.playlist = await loadSpotifyPlaylist(
       game.playlist.spotifyUrl || game.playlist.id.replace(/^spotify-/, ''),
       organizer.id,
@@ -275,10 +332,54 @@ async function startCarreraGame(game, _data, organizer) {
   }
 }
 
+async function pauseCarreraGame(game, organizer) {
+  if (game.gameType !== 'carrera') fail(400, 'Aquesta acció només està disponible a Carrera');
+  const result = await updateCarreraState(game.id, state =>
+    state.status === 'playing'
+      ? { accepted: true, state: { ...state, status: 'paused', elapsedMs: activeElapsedMs(state), playStartedAt: null } }
+      : { accepted: false, reason: 'round_not_playing' }
+  );
+  try {
+    await pauseSpotify(game.hostId, game.deviceId);
+  } catch (error) {
+    gameLog(game).warn('carrera.spotify_pause_failed', { err: error });
+    throw new GameError(502, 'No s’ha pogut pausar Spotify. Revisa la reproducció abans de continuar.', { code: 'carrera_pause_failed' });
+  }
+  game.paused = true;
+  if (game.playback) {
+    pausePlayback(game.playback, Date.now());
+    await saveGame(game);
+  }
+  await emitCarreraChange(game, result.version);
+  return getGameView(game, 'admin');
+}
+
+async function resumeCarreraGame(game, organizer) {
+  if (game.gameType !== 'carrera') fail(400, 'Aquesta acció només està disponible a Carrera');
+  const result = await updateCarreraState(game.id, state =>
+    state.status === 'paused'
+      ? { accepted: true, state: { ...state, status: 'playing', playStartedAt: Date.now() } }
+      : { accepted: false, reason: 'round_not_paused' }
+  );
+  try {
+    await resumeSpotify(organizer.id, game.deviceId);
+  } catch (error) {
+    gameLog(game).warn('carrera.spotify_resume_failed', { err: error });
+    throw new GameError(502, 'No s’ha pogut reprendre Spotify. Revisa la reproducció abans de continuar.', { code: 'carrera_resume_failed' });
+  }
+  game.paused = false;
+  if (game.playback) {
+    resumePlayback(game.playback, Date.now());
+    await saveGame(game);
+  }
+  await emitCarreraChange(game, result.version);
+  return getGameView(game, 'admin');
+}
+
 async function startNextCarreraSong(game, organizer) {
   if (game.status === 'finished') fail(409, 'La cursa ha arribat al límit configurat');
   await updateCarreraState(game.id, state => {
-    if (!['waiting', 'won'].includes(state.status)) return { accepted: false, reason: 'round_not_ready' };
+    if (!['waiting', 'won', 'playing', 'paused', 'answering'].includes(state.status)) return { accepted: false, reason: 'round_not_ready' };
     return { accepted: true, state: { ...state, status: 'starting', currentPlayerId: null, queue: [] } };
   });
   try {
@@ -504,6 +605,7 @@ async function setDevice(game, data, organizer) {
 }
 
 async function revealSong(game, organizer) {
+  if (game.gameType === 'carrera') return revealCarreraSong(game, organizer);
   const round = currentRound(game);
   if (!round) fail(400, 'Encara no hi ha cap cançó per revelar');
   round.status = 'revealed';
@@ -515,6 +617,22 @@ async function revealSong(game, organizer) {
     source: sourceOf(organizer)
   });
   return publicGame(game);
+}
+
+async function revealCarreraSong(game, organizer) {
+  const round = currentRound(game);
+  if (!round) fail(400, 'Encara no hi ha cap cançó per revelar');
+  if (round.status === 'revealed') return getGameView(game, 'admin');
+  const result = await updateCarreraState(game.id, state =>
+    ['playing', 'paused', 'answering', 'won'].includes(state.status)
+      ? { accepted: true, state: { ...state, status: 'won', playStartedAt: null, currentPlayerId: null, queue: [] } }
+      : { accepted: false, reason: 'round_not_ready' }
+  );
+  round.status = 'revealed';
+  await saveGame(game);
+  await emitCarreraChange(game, result.version);
+  gameLog(game).info('song.revealed', { number: round.number, playlistNumber: round.playlistNumber, title: round.song.title, source: sourceOf(organizer) });
+  return getGameView(game, 'admin');
 }
 
 async function drawSong(game, organizer) {
@@ -555,6 +673,16 @@ async function drawSong(game, organizer) {
       durationMs: playback.durationMs || selected.durationMs || null
     }
   });
+  if (selected.soundtrack) {
+    currentRound(game).carreraSolution = {
+      mediaType: selected.soundtrack.mediaType,
+      title: selected.soundtrack.localizedTitle || selected.soundtrack.title,
+      releaseYear: selected.soundtrack.releaseYear || null,
+      posterUrl: posterUrl(selected.soundtrack.posterPath),
+      directors: selected.soundtrack.directors || [],
+      cast: selected.soundtrack.cast || []
+    };
+  }
   if (lyricsTask) await Promise.race([lyricsTask, new Promise(resolve => setTimeout(resolve, LYRICS_DRAW_WAIT_MS))]);
   await saveGame(game);
   gameLog(game).info('song.drawn', {
@@ -586,6 +714,9 @@ module.exports = {
   revealSong,
   drawSong,
   buzzCarrera,
+  pauseCarreraGame,
+  resumeCarreraGame,
+  revealCarreraSong,
   resolveCarreraAnswer,
   nextCarreraSong,
   setDevice,

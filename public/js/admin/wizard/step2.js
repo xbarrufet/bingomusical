@@ -4,10 +4,10 @@ import { hideLoading, showLoading } from '/js/core/dom.js';
 import { adminUrl } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { hasRoundSeconds, parse, playlistGameConfig, playlistIssue } from '/js/admin/wizard/config.js';
-import { isDiscovery, isHitster, isHitsterHits, songLimits } from '/js/admin/wizard/state.js';
+import { isCarreraBso, isDiscovery, isHitster, isHitsterHits, songLimits } from '/js/admin/wizard/state.js';
 import { frame, json } from '/js/admin/wizard/ui.js';
 
-const usesCatalog = w => isHitster(w) && !isHitsterHits(w);
+const usesCatalog = w => (isHitster(w) && !isHitsterHits(w)) || isCarreraBso(w);
 
 // Carrega les playlists de Spotify un cop per tipus de joc (Hitster BSO no en necessita).
 export async function ensurePlaylists(w) {
@@ -57,7 +57,7 @@ async function createRoom(w, nav, { button, loadingText, request, onCreated }) {
 function renderCatalogStep(w, nav) {
   frame(
     w,
-    `<section class="panel wizard-panel"><div class="eyebrow">Pas 2</div><h2>Catàleg Hitster BSO</h2><p class="form-hint" id="hitster-catalog-note">Comprovant les entrades actives del catàleg...</p><p class="form-hint wizard-error" id="wizard-status" role="alert"></p><div class="wizard-actions"><button class="button secondary" id="wizard-back" type="button">Enrere</button><button class="button primary" id="wizard-create" type="button" disabled>Crea la sala</button></div></section>`
+    `<section class="panel wizard-panel"><div class="eyebrow">Pas 2</div><h2>${isCarreraBso(w) ? 'Catàleg de pel·lícules i sèries' : 'Catàleg Hitster BSO'}</h2><p class="form-hint" id="hitster-catalog-note">Comprovant les entrades actives del catàleg...</p><p class="form-hint wizard-error" id="wizard-status" role="alert"></p><div class="wizard-actions"><button class="button secondary" id="wizard-back" type="button">Enrere</button><button class="button primary" id="wizard-create" type="button" disabled>Crea la sala</button></div></section>`
   );
   document.querySelector('#wizard-back').addEventListener('click', () => {
     w.step = 1;
@@ -67,7 +67,7 @@ function renderCatalogStep(w, nav) {
     const status = document.querySelector('#wizard-status');
     try {
       const entries = await api('/api/hitster/soundtracks?active=true');
-      document.querySelector('#hitster-catalog-note').textContent = `S’utilitzaran totes les ${entries.length} entrades actives del catàleg Hitster.`;
+      document.querySelector('#hitster-catalog-note').textContent = `S’utilitzaran les ${entries.length} entrades actives del catàleg BSO.`;
       const button = document.querySelector('#wizard-create');
       button.disabled = !entries.length;
       if (!entries.length) status.textContent = 'El catàleg no té cap entrada activa.';
@@ -77,8 +77,10 @@ function renderCatalogStep(w, nav) {
           button,
           loadingText: 'Creant la sala...',
           request: () => ({
-            gameType: 'hitster-bso',
-            config: { difficulty: w.config.difficulty, ...(hasRoundSeconds(w) ? { songSeconds: parse(w.config.roundSeconds) } : {}) },
+            gameType: isCarreraBso(w) ? 'carrera' : 'hitster-bso',
+            config: isCarreraBso(w)
+              ? { carreraMode: 'bso', limitMode: w.config.limitMode, limit: parse(w.config.limit) }
+              : { difficulty: w.config.difficulty, ...(hasRoundSeconds(w) ? { songSeconds: parse(w.config.roundSeconds) } : {}) },
             players: []
           })
         });
