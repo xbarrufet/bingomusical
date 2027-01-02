@@ -86,15 +86,23 @@ Una TV vinculada SHALL continuar vinculada després de recarregar-se o reiniciar
 - **THEN** torna a mostrar la vista de la partida amb els controls sense demanar un codi nou
 
 ### Requirement: Revocació en tancar la partida
-El token de control SHALL deixar de ser vàlid quan la partida es tanca o acaba, i la TV SHALL tornar a mostrar un codi de vinculació nou.
+Quan una partida queda `finished`, la sessió SmartTV SHALL continuar vinculada en només lectura per mostrar la pantalla final, i SHALL deixar d'autoritzar qualsevol acció de control. La TV SHALL crear una vinculació nova quan l'usuari demani una partida nova.
 
 #### Scenario: Partida tancada
 - **WHEN** l'organitzador tanca la partida
-- **THEN** el token deixa de ser vàlid i la TV mostra un codi nou
+- **THEN** la TV conserva la sessió i mostra la pantalla final amb la classificació
 
 #### Scenario: Ús després del tancament
 - **WHEN** la TV intenta una acció amb un token d'una partida tancada
 - **THEN** la petició es rebutja
+
+#### Scenario: Nova partida des de la TV
+- **WHEN** l'usuari prem «Nova partida» a la pantalla final de la TV
+- **THEN** la TV descarta la vinculació acabada i mostra un codi nou per vincular la pròxima partida
+
+#### Scenario: Partida eliminada o sessió revocada
+- **WHEN** la partida desapareix o la sessió és revocada explícitament
+- **THEN** la TV descarta la vinculació i mostra un codi nou
 
 ### Requirement: Control concurrent
 L'organitzador i la TV vinculada SHALL poder controlar la mateixa partida alhora, i l'estat resultant SHALL ser coherent per als dos.

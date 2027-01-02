@@ -18,6 +18,7 @@ const expected = [
   'createHitsterCard',
   'drawSong',
   'editHitsterHitsData',
+  'finalResultsFor',
   'getGameView',
   'getLyrics',
   'getSongs',

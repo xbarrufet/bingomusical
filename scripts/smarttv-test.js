@@ -18,7 +18,7 @@ async function call(base, path, body, method = 'POST', headers = {}) {
     body: body ? JSON.stringify(body) : undefined
   });
   const raw = await response.text();
-  let data = {};
+  let data;
   try {
     data = raw ? JSON.parse(raw) : {};
   } catch {
@@ -130,15 +130,19 @@ async function main() {
     assert.ok(screen.raw.includes('<html'));
     assert.strictEqual((await call(base, `/api/games/${game.id}?view=screen`, null, 'GET')).status, 200);
 
-    // Tancament: la partida acaba, el token deixa d'actuar i la TV torna a haver de demanar un codi.
+    // Tancament: la TV conserva la vinculació només de lectura per mostrar els resultats.
     assert.strictEqual((await call(base, `/api/games/${game.id}/close`)).data.status, 'finished');
     assert.strictEqual((await call(base, `/api/games/${game.id}/reveal`, {}, 'POST', tvHeaders(tv))).status, 409);
-    const revoked = await call(base, `/api/tv/sessions/${tv.sessionId}`, null, 'GET', { 'X-TV-Secret': tv.secret });
-    assert.strictEqual(revoked.data.status, 'expired');
-    assert.ok(!tvSessions.has(tv.sessionId));
+    const finished = await call(base, `/api/tv/sessions/${tv.sessionId}`, null, 'GET', { 'X-TV-Secret': tv.secret });
+    assert.deepStrictEqual({ status: finished.data.status, gameId: finished.data.gameId }, { status: 'finished', gameId: game.id });
+    assert.ok(tvSessions.has(tv.sessionId), 'la sessió continua disponible per a lectura dels resultats');
+    assert.strictEqual((await call(base, `/api/games/${game.id}?view=screen`, null, 'GET', tvHeaders(tv))).data.status, 'finished');
     assert.strictEqual((await call(base, `/api/games/${other.id}/reveal`, {}, 'POST', tvHeaders(tv))).status, 403);
     const next = (await call(base, '/api/tv/sessions')).data;
-    assert.ok(next.sessionId !== tv.sessionId && /^[A-HJ-KM-NP-Z2-9]{6}$/.test(next.code));
+    assert.ok(
+      next.sessionId !== tv.sessionId && /^[A-HJ-KM-NP-Z2-9]{6}$/.test(next.code),
+      'la TV pot iniciar una vinculació explícita nova'
+    );
     console.log(`SmartTV test OK · partida ${game.id}`);
   } finally {
     server.close();

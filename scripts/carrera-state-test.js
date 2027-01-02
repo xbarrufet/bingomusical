@@ -43,7 +43,10 @@ test('Carrera queues buzzers while paused, preserves order, and does not add a p
     state.queue.map(item => item.playerId),
     ['p1', 'p2']
   );
+  assert.deepEqual(state.playerNames, { p1: 'Laia', p2: 'Pau' });
   assert.equal(state.queue[1].elapsedMs, 4000);
+  const next = startCarreraRound(state, { number: 3, title: 'Next track' }, 8000);
+  assert.deepEqual(next.playerNames, { p1: 'Laia', p2: 'Pau' });
 });
 
 test('An incorrect answer hands off to the next buzzer and resumes only when the queue is empty', () => {

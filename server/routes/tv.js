@@ -21,12 +21,12 @@ async function handle(req, res, url) {
     if (!session) return send(res, 200, { status: 'expired' }, noStore);
     if (!session.gameId) return send(res, 200, { status: 'pending', code: session.code, expiresAt: session.expiresAt }, noStore);
     const game = await findGame(session.gameId);
-    // Quan la partida desapareix o es tanca, la vinculació es revoca i la TV en demana una de nova.
-    if (!game || game.status === 'finished') {
+    // Una partida acabada conserva la vinculació en només lectura perquè la TV pugui mostrar els resultats.
+    if (!game) {
       await deleteTvSession(session.id);
       return send(res, 200, { status: 'expired' }, noStore);
     }
-    return send(res, 200, { status: 'paired', gameId: game.id }, noStore);
+    return send(res, 200, { status: game.status === 'finished' ? 'finished' : 'paired', gameId: game.id }, noStore);
   }
   return false;
 }

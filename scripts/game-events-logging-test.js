@@ -123,7 +123,7 @@ async function main() {
 
     // Tancament amb la pausa de Spotify fallida: es tanca igualment i queda un warn
     spotifyState.failPause = true;
-    assert.strictEqual((await call(base, `/api/games/${id}/close`, {})).status, 200);
+    assert.strictEqual((await call(base, `/api/games/${id}/close`, { winnerPlayerId: ana.player.id })).status, 200);
     spotifyState.failPause = false;
     const pauseFailed = events('game.spotify_pause_failed')[0];
     assert.strictEqual(pauseFailed.level, 'warn');

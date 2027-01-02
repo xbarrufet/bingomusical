@@ -1,4 +1,5 @@
 import { api, json } from '/js/core/api.js';
+import { renderAdminFinalResults } from '/js/core/dom.js';
 import { adminUrl, app, isAdminPc } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
@@ -61,6 +62,12 @@ export async function carreraAdminView(id, first) {
     state.game = data;
     document.querySelector('.admin-page')?.setAttribute('data-game-state', data.status);
     window.deviceSelectorUpdate?.(data);
+    if (data.status === 'finished') {
+      closed = true;
+      if (poll.timer) clearInterval(poll.timer);
+      renderAdminFinalResults(data.finalResults);
+      return;
+    }
     const roundSong = data.round?.song;
     renderAdminConsoleSong({ title: roundSong?.title, artist: roundSong?.artist, year: roundSong?.year, image: roundSong?.cover, number: data.round?.playlistNumber });
     setAdminConsolePause({ paused: data.carrera?.status === 'paused', disabled: !['playing', 'paused'].includes(data.carrera?.status) });
@@ -117,7 +124,7 @@ export async function carreraAdminView(id, first) {
 
   render(game);
   mountDeviceSelector(id, game);
-  mountAdminConsoleTvControls(id);
+  mountAdminConsoleTvControls(id, game);
   mountAdminConsolePause(async button => {
     button.disabled = true;
     try {

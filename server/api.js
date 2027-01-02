@@ -21,7 +21,7 @@ async function api(req, res, url) {
       {
         ok: true,
         service: 'bingo-musical',
-        environment: process.env.VERCEL_ENV || 'local',
+        environment: process.env.ENVIRONMENT || process.env.VERCEL_ENV || 'local',
         commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
         timestamp: new Date().toISOString()
       },

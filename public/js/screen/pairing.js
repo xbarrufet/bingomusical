@@ -34,7 +34,7 @@ export function pairTvDialog(id) {
     const code = input.value.trim().toUpperCase();
     if (!code) { message.textContent = 'Escriu el codi que mostra la TV.'; return; }
     go.disabled = true; message.textContent = 'Vinculant…';
-    try { await api(`/api/games/${encodeURIComponent(id)}/tv/pair`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) }); message.textContent = 'TV vinculada. Ja pots controlar la partida amb el comandament.'; input.disabled = true; go.hidden = true; overlay.querySelector('#tv-pair-close').textContent = 'Fet'; }
+    try { await api(`/api/games/${encodeURIComponent(id)}/tv/pair`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) }); close(); }
     catch (error) { message.textContent = error.message; go.disabled = false; input.focus(); input.select(); }
   };
   go.addEventListener('click', submit);

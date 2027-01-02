@@ -12,7 +12,7 @@ const { publicGame, createCard, syncDrawnMarks } = core;
 const { loadSpotifyPlaylist, playSpotifySong, pauseSpotify, resumeSpotify, listSpotifyDevices } = require('./spotify-service');
 const { ensureLyrics, lyricsMode, lyricsPayload, prefetchBatch } = require('../lyrics/lyrics');
 const { startPlayback, pausePlayback, resumePlayback, setOffset } = require('../lyrics/playback');
-const { currentRound, isRevealed, pauseRoundTimer, resumeRoundTimer, startRound } = require('../rounds');
+const { currentRound, hitsterOf, isRevealed, pauseRoundTimer, resumeRoundTimer, startRound } = require('../rounds');
 const { familyOf, getGame, maxPlayersFor, normalizePlaylistDisplay, playlistLimitsFor } = require('../games-catalog');
 const { GameError, fail } = require('./errors');
 const { gameLog, sourceOf, logCardGenerated } = require('./game-log');
@@ -75,10 +75,27 @@ const familyHandlers = game => FAMILIES[familyOf(game)];
 async function getGameView(game, audience, options = {}) {
   if (audience === 'screen') await syncPlayback(game);
   if (await familyHandlers(game)?.tick(game)) await saveGame(game);
-  const view = publicGame(game, audience, options);
+  let carrera = null;
   if (game.gameType === 'carrera') {
     const stored = await getCarreraState(game.id);
-    const carrera = stored?.state || initialCarreraState();
+    carrera = stored?.state || initialCarreraState();
+    if (game.status === 'finished' && !game.finalResults?.players?.length) {
+      const recovered = finalResultsFor(game, carrera);
+      if (recovered.players.length) {
+        game.finalResults = recovered;
+        await saveGame(game);
+      }
+    }
+  }
+  if (game.status === 'finished' && game.gameType !== 'carrera' && game.gameType !== 'discovery' && !game.finalResults?.players?.length) {
+    const recovered = finalResultsFor(game);
+    if (recovered.players.length) {
+      game.finalResults = recovered;
+      await saveGame(game);
+    }
+  }
+  const view = publicGame(game, audience, options);
+  if (game.gameType === 'carrera') {
     view.carrera = publicCarreraState(game, carrera, audience);
     view.paused = ['answering', 'won', 'paused'].includes(carrera.status);
   }
@@ -199,7 +216,67 @@ function getSongs(game) {
   return { status: game.status, onlyDiscovered, songs };
 }
 
-async function closeGame(game, organizer) {
+function finalResultsFor(game, carreraState = null, winnerPlayerId = null) {
+  if (game.gameType === 'discovery')
+    return { gameType: game.gameType, players: game.players.map(player => ({ playerId: player.id, name: player.name })) };
+
+  const playersById = new Map(game.players.map(player => [player.id, { playerId: player.id, name: player.name }]));
+  const scores = new Map(game.players.map(player => [player.id, 0]));
+  if (game.gameType === 'carrera') {
+    for (const [playerId, name] of Object.entries(carreraState?.playerNames || {})) {
+      if (!playersById.has(playerId)) playersById.set(playerId, { playerId, name });
+    }
+    for (const [playerId, score] of Object.entries(carreraState?.scores || {})) {
+      if (!playersById.has(playerId))
+        playersById.set(playerId, { playerId, name: carreraState?.playerNames?.[playerId] || `Jugador-${playersById.size + 1}` });
+      scores.set(playerId, Number(score) || 0);
+    }
+    for (const playerId of playersById.keys()) scores.set(playerId, Number(carreraState?.scores?.[playerId]) || 0);
+  } else if (familyOf(game) === 'hitster') {
+    const answersFound = new Set();
+    for (const round of game.rounds || []) {
+      for (const answer of hitsterOf(round)?.answers || []) {
+        const correct = answer.validatedCorrect ?? answer.correct;
+        if (correct === true) {
+          scores.set(answer.playerId, (scores.get(answer.playerId) || 0) + 1);
+          answersFound.add(answer.playerId);
+        }
+      }
+    }
+    for (const player of game.players) {
+      if (!answersFound.has(player.id)) scores.set(player.id, (game.hitster?.correctColors?.[player.id] || []).length);
+    }
+  } else {
+    const drawn = new Set((game.rounds || []).map(round => String(round.playlistNumber ?? round.number ?? '')));
+    for (const player of game.players) {
+      const cells = player.card?.cells || [];
+      const count = drawn.size
+        ? cells.filter(cell => !cell.empty && drawn.has(String(cell.number))).length
+        : cells.filter(cell => !cell.empty && cell.marked).length;
+      scores.set(player.id, count);
+    }
+  }
+
+  const players = [...playersById.values()]
+    .map(player => ({ ...player, score: scores.get(player.playerId) || 0 }))
+    .sort(
+      (a, b) =>
+        Number(b.playerId === winnerPlayerId) - Number(a.playerId === winnerPlayerId) || b.score - a.score || a.name.localeCompare(b.name)
+    );
+  const highScore = players[0]?.score;
+  const winners = winnerPlayerId
+    ? [winnerPlayerId]
+    : highScore === undefined
+      ? []
+      : players.filter(player => player.score === highScore).map(player => player.playerId);
+  return { gameType: game.gameType || 'bingo', players, winners };
+}
+
+async function closeGame(game, organizer, carreraState = null, winnerPlayerId = null) {
+  if (game.status === 'finished') return publicGame(game);
+  const requiresWinner = game.gameType !== 'discovery' && (familyOf(game) === 'bingo' || familyOf(game) === 'hitster');
+  if (requiresWinner && !game.players.some(player => player.id === winnerPlayerId))
+    fail(400, 'Selecciona un jugador guanyador de la partida', { field: 'winnerPlayerId' });
   if (game.status === 'playing') {
     try {
       await pauseSpotify(organizer.id);
@@ -207,7 +284,9 @@ async function closeGame(game, organizer) {
       gameLog(game).warn('game.spotify_pause_failed', { err: error });
     }
   }
+  if (game.gameType === 'carrera' && !carreraState) carreraState = (await getCarreraState(game.id))?.state || initialCarreraState();
   const songsDrawn = game.rounds.length;
+  game.finalResults = finalResultsFor(game, carreraState, winnerPlayerId);
   game.status = 'finished';
   game.paused = false;
   game.rounds = []; // els resultats de partides tancades no es guarden
@@ -449,11 +528,9 @@ async function resolveCarreraAnswer(game, data, organizer) {
   const reachedRoundLimit = game.config?.limitMode === 'rounds' && result.state.round >= game.config.limit;
   const reachedPointsLimit =
     game.config?.limitMode === 'points' && Math.max(0, ...Object.values(result.state.scores || {}).map(Number)) >= game.config.limit;
-  if ((reachedRoundLimit && (result.state.status === 'won' || result.resume)) || reachedPointsLimit) {
-    game.status = 'finished';
-    await saveGame(game);
-  }
-  const shouldResume = result.resume || result.state.status === 'won';
+  if ((reachedRoundLimit && (result.state.status === 'won' || result.resume)) || reachedPointsLimit)
+    await closeGame(game, organizer, result.state);
+  const shouldResume = game.status !== 'finished' && (result.resume || result.state.status === 'won');
   if (shouldResume) {
     try {
       await resumeSpotify(organizer.id, game.deviceId);
@@ -721,6 +798,7 @@ module.exports = {
   getGameView,
   getLyrics,
   getSongs,
+  finalResultsFor,
   createGame,
   closeGame,
   prefetchLyricsFor,
