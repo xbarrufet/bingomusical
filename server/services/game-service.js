@@ -217,7 +217,8 @@ function getSongs(game) {
 }
 
 function finalResultsFor(game, carreraState = null, winnerPlayerId = null) {
-  if (game.gameType === 'discovery') return { gameType: game.gameType, players: game.players.map(player => ({ playerId: player.id, name: player.name })) };
+  if (game.gameType === 'discovery')
+    return { gameType: game.gameType, players: game.players.map(player => ({ playerId: player.id, name: player.name })) };
 
   const playersById = new Map(game.players.map(player => [player.id, { playerId: player.id, name: player.name }]));
   const scores = new Map(game.players.map(player => [player.id, 0]));
@@ -226,7 +227,8 @@ function finalResultsFor(game, carreraState = null, winnerPlayerId = null) {
       if (!playersById.has(playerId)) playersById.set(playerId, { playerId, name });
     }
     for (const [playerId, score] of Object.entries(carreraState?.scores || {})) {
-      if (!playersById.has(playerId)) playersById.set(playerId, { playerId, name: carreraState?.playerNames?.[playerId] || `Jugador-${playersById.size + 1}` });
+      if (!playersById.has(playerId))
+        playersById.set(playerId, { playerId, name: carreraState?.playerNames?.[playerId] || `Jugador-${playersById.size + 1}` });
       scores.set(playerId, Number(score) || 0);
     }
     for (const playerId of playersById.keys()) scores.set(playerId, Number(carreraState?.scores?.[playerId]) || 0);
@@ -257,11 +259,16 @@ function finalResultsFor(game, carreraState = null, winnerPlayerId = null) {
 
   const players = [...playersById.values()]
     .map(player => ({ ...player, score: scores.get(player.playerId) || 0 }))
-    .sort((a, b) => Number(b.playerId === winnerPlayerId) - Number(a.playerId === winnerPlayerId) || b.score - a.score || a.name.localeCompare(b.name));
+    .sort(
+      (a, b) =>
+        Number(b.playerId === winnerPlayerId) - Number(a.playerId === winnerPlayerId) || b.score - a.score || a.name.localeCompare(b.name)
+    );
   const highScore = players[0]?.score;
   const winners = winnerPlayerId
     ? [winnerPlayerId]
-    : highScore === undefined ? [] : players.filter(player => player.score === highScore).map(player => player.playerId);
+    : highScore === undefined
+      ? []
+      : players.filter(player => player.score === highScore).map(player => player.playerId);
   return { gameType: game.gameType || 'bingo', players, winners };
 }
 
@@ -521,7 +528,8 @@ async function resolveCarreraAnswer(game, data, organizer) {
   const reachedRoundLimit = game.config?.limitMode === 'rounds' && result.state.round >= game.config.limit;
   const reachedPointsLimit =
     game.config?.limitMode === 'points' && Math.max(0, ...Object.values(result.state.scores || {}).map(Number)) >= game.config.limit;
-  if ((reachedRoundLimit && (result.state.status === 'won' || result.resume)) || reachedPointsLimit) await closeGame(game, organizer, result.state);
+  if ((reachedRoundLimit && (result.state.status === 'won' || result.resume)) || reachedPointsLimit)
+    await closeGame(game, organizer, result.state);
   const shouldResume = game.status !== 'finished' && (result.resume || result.state.status === 'won');
   if (shouldResume) {
     try {

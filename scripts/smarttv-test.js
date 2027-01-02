@@ -139,7 +139,10 @@ async function main() {
     assert.strictEqual((await call(base, `/api/games/${game.id}?view=screen`, null, 'GET', tvHeaders(tv))).data.status, 'finished');
     assert.strictEqual((await call(base, `/api/games/${other.id}/reveal`, {}, 'POST', tvHeaders(tv))).status, 403);
     const next = (await call(base, '/api/tv/sessions')).data;
-    assert.ok(next.sessionId !== tv.sessionId && /^[A-HJ-KM-NP-Z2-9]{6}$/.test(next.code), 'la TV pot iniciar una vinculació explícita nova');
+    assert.ok(
+      next.sessionId !== tv.sessionId && /^[A-HJ-KM-NP-Z2-9]{6}$/.test(next.code),
+      'la TV pot iniciar una vinculació explícita nova'
+    );
     console.log(`SmartTV test OK · partida ${game.id}`);
   } finally {
     server.close();
