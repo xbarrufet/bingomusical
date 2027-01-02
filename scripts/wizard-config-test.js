@@ -11,6 +11,7 @@ const check = (input, songCount) => bingo.validate(bingo.normalizeConfig(input),
 
 function unit() {
   assert.deepStrictEqual(bingo.normalizeConfig({}), { rows: 3, columns: 9, numbersPerRow: 5, lyrics: 'after-reveal' });
+  assert.deepStrictEqual(getGame('carrera').normalizeConfig({}), { lyrics: 'after-reveal', limitMode: 'points', limit: 100 });
   assert.deepStrictEqual(check({}), []);
   assert.deepStrictEqual(check({ columns: 5, numbersPerRow: 6 }), ['numbersPerRow']);
   assert.deepStrictEqual(check({ rows: 1 }), ['numbersPerRow']);
@@ -29,6 +30,7 @@ function unit() {
     false
   );
   assert.strictEqual(catalog.games.find(game => game.id === 'hitster-hits').available, true);
+  assert.strictEqual(catalog.games.find(game => game.id === 'carrera').available, true);
 
   const songs = Array.from({ length: 60 }, (_, index) => ({ title: `T${index}`, artist: 'A', number: index + 1 }));
   const build = config => createCard({ id: 'X', gameType: 'bingo', config, playlist: { songs }, drawn: [] }, 'p1');

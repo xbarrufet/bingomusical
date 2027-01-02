@@ -1,6 +1,8 @@
 // Arrencada: tria la vista segons la ruta i els paràmetres de la URL.
 import { authLoadingEnabled, restoreOAuthSession, home } from '/admin-home.js';
+import { api } from '/js/core/api.js';
 import { hostView } from '/js/admin/host.js';
+import { carreraHomeView } from '/js/admin/carrera.js';
 import { settingsHitsView, settingsView } from '/js/admin/settings.js';
 import { wizardView } from '/js/admin/wizard.js';
 import { hideLoading, showLoading } from '/js/core/dom.js';
@@ -24,6 +26,11 @@ const pendingLoginFlow = isAdminEntry && authLoadingEnabled && (sessionStorage.g
     if (isSmartTvEntry) await smartTvView();
     else if (isPlayerEntry) { if (room && await songListView(room)) return; if (room) await mobileView(room); else await playerHome(); }
     else if (isAdminPc && pathname === '/settings') await settingsView();
+    else if (isAdminPc && pathname === '/admin/carrera') {
+      const organizer = await api('/api/auth/me');
+      if (!organizer.authenticated) await home();
+      else await carreraHomeView();
+    }
     // `/settings/music` era l'adreça antiga del catàleg de Hits: pot estar en favorits i redirigeix a la nova.
     else if (isAdminPc && (pathname === '/settings/hits' || pathname === '/settings/music')) {
       if (pathname === '/settings/music') history.replaceState(null, '', `/settings/hits${location.search}${location.hash}`);

@@ -17,6 +17,7 @@ function recapText(data) {
   const playlistName = data.playlist?.name || 'Playlist de Spotify';
   if (data.gameType === 'hitster-bso') return `Hitster BSO · ${difficultyLabel(config)} · ${config.songSeconds} segons · Catàleg Hitster`;
   if (data.gameType === 'hitster-hits') return `Hitster Hits · ${difficultyLabel(config)} · ${config.songSeconds} segons · ${playlistName}`;
+  if (data.gameType === 'carrera') return `Carrera · ${playlistName}`;
   return `Bingo · ${config.rows}×${config.columns} · ${config.numbersPerRow} cançons per fila · ${playlistName}`;
 }
 
@@ -66,7 +67,7 @@ export function renderStep3(w) {
     w.starting = true;
     button.disabled = true;
     button.textContent = 'Iniciant...';
-    status.textContent = 'Preparant els cartrons...';
+    status.textContent = w.game?.gameType === 'carrera' ? 'Preparant la cursa...' : 'Preparant els cartrons...';
     try {
       await api(`/api/games/${id}/start`, json({}));
       location.href = adminUrl(`?admin=${encodeURIComponent(id)}`);

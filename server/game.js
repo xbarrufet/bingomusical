@@ -8,9 +8,10 @@ const { currentRound, isRevealed, hitsterOf } = require('./rounds');
 
 // Ronda pública: la mateixa forma per a tots els jocs. El jugador només en veu el número i l'estat; la cançó només es
 // veu un cop revelada (l'administrador la veu sempre).
-function publicRound(round, audience) {
+function publicRound(round, audience, gameType) {
   const base = { number: round.number, playlistNumber: round.playlistNumber ?? round.number, status: round.status };
-  if (audience === 'player') return base;
+  if (audience === 'player')
+    return gameType === 'carrera' && isRevealed(round) ? { ...base, song: round.song } : base;
   return {
     id: round.id,
     ...base,
@@ -22,7 +23,7 @@ function publicRound(round, audience) {
 }
 
 function publicGame(game, audience = 'admin', { playerId = null, tv = false } = {}) {
-  const rounds = (game.rounds || []).map(round => publicRound(round, audience));
+  const rounds = (game.rounds || []).map(round => publicRound(round, audience, game.gameType));
   const players = game.players.map(({ joinTokenHash, connectedAt, lastSeenAt, ...player }) => player);
   const result = {
     id: game.id,

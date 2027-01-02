@@ -643,3 +643,48 @@ button.hitster-state-badge.is-toggle:disabled { opacity:.5; }
 @media (max-width:500px) { .home-logo-link img, .wizard-brand img, .admin-brand img { width:60px; height:60px; } }
 .lyrics-preview { max-height: 20vh; overflow: auto; margin: 8px 0; padding: 8px 10px; white-space: pre-wrap; font: inherit; font-size: .9rem; color: var(--muted, inherit); background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 8px; }
 .bso-result small { display: block; }
+.carrera-admin-page, .carrera-player-page { display:grid; gap:18px; }
+.carrera-admin-page .admin-head { align-items:end; }
+.carrera-admin-panel, .carrera-player-panel { display:grid; gap:18px; }
+.carrera-latency { font-size:.78rem; }
+.carrera-create-form { display:grid; gap:12px; margin-top:20px; }
+.carrera-create-form select { min-height:48px; padding:12px; color:var(--text); background:#14131a; border:1px solid var(--line); border-radius:12px; }
+.carrera-lobby, .carrera-round-state { display:grid; gap:14px; }
+.carrera-lobby h2, .carrera-round-state h2 { margin:0; }
+.carrera-lobby a, .carrera-admin-page a:not(.button) { color:var(--lime); }
+.carrera-players { display:flex; flex-wrap:wrap; gap:8px; }
+.carrera-player-chip { padding:8px 12px; border:1px solid var(--line); border-radius:99px; opacity:.5; }
+.carrera-player-chip.is-connected { border-color:var(--lime); opacity:1; }
+.carrera-admin-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.carrera-answering { display:grid; gap:5px; padding:20px; background:rgba(216,255,62,.09); border:1px solid rgba(216,255,62,.35); border-radius:16px; }
+.carrera-answering span, .carrera-answering small, .carrera-admin-note, .carrera-player-hint { color:var(--muted); }
+.carrera-answering strong { font-size:clamp(1.7rem,5vw,3rem); }
+.carrera-queue { display:grid; gap:8px; padding-left:28px; }
+.carrera-queue li { padding:10px 12px; background:#14131a; border:1px solid var(--line); border-radius:10px; }
+.carrera-queue li.is-current { border-color:var(--lime); }
+.carrera-score-panel { display:grid; gap:9px; }
+.carrera-score-row { display:flex; justify-content:space-between; gap:12px; padding:10px 12px; border-bottom:1px solid var(--line); }
+.carrera-score-row b { color:var(--lime); white-space:nowrap; }
+.carrera-player-page { max-width:620px; }
+.carrera-player-panel { text-align:center; }
+.carrera-live-status { min-height:2em; font-weight:800; font-size:1.15rem; }
+.carrera-buzz-button { width:100%; min-height:38vh; padding:24px; color:#111; background:var(--lime); border:0; border-radius:26px; font-size:clamp(2rem,9vw,4.5rem); font-weight:1000; letter-spacing:-.06em; box-shadow:0 12px 40px rgba(216,255,62,.18); touch-action:manipulation; }
+.carrera-buzz-button:disabled { color:var(--muted); background:#25242b; box-shadow:none; }
+.carrera-player-hint { margin:0; font-size:.85rem; }
+.carrera-screen-page .screen-state-label { display:none; }
+.carrera-screen-page .screen-status { grid-template-rows:25fr 75fr; }
+.carrera-screen-page .screen-reveal:not(.revealed) { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+.carrera-screen-page .screen-game-side { min-height:0; width:100%; overflow:auto; }
+.carrera-tv-queue,.carrera-tv-scoreboard { width:100%; height:100%; min-height:0; display:flex; flex-direction:column; gap:12px; }
+.carrera-tv-queue h2,.carrera-tv-scoreboard h2 { margin:0; color:var(--lime); font-size:clamp(1.2rem,2vw,2rem); }
+.carrera-tv-current { min-height:0; display:grid; gap:5px; }
+.carrera-tv-current:empty { display:none; }
+.carrera-tv-current span { color:var(--muted); font-size:clamp(.8rem,1.2vw,1.1rem); }
+.carrera-tv-current strong { color:var(--lime); font-size:clamp(1.4rem,3vw,3rem); }
+.carrera-tv-queue ol { flex:1; min-height:0; overflow:auto; margin:0; padding-left:1.7em; display:grid; align-content:start; gap:8px; }
+.carrera-tv-queue li { padding:clamp(7px,1vw,14px); border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.035); font-size:clamp(.9rem,1.35vw,1.3rem); }
+.carrera-tv-queue li.is-current { border-color:var(--lime); }
+.carrera-tv-scores { display:grid; gap:10px; }
+.carrera-tv-score { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:clamp(10px,1.3vw,18px); border-bottom:1px solid var(--line); font-size:clamp(1rem,1.55vw,1.5rem); }
+.carrera-tv-score b { color:var(--lime); white-space:nowrap; }
+@media (max-width:760px) { .carrera-buzz-button { min-height:34vh; } }

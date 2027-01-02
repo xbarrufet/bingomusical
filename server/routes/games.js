@@ -90,6 +90,8 @@ async function route(req, res, url) {
   const action =
     parts[3] === 'lyrics' || parts[3] === 'tv'
       ? `${parts[3]}/${parts[4]}`
+      : parts[3] === 'carrera'
+        ? `${parts[3]}/${parts[4]}`
       : parts[3] === 'hitster'
         ? `${parts[3]}/${parts[4]}${parts[5] ? `/${parts[5]}` : ''}`
         : parts[3];
@@ -117,6 +119,7 @@ async function route(req, res, url) {
   if (action === 'join') return send(res, 200, await service.joinGame(game, await body(req)));
   if (action === 'heartbeat') return send(res, 200, await service.heartbeat(game, await body(req)));
   if (action === 'mark') return send(res, 200, await service.markCell(game, await body(req)));
+  if (action === 'carrera/buzz') return send(res, 200, await service.buzzCarrera(game, await body(req)));
   if (action === 'hitster/answer') {
     const data = await body(req);
     if (!(await service.touchParticipant(game.id, data.playerId, data.joinToken)))
@@ -135,6 +138,8 @@ async function route(req, res, url) {
     return send(res, 200, { paired: true });
   }
   if (action === 'lyrics/prefetch') return send(res, 200, await service.prefetchLyricsFor(game, await body(req), organizer));
+  if (action === 'carrera/resolve') return send(res, 200, await service.resolveCarreraAnswer(game, await body(req), organizer));
+  if (action === 'carrera/next') return send(res, 200, await service.nextCarreraSong(game, organizer));
   if (action === 'hitster/round') return send(res, 200, await service.startHitsterRound(game, organizer));
   if (action === 'hitster/resolve' || action === 'hitster/validate')
     return send(res, 200, await service.resolveHitsterAnswer(game, await body(req)));

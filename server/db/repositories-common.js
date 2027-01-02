@@ -15,6 +15,7 @@ function playlistFromSnapshot(snapshot) {
 function hydrateGame(gameRow, participantRows, cardRows) {
   const gameType = canonicalGameType(gameRow.game_type || 'bingo');
   const config = configForGame({ gameType, config: gameRow.game_config });
+  const playlist = playlistFromSnapshot(gameRow.playlist_snapshot);
   const cards = new Map(cardRows.map(row => [row.participant_id, row.cells]));
   return normalizeRoundStatus({
     id: gameRow.id,
@@ -24,9 +25,9 @@ function hydrateGame(gameRow, participantRows, cardRows) {
     config,
     deviceId: gameRow.game_config?.deviceId || null,
     playlistDisplay: gameRow.game_config?.playlistDisplay || { show: false, onlyDiscovered: false },
-    playlist: playlistFromSnapshot(gameRow.playlist_snapshot),
+    playlist,
     cardFields: gameRow.card_fields || ['number', 'title', 'artist'],
-    maxSongs: playlistFromSnapshot(gameRow.playlist_snapshot).songs?.length || 0,
+    maxSongs: playlist.songs?.length || Number(playlist.songCount) || 0,
     status: gameRow.status,
     rounds: Array.isArray(gameRow.rounds) ? gameRow.rounds : [],
     paused: Boolean(gameRow.paused),

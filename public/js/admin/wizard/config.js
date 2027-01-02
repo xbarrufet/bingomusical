@@ -1,5 +1,5 @@
 // Valors per defecte, validació del formulari i dades de la petició de creació. Sense DOM: es pot provar sol.
-import { isDiscovery, isHitster } from '/js/admin/wizard/state.js';
+import { isCarrera, isDiscovery, isHitster } from '/js/admin/wizard/state.js';
 
 const bounded = (value, min, max, fallback) => {
   const number = Number(value);
@@ -18,8 +18,8 @@ export function applyCatalogDefaults(w) {
   const columns = bounded(bingo.columns, 5, 9, 9);
   const numbersPerRow = Math.min(bounded(bingo.numbersPerRow, 5, 9, 5), columns);
   w.hitsterDefaultSeconds = hitster.songSeconds;
-  // El camp «Temps» és compartit: cada família (Bingo o Hitster) recorda el seu valor; Hitster surt amb el per defecte.
-  w.secondsByFamily = { bingo: '', hitster: String(hitster.songSeconds) };
+  // El camp «Temps» és compartit: cada família recorda el seu valor; Hitster surt amb el per defecte.
+  w.secondsByFamily = { bingo: '', hitster: String(hitster.songSeconds), carrera: '' };
   w.discoveryLimitDefault = discovery.defaults.songLimitEnabled ?? true;
   w.playlistDisplay = { ...discovery.playlistDisplay };
   w.config = {
@@ -29,6 +29,8 @@ export function applyCatalogDefaults(w) {
     difficulty: hitster.difficulty,
     songLimitEnabled: false,
     songLimit: String(discovery.defaults.songLimit ?? 90),
+    limitMode: 'points',
+    limit: '100',
     roundSeconds: w.secondsByFamily.bingo
   };
 }
@@ -81,6 +83,12 @@ function bingoErrors(w) {
 
 // Errors del formulari del pas 1, per camp; objecte buit si és vàlid.
 export function configErrors(w) {
+  if (isCarrera(w)) {
+    const limit = parse(w.config.limit);
+    return ['points', 'rounds'].includes(w.config.limitMode) && Number.isInteger(limit) && limit >= 1 && limit <= 999
+      ? {}
+      : { limit: 'Introdueix un límit entre 1 i 999' };
+  }
   if (isDiscovery(w)) return discoveryErrors(w);
   if (isHitster(w)) return hitsterErrors(w);
   return bingoErrors(w);
@@ -88,6 +96,7 @@ export function configErrors(w) {
 
 // Motiu pel qual una playlist no serveix per a la configuració actual, o cadena buida.
 export function playlistIssue(w, item) {
+  if (isCarrera(w)) return '';
   if (isDiscovery(w)) return '';
   const { rows, columns, numbersPerRow } = numericConfig(w);
   const limit = w.config.songLimitEnabled ? parse(w.config.songLimit) : NaN;
@@ -99,6 +108,7 @@ export function playlistIssue(w, item) {
 
 // Configuració que s'envia al servidor en crear la partida amb una playlist.
 export function playlistGameConfig(w) {
+  if (isCarrera(w)) return { lyrics: 'after-reveal', limitMode: w.config.limitMode, limit: parse(w.config.limit) };
   return {
     ...(isDiscovery(w) ? {} : numericConfig(w)),
     ...(isHitster(w) ? { difficulty: w.config.difficulty } : {}),

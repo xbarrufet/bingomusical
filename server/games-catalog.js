@@ -205,6 +205,32 @@ const games = {
     normalizeConfig: discoveryNormalize,
     validate: discoveryValidate
   },
+  carrera: {
+    id: 'carrera',
+    family: 'carrera',
+    name: 'Carrera',
+    playlistLimits: () => null,
+    description: 'Endevina la cançó prement el polsador abans que la resta.',
+    available: true,
+    hidden: false,
+    usesPlayers: true,
+    defaults: () => ({ lyrics: DEFAULT_LYRICS_MODE, limitMode: 'points', limit: 100 }),
+    normalizeConfig: input => {
+      const source = input && typeof input === 'object' ? input : {};
+      return {
+        lyrics: source.lyrics || DEFAULT_LYRICS_MODE,
+        limitMode: ['points', 'rounds'].includes(source.limitMode) ? source.limitMode : 'points',
+        limit: source.limit === undefined || source.limit === null || source.limit === '' ? 100 : toInteger(source.limit)
+      };
+    },
+    validate: config => {
+      if (!LYRICS_MODES.includes(config.lyrics)) return [{ field: 'lyrics', message: 'El mode de lletra no és vàlid' }];
+      if (!['points', 'rounds'].includes(config.limitMode)) return [{ field: 'limitMode', message: 'Tria si el límit és per punts o rondes' }];
+      return Number.isInteger(config.limit) && config.limit >= 1 && config.limit <= 999
+        ? []
+        : [{ field: 'limit', message: 'El límit ha de ser un enter entre 1 i 999' }];
+    }
+  },
   hitster: {
     id: 'hitster',
     family: 'hitster',

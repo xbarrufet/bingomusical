@@ -8,9 +8,10 @@ import { poll, state } from '/js/core/state.js';
 import { deviceSelectorHtml, mountDeviceSelector } from '/js/device-selector.js';
 import { adminConsoleDashboard, adminConsoleFrame, mountAdminConsoleNext, mountAdminConsoleReveal, setAdminConsoleReveal, mountAdminConsolePause, mountAdminConsoleTvControls, renderAdminConsoleSong, setAdminConsoleNextDisabled, setAdminConsolePause } from '/js/admin/console.js';
 import { familyOf } from '/js/core/games.js';
+import { carreraAdminView } from '/js/admin/carrera.js';
 
 // Control propi de cada família; Bingo i Descobriment es resolen més avall.
-const ADMIN_VIEWS = { hitster: hitsterAdminView };
+const ADMIN_VIEWS = { hitster: hitsterAdminView, carrera: carreraAdminView };
 
 export async function hostView(id) {
   document.title = 'Control · Bingo Musical';

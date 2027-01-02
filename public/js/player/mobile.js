@@ -21,7 +21,7 @@ export async function mobileView(id = '', playerName = '') {
       } else if (game.players.some(p => p.id === savedPlayer)) {
         const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:savedPlayer, joinToken:sessionStorage.getItem(`bingo-token-${id}`)})});
         sessionStorage.setItem(`bingo-token-${id}`, joined.joinToken); state.player = joined.player; state.card = joined.card; state.game = joined.game; sessionStorage.setItem(ACTIVE_ROOM_KEY, id);
-        if (joined.card) renderCard(id); else renderWaiting(id);
+        await renderJoined(id, joined);
         return;
       }
     } catch { sessionStorage.removeItem(`bingo-player-${id}`); sessionStorage.removeItem(`bingo-token-${id}`); sessionStorage.removeItem(ACTIVE_ROOM_KEY); }
@@ -42,7 +42,7 @@ export async function mobileView(id = '', playerName = '') {
     try {
       const joined = await api(`/api/games/${encodeURIComponent(roomCode)}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})});
       sessionStorage.setItem(`bingo-player-${roomCode}`, joined.player.id); sessionStorage.setItem(`bingo-token-${roomCode}`, joined.joinToken); sessionStorage.setItem(ACTIVE_ROOM_KEY, roomCode); state.player = joined.player; state.card = joined.card; state.game = joined.game;
-      if (joined.card) renderCard(roomCode); else renderWaiting(roomCode);
+      await renderJoined(roomCode, joined);
     } catch (error) { if (/finalitzada/i.test(error.message)) return renderFinished(); setButtonFeedback(button, 'error', 'Torna-ho a provar'); document.querySelector('#mobile-error').innerHTML = `<div class="notice notice-error">${esc(error.message)}</div>`; liveMessage('#join-status', 'No s’ha pogut entrar a la sala.'); }
   });
 }
@@ -54,8 +54,17 @@ function forgetRoom(id) { sessionStorage.removeItem(`bingo-player-${id}`); sessi
 
 export async function playerHome() { await mobileView(room || sessionStorage.getItem(ACTIVE_ROOM_KEY) || ''); }
 
+async function renderJoined(id, joined) {
+  if (joined.game?.gameType === 'carrera' && joined.game.status === 'playing') {
+    const { renderCarreraPlayer } = await import('/js/player/carrera-player.js');
+    return renderCarreraPlayer(id, joined.game);
+  }
+  if (joined.card) return renderCard(id);
+  return renderWaiting(id);
+}
+
 function renderWaiting(id) {
   app.innerHTML = `<main class="mobile-page mobile-waiting" data-game-state="lobby"><div class="waiting-brand"><img src="/imgs/bingo_logo_icon.png" alt="" /><span>Bingo <em>Musical</em></span></div><div class="eyebrow">Sala ${esc(id)} · Entrada confirmada</div><h1 class="mobile-title"><span>${esc(state.player.name)}</span>, ets dins.</h1><p class="waiting-copy">La teva entrada està confirmada. Mantén aquesta pantalla oberta i espera que l’organitzador faci sonar la primera cançó.</p><div class="waiting-state" role="status" aria-live="polite"><span class="player-dot connected"></span>Connectat · Esperant l’inici</div><div class="waiting-loader" aria-hidden="true"><i></i><i></i><i></i></div>${exitButton()}</main>`;
   const joinToken = sessionStorage.getItem(`bingo-token-${id}`);
-  poll.timer = setInterval(async () => { try { const next = await api(`/api/games/${id}?view=player`); state.game = next; if (next.status === 'finished') return renderFinished(); await api(`/api/games/${id}/heartbeat`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); if (next.status === 'playing') { const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); state.player = joined.player; state.card = joined.card; state.game = joined.game; clearInterval(poll.timer); renderCard(id); } } catch {} }, 500);
+  poll.timer = setInterval(async () => { try { const next = await api(`/api/games/${id}?view=player`); state.game = next; if (next.status === 'finished') return renderFinished(); await api(`/api/games/${id}/heartbeat`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); if (next.status === 'playing') { const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); state.player = joined.player; state.card = joined.card; state.game = joined.game; clearInterval(poll.timer); await renderJoined(id, joined); } } catch {} }, 500);
 }
