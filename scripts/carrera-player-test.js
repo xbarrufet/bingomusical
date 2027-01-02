@@ -5,12 +5,15 @@ const { pathToFileURL } = require('node:url');
 const { registerHooks } = require('module');
 
 const publicUrl = pathToFileURL(path.join(__dirname, '..', 'public')).href;
-registerHooks({ resolve: (specifier, context, next) => next(specifier.startsWith('/js/') ? `${publicUrl}${specifier}` : specifier, context) });
+registerHooks({
+  resolve: (specifier, context, next) => next(specifier.startsWith('/js/') ? `${publicUrl}${specifier}` : specifier, context)
+});
 
 (async () => {
   const { bindCarreraBuzzInput } = await import('../public/js/player/carrera-input.js');
   const { carreraRankings } = await import('../public/js/core/carrera-presentation.js');
-  const { carreraHasSong, carreraPromptLabel, carreraScreenPhase, carreraScreenSolution } = await import('../public/js/screen/carrera-model.js');
+  const { carreraHasSong, carreraPromptLabel, carreraScreenPhase, carreraScreenSolution } =
+    await import('../public/js/screen/carrera-model.js');
   const listeners = new Map();
   const root = {
     addEventListener: (type, handler) => listeners.set(type, handler),
@@ -24,7 +27,9 @@ registerHooks({ resolve: (specifier, context, next) => next(specifier.startsWith
     ...extra
   });
   let presses = 0;
-  const unbind = bindCarreraBuzzInput(root, async () => { presses += 1; });
+  const unbind = bindCarreraBuzzInput(root, async () => {
+    presses += 1;
+  });
 
   await listeners.get('pointerdown')(event('pointerdown', { pointerType: 'mouse', isPrimary: true, button: 0 }));
   assert.equal(presses, 1, 'mouse press is sent on pointerdown');
@@ -37,8 +42,17 @@ registerHooks({ resolve: (specifier, context, next) => next(specifier.startsWith
   await listeners.get('keydown')(event('keydown', { key: 'ArrowDown' }));
   assert.equal(presses, 3, 'unrelated keys do not buzz');
   assert.deepEqual(
-    carreraRankings([{ id: 'b', name: 'Bia' }, { id: 'a', name: 'Ana' }], { b: 3 }),
-    [{ id: 'b', name: 'Bia', score: 3 }, { id: 'a', name: 'Ana', score: 0 }],
+    carreraRankings(
+      [
+        { id: 'b', name: 'Bia' },
+        { id: 'a', name: 'Ana' }
+      ],
+      { b: 3 }
+    ),
+    [
+      { id: 'b', name: 'Bia', score: 3 },
+      { id: 'a', name: 'Ana', score: 0 }
+    ],
     'the scoreboard uses the latest shared scores'
   );
   const lobby = { status: 'lobby', players: [{ id: 'a', name: 'Ana', connected: true }] };
@@ -47,12 +61,22 @@ registerHooks({ resolve: (specifier, context, next) => next(specifier.startsWith
   assert.equal(carreraHasSong(active), true);
   assert.equal(carreraScreenSolution(active), null, 'the TV does not reveal the song while it is playing');
   assert.match(carreraPromptLabel(active), /Cançó en marxa/);
-  const won = { ...active, carrera: { ...active.carrera, status: 'won' }, round: { playlistNumber: 1, song: { title: 'Track One', artist: 'Artist' } } };
+  const won = {
+    ...active,
+    carrera: { ...active.carrera, status: 'won' },
+    round: { playlistNumber: 1, song: { title: 'Track One', artist: 'Artist' } }
+  };
   assert.equal(carreraScreenSolution(won).title, 'Track One', 'the TV reveals after the correct answer');
 
   let release;
   button.disabled = false;
-  const stop = bindCarreraBuzzInput(root, () => new Promise(resolve => { release = resolve; }));
+  const stop = bindCarreraBuzzInput(
+    root,
+    () =>
+      new Promise(resolve => {
+        release = resolve;
+      })
+  );
   const pending = listeners.get('pointerdown')(event('pointerdown', { pointerType: 'touch', isPrimary: true, button: 0 }));
   await Promise.resolve();
   await listeners.get('pointerdown')(event('pointerdown', { pointerType: 'touch', isPrimary: true, button: 0 }));

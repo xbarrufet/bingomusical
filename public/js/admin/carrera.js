@@ -43,7 +43,6 @@ export async function carreraAdminView(id, first) {
     asideHtml: '<aside class="panel carrera-score-panel"><div class="eyebrow">Marcador</div><div id="carrera-scoreboard"></div></aside>',
     dashboardClass: 'has-aside carrera-console-dashboard',
     mainClass: 'carrera-console-main',
-    commonActions: true,
     reveal: true
   });
   app.innerHTML = adminConsoleFrame({

@@ -95,9 +95,9 @@ async function route(req, res, url) {
       ? `${parts[3]}/${parts[4]}`
       : parts[3] === 'carrera'
         ? `${parts[3]}/${parts[4]}`
-      : parts[3] === 'hitster'
-        ? `${parts[3]}/${parts[4]}${parts[5] ? `/${parts[5]}` : ''}`
-        : parts[3];
+        : parts[3] === 'hitster'
+          ? `${parts[3]}/${parts[4]}${parts[5] ? `/${parts[5]}` : ''}`
+          : parts[3];
   // Credencial de TV: es resol abans de qualsevol altra autorització perquè mai pugui actuar com a organitzador.
   let tvOrganizer = null;
   if (req.headers['x-tv-secret']) {
@@ -145,9 +145,9 @@ async function route(req, res, url) {
   if (action === 'carrera/pause' || action === 'carrera/resume' || action === 'carrera/next') {
     const result =
       action === 'carrera/pause'
-        ? await service.pauseCarreraGame(game, organizer)
+        ? await service.pauseGame(game, organizer)
         : action === 'carrera/resume'
-          ? await service.resumeCarreraGame(game, organizer)
+          ? await service.resumeGame(game, organizer)
           : await service.nextCarreraSong(game, organizer);
     return send(res, 200, tvOrganizer ? await service.getGameView(game, 'screen', { tv: true }) : result);
   }

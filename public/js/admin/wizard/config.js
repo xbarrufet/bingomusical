@@ -31,7 +31,6 @@ export function applyCatalogDefaults(w) {
     songLimit: String(discovery.defaults.songLimit ?? 90),
     limitMode: 'points',
     limit: '100',
-    carreraMode: 'standard',
     roundSeconds: w.secondsByFamily.bingo
   };
 }

@@ -15,7 +15,10 @@ function initialCarreraState() {
 }
 
 function activeElapsedMs(state, now = Date.now()) {
-  return Math.max(0, Number(state.elapsedMs) || 0) + (state.status === 'playing' && state.playStartedAt ? Math.max(0, now - state.playStartedAt) : 0);
+  return (
+    Math.max(0, Number(state.elapsedMs) || 0) +
+    (state.status === 'playing' && state.playStartedAt ? Math.max(0, now - state.playStartedAt) : 0)
+  );
 }
 
 function startCarreraRound(previous, song, now = Date.now()) {

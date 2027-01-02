@@ -175,7 +175,12 @@ async function createCarreraBsoGame(data, config, organizer) {
     rounds: [],
     paused: false,
     createdAt: Date.now(),
-    players: (Array.isArray(data.players) ? data.players : []).map(name => ({ id: crypto.randomUUID(), name: String(name).trim(), connected: false, card: null }))
+    players: (Array.isArray(data.players) ? data.players : []).map(name => ({
+      id: crypto.randomUUID(),
+      name: String(name).trim(),
+      connected: false,
+      card: null
+    }))
   };
   await saveGame(game);
   gameLog(game).info('game.created', { gameType: 'carrera', mode: 'bso', source: sourceOf(organizer), songCount: songs.length });
@@ -365,7 +370,9 @@ async function resumeCarreraGame(game, organizer) {
     await resumeSpotify(organizer.id, game.deviceId);
   } catch (error) {
     gameLog(game).warn('carrera.spotify_resume_failed', { err: error });
-    throw new GameError(502, 'No s’ha pogut reprendre Spotify. Revisa la reproducció abans de continuar.', { code: 'carrera_resume_failed' });
+    throw new GameError(502, 'No s’ha pogut reprendre Spotify. Revisa la reproducció abans de continuar.', {
+      code: 'carrera_resume_failed'
+    });
   }
   game.paused = false;
   if (game.playback) {
@@ -414,7 +421,11 @@ async function buzzCarrera(game, data) {
       await pauseSpotify(game.hostId, game.deviceId);
     } catch (error) {
       gameLog(game).warn('carrera.spotify_pause_failed', { playerId: player.id, err: error });
-      throw new GameError(502, 'No s’ha pogut pausar Spotify. La resposta ha quedat registrada; revisa la reproducció abans de continuar.', { code: 'carrera_pause_failed' });
+      throw new GameError(
+        502,
+        'No s’ha pogut pausar Spotify. La resposta ha quedat registrada; revisa la reproducció abans de continuar.',
+        { code: 'carrera_pause_failed' }
+      );
     }
   }
   if (result.pause && game.playback) {
@@ -436,7 +447,8 @@ async function resolveCarreraAnswer(game, data, organizer) {
     }
   }
   const reachedRoundLimit = game.config?.limitMode === 'rounds' && result.state.round >= game.config.limit;
-  const reachedPointsLimit = game.config?.limitMode === 'points' && Math.max(0, ...Object.values(result.state.scores || {}).map(Number)) >= game.config.limit;
+  const reachedPointsLimit =
+    game.config?.limitMode === 'points' && Math.max(0, ...Object.values(result.state.scores || {}).map(Number)) >= game.config.limit;
   if ((reachedRoundLimit && (result.state.status === 'won' || result.resume)) || reachedPointsLimit) {
     game.status = 'finished';
     await saveGame(game);
@@ -447,7 +459,9 @@ async function resolveCarreraAnswer(game, data, organizer) {
       await resumeSpotify(organizer.id, game.deviceId);
     } catch (error) {
       gameLog(game).warn('carrera.spotify_resume_failed', { err: error });
-      throw new GameError(502, 'No s’ha pogut reprendre Spotify. Revisa la reproducció abans de continuar.', { code: 'carrera_resume_failed' });
+      throw new GameError(502, 'No s’ha pogut reprendre Spotify. Revisa la reproducció abans de continuar.', {
+        code: 'carrera_resume_failed'
+      });
     }
     if (game.playback) {
       resumePlayback(game.playback, Date.now());
@@ -571,6 +585,7 @@ async function markCell(game, data) {
 }
 
 async function pauseGame(game, organizer) {
+  if (game.gameType === 'carrera') return pauseCarreraGame(game, organizer);
   noteFallback(game, await pauseSpotify(organizer.id, game.deviceId));
   const current = currentRound(game);
   if (familyHandlers(game)?.timerRuns(game)) pauseRoundTimer(current);
@@ -581,6 +596,7 @@ async function pauseGame(game, organizer) {
   return publicGame(game);
 }
 async function resumeGame(game, organizer) {
+  if (game.gameType === 'carrera') return resumeCarreraGame(game, organizer);
   noteFallback(game, await resumeSpotify(organizer.id, game.deviceId));
   resumeRoundTimer(currentRound(game));
   game.paused = false;
@@ -631,7 +647,12 @@ async function revealCarreraSong(game, organizer) {
   round.status = 'revealed';
   await saveGame(game);
   await emitCarreraChange(game, result.version);
-  gameLog(game).info('song.revealed', { number: round.number, playlistNumber: round.playlistNumber, title: round.song.title, source: sourceOf(organizer) });
+  gameLog(game).info('song.revealed', {
+    number: round.number,
+    playlistNumber: round.playlistNumber,
+    title: round.song.title,
+    source: sourceOf(organizer)
+  });
   return getGameView(game, 'admin');
 }
 
@@ -714,9 +735,6 @@ module.exports = {
   revealSong,
   drawSong,
   buzzCarrera,
-  pauseCarreraGame,
-  resumeCarreraGame,
-  revealCarreraSong,
   resolveCarreraAnswer,
   nextCarreraSong,
   setDevice,

@@ -5,7 +5,13 @@ process.env.SUPABASE_SECRET_KEY = '';
 process.env.SUPABASE_SERVICE_ROLE_KEY = '';
 const { carreraStates } = require('../server/state');
 const { getCarreraState, compareAndSwapCarreraState } = require('../server/db/carrera-state');
-const { initialCarreraState, startCarreraRound, enqueueBuzz, adjudicate, pointsForWrongAnswers } = require('../server/services/carrera-rules');
+const {
+  initialCarreraState,
+  startCarreraRound,
+  enqueueBuzz,
+  adjudicate,
+  pointsForWrongAnswers
+} = require('../server/services/carrera-rules');
 const { createCarreraPublisher } = require('../server/services/carrera-realtime');
 const { hydrateGame } = require('../server/db/repositories-common');
 
@@ -33,7 +39,10 @@ test('Carrera queues buzzers while paused, preserves order, and does not add a p
   state = enqueueBuzz(state, { id: 'p2', name: 'Pau' }, 6000).state;
   const duplicate = enqueueBuzz(state, { id: 'p2', name: 'Pau' }, 7000);
   assert.equal(duplicate.accepted, false);
-  assert.deepEqual(state.queue.map(item => item.playerId), ['p1', 'p2']);
+  assert.deepEqual(
+    state.queue.map(item => item.playerId),
+    ['p1', 'p2']
+  );
   assert.equal(state.queue[1].elapsedMs, 4000);
 });
 
@@ -72,7 +81,10 @@ test('Carrera publisher waits for the channel and emits only the version hint', 
     channel: name => ({
       name,
       subscribe: callback => queueMicrotask(() => callback('SUBSCRIBED')),
-      send: async event => { sent.push({ name, event }); return 'ok'; }
+      send: async event => {
+        sent.push({ name, event });
+        return 'ok';
+      }
     }),
     removeChannel: async () => {}
   };
@@ -84,14 +96,18 @@ test('Carrera publisher waits for the channel and emits only the version hint', 
 });
 
 test('Supabase hydration preserves the declared song count for an unloaded Spotify playlist', () => {
-  const game = hydrateGame({
-    id: 'A1B2C3',
-    game_type: 'carrera',
-    game_config: { lyrics: 'off' },
-    playlist_snapshot: { id: 'spotify-abc', name: 'Playlist', songCount: 48, songs: [] },
-    status: 'lobby',
-    rounds: [],
-    created_at: new Date().toISOString()
-  }, [], []);
+  const game = hydrateGame(
+    {
+      id: 'A1B2C3',
+      game_type: 'carrera',
+      game_config: { lyrics: 'off' },
+      playlist_snapshot: { id: 'spotify-abc', name: 'Playlist', songCount: 48, songs: [] },
+      status: 'lobby',
+      rounds: [],
+      created_at: new Date().toISOString()
+    },
+    [],
+    []
+  );
   assert.equal(game.maxSongs, 48);
 });

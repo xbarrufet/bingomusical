@@ -16,8 +16,8 @@ export function adminConsoleNextHtml({ reveal = false } = {}) {
   return `<div class="admin-console-actions ${reveal ? 'has-reveal' : ''}"><button class="button secondary admin-console-pause" id="admin-pause" type="button">⏸ Pausa</button>${revealButton}<button class="button primary draw-button" id="admin-next" type="button">Següent</button></div>`;
 }
 
-export function adminConsoleDashboard({ specificHtml = '', asideHtml = '', dashboardClass = 'is-solo', mainClass = '', reveal = false, commonActions = true }) {
-  return `<div class="admin-dashboard ${dashboardClass}"><section class="panel admin-main ${mainClass}">${adminConsoleSongHtml()}${commonActions ? adminConsoleNextHtml({ reveal }) : ''}${specificHtml}</section>${asideHtml}</div>`;
+export function adminConsoleDashboard({ specificHtml = '', asideHtml = '', dashboardClass = 'is-solo', mainClass = '', reveal = false }) {
+  return `<div class="admin-dashboard ${dashboardClass}"><section class="panel admin-main ${mainClass}">${adminConsoleSongHtml()}${adminConsoleNextHtml({ reveal })}${specificHtml}</section>${asideHtml}</div>`;
 }
 
 export function renderAdminConsoleSong({ title = '', artist = '', year = '', image = '', number = '' } = {}) {
