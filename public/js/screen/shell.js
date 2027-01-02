@@ -76,6 +76,7 @@ export async function mountTvShell({ id, tv, adapter }) {
   const startBox = document.querySelector('#screen-start-box');
   let paintedTop = '';
   let controls = null;
+  let finishedRendered = false;
 
   const paintTop = (data, phase) => {
     let className = 'screen-reveal';
@@ -100,7 +101,13 @@ export async function mountTvShell({ id, tv, adapter }) {
   };
 
   const render = data => {
-    if (data.status === 'finished') return renderFinished('screen');
+    if (data.status === 'finished') {
+      if (!finishedRendered) {
+        finishedRendered = true;
+        renderFinished('screen', data.finalResults);
+      }
+      return;
+    }
     const phase = adapter.profile.phase(data);
     page.setAttribute('data-game-state', data.status);
     label.textContent = adapter.stateLabel(data);

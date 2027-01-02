@@ -115,7 +115,8 @@ async function route(req, res, url) {
   if (action === 'close') {
     const organizer = await requireOrganizer(req, res, game);
     if (!organizer) return true;
-    return send(res, 200, await service.closeGame(game, organizer));
+    const data = await body(req);
+    return send(res, 200, await service.closeGame(game, organizer, null, data.winnerPlayerId || null));
   }
   if (game.status === 'finished') return send(res, 409, { error: 'Partida finalitzada', code: 'game_finished' });
   // Accions de jugador: s'autentiquen amb el seu token, no amb sessió d'organitzador.

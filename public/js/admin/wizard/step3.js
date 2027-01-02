@@ -4,6 +4,7 @@ import { adminUrl } from '/js/core/env.js';
 import { esc } from '/js/core/format.js';
 import { poll } from '/js/core/state.js';
 import { launchLinkedTv, pairTvDialog } from '/js/screen/pairing.js';
+import { mountDevTestPlayerButton } from '/js/admin/console.js';
 import { prefetchLyrics } from '/js/admin/wizard/lyrics-progress.js';
 import { frame, json } from '/js/admin/wizard/ui.js';
 
@@ -61,6 +62,7 @@ export function renderStep3(w) {
   if (w.game?.family !== 'hitster') prefetchLyrics(id, w.game?.config?.lyrics);
   document.querySelector('#launch-tv')?.addEventListener('click', event => launchLinkedTv(id, event.currentTarget));
   document.querySelector('#pair-tv')?.addEventListener('click', () => pairTvDialog(id));
+  mountDevTestPlayerButton(id, () => w.game);
   document.querySelector('#start-game').addEventListener('click', async () => {
     const button = document.querySelector('#start-game');
     const status = document.querySelector('#setup-status');

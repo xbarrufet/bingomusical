@@ -13,7 +13,7 @@ const stepperHtml = w => `<ol class="wizard-steps">${STEPS.map(
 ).join('')}</ol>`;
 
 const tvActionsHtml = () =>
-  `<div class="host-actions wizard-host-actions">${
+  `<div class="host-actions wizard-host-actions admin-heading-tv-actions">${
     isAdminPc ? '<button class="button secondary" id="launch-tv" type="button">Monitor en aquesta pantalla</button>' : ''
   }<button class="button secondary" id="pair-tv" type="button">Monitor a la SmartTV</button></div>`;
 

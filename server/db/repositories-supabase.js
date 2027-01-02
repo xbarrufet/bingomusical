@@ -48,6 +48,7 @@ async function saveGame(game) {
         ...(game.playlistDisplay ? { playlistDisplay: game.playlistDisplay } : {}),
         ...(game.deviceId ? { deviceId: game.deviceId } : {}),
         ...(game.hitster ? { hitster: persistedHitster(game.hitster) } : {}),
+        ...(game.finalResults ? { finalResults: game.finalResults } : {}),
         ...(game.musicbrainzContact ? { musicbrainzContact: game.musicbrainzContact } : {})
       },
       status: game.status,

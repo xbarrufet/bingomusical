@@ -78,5 +78,5 @@ export function renderHitsterPlayer(id) {
     syncWinNotice();
   };
   paint();
-  poll.timer = setInterval(async () => { try { const next = await api(`/api/games/${id}?view=player&playerId=${encodeURIComponent(state.player.id)}`); if (next.status === 'finished') return renderFinished(); state.game = next; paint(); await api(`/api/games/${id}/heartbeat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ playerId: state.player.id, joinToken }) }); } catch {} }, 1000);
+  poll.timer = setInterval(async () => { try { const next = await api(`/api/games/${id}?view=player&playerId=${encodeURIComponent(state.player.id)}`); state.game = next; if (next.status === 'finished') return renderFinished('player', next.finalResults, next.playerOutcome); paint(); await api(`/api/games/${id}/heartbeat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ playerId: state.player.id, joinToken }) }); } catch {} }, 1000);
 }

@@ -41,7 +41,7 @@ export async function renderCarreraPlayer(id, initial = state.game) {
         live = false;
         if (poll.timer) clearInterval(poll.timer);
         await unsubscribe?.();
-        return renderFinished();
+        return renderFinished('player', latest.finalResults, latest.playerOutcome);
       }
       const now = Date.now();
       if (now - lastHeartbeat > 12000) {

@@ -3,6 +3,7 @@ import { api, json } from '/js/core/api.js';
 import { adminUrl, app, isAdminPc } from '/js/core/env.js';
 import { esc, hitsterCreditsHtml, hitsterPlayerState, hitsterStateBadge, hitsterKindLabel, hitsterRoundOf } from '/js/core/format.js';
 import { poll, state } from '/js/core/state.js';
+import { chooseFinalWinner, renderAdminFinalResults } from '/js/core/dom.js';
 import { deviceSelectorHtml, mountDeviceSelector } from '/js/device-selector.js';
 import { adminConsoleDashboard, adminConsoleFrame, mountAdminConsoleNext, mountAdminConsoleReveal, setAdminConsoleReveal, mountAdminConsolePause, mountAdminConsoleTvControls, renderAdminConsoleSong, setAdminConsoleNextDisabled, setAdminConsolePause } from '/js/admin/console.js';
 
@@ -20,6 +21,7 @@ export async function hitsterAdminView(id, first) {
   const render = data => {
     window.deviceSelectorUpdate?.(data);
     state.game = data;
+    if (data.status === 'finished') { renderAdminFinalResults(data.finalResults); return; }
     const round = hitsterRoundOf(data);
     const prepare = data.hitster?.prepare;
     const preparing = prepare?.status === 'preparing';
@@ -111,7 +113,7 @@ export async function hitsterAdminView(id, first) {
       catch (error) { confirmButton.disabled = false; alert(error.message); }
     }
   });
-  mountAdminConsoleTvControls(id);
+  mountAdminConsoleTvControls(id, first);
   mountAdminConsolePause(async button => {
     button.disabled = true;
     try { await runAdminMutation(() => api(`/api/games/${id}/${state.game?.paused ? 'resume' : 'pause'}`, { method: 'POST' })); }
@@ -121,9 +123,10 @@ export async function hitsterAdminView(id, first) {
   mountAdminConsoleNext(async button => { button.disabled = true; try { await runAdminMutation(() => api(`/api/games/${id}/hitster/round`, { method: 'POST' })); } catch (error) { button.disabled = false; alert(error.message); } });
   finishButton.addEventListener('click', async () => {
     if (finishButton.dataset.finished === 'true') { location.href = adminUrl('?new=1'); return; }
-    if (!confirm('Vols finalitzar la partida? Jugadors i pantalla de TV en seran fora i no es podrà recuperar.')) return;
+    const winnerPlayerId = await chooseFinalWinner(state.game?.players || []);
+    if (!winnerPlayerId) return;
     finishButton.disabled = true;
-    try { await api(`/api/games/${id}/close`, { method: 'POST' }); render(await api(`/api/games/${id}`)); markFinished(); }
+    try { await api(`/api/games/${id}/close`, json({ winnerPlayerId })); render(await api(`/api/games/${id}`)); markFinished(); }
     catch (error) { finishButton.disabled = false; alert(error.message); }
   });
   if (first.status !== 'finished') poll.timer = setInterval(refreshAdmin, 1000);

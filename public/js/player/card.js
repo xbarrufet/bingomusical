@@ -41,5 +41,5 @@ export function renderCard(id) {
     cell.setAttribute('aria-pressed', String(marked));
     try { await api(`/api/games/${id}/mark`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken, cellId:cellData.id, marked})}); } catch { cellData.marked = !marked; cell.classList.toggle('marked', !marked); cell.setAttribute('aria-pressed', String(!marked)); }
   }));
-  poll.timer = setInterval(async () => { try { state.game = await api(`/api/games/${id}?view=player`); if (state.game.status === 'finished') return renderFinished(); await api(`/api/games/${id}/heartbeat`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); } catch {} }, 1500);
+  poll.timer = setInterval(async () => { try { state.game = await api(`/api/games/${id}?view=player&playerId=${encodeURIComponent(state.player.id)}`); if (state.game.status === 'finished') return renderFinished('player', state.game.finalResults, state.game.playerOutcome); await api(`/api/games/${id}/heartbeat`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); } catch {} }, 1500);
 }

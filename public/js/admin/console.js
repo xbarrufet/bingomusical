@@ -1,5 +1,6 @@
 // Estructura comuna de les consoles d'administració. Cada joc conserva els seus blocs i accions.
 import { launchLinkedTv, pairTvDialog } from '/js/screen/pairing.js';
+import { api } from '/js/core/api.js';
 import { esc } from '/js/core/format.js';
 import { homeLogoHtml } from '/js/core/dom.js';
 
@@ -64,7 +65,32 @@ export function mountAdminConsolePause(handler) {
   document.querySelector('#admin-pause')?.addEventListener('click', event => handler(event.currentTarget, event));
 }
 
-export function mountAdminConsoleTvControls(id) {
+export function mountDevTestPlayerButton(id, getGame = () => null) {
+  const controls = document.querySelector('.admin-heading-tv-actions');
+  if (!controls) return;
+  api('/api/health').then(({ environment }) => {
+    if (environment !== 'development' || !controls.isConnected || controls.querySelector('#add-test-player')) return;
+    const button = document.createElement('button');
+    button.id = 'add-test-player';
+    button.type = 'button';
+    button.className = 'button secondary';
+    button.textContent = 'Afegir Jugador Test';
+    const game = typeof getGame === 'function' ? getGame() : getGame;
+    let order = (game?.players || []).reduce((max, player) => Math.max(max, Number(player.name.match(/^Jugador-(\d+)$/i)?.[1]) || 0), 0);
+    button.addEventListener('click', () => {
+      order += 1;
+      const url = new URL('/player', location.origin);
+      url.searchParams.set('room', id);
+      url.searchParams.set('name', `Jugador-${order}`);
+      window.open(url.toString(), '_blank', 'noopener,noreferrer');
+      window.focus();
+    });
+    controls.appendChild(button);
+  }).catch(() => {});
+}
+
+export function mountAdminConsoleTvControls(id, game = null) {
   document.querySelector('#launch-tv')?.addEventListener('click', event => launchLinkedTv(id, event.currentTarget));
   document.querySelector('#pair-tv')?.addEventListener('click', () => pairTvDialog(id));
+  mountDevTestPlayerButton(id, game);
 }

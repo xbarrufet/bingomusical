@@ -8,15 +8,15 @@ import { renderCard } from '/js/player/card.js';
 import { scanRoomQr } from '/js/player/scan-qr.js';
 import { songListView } from '/js/player/song-panel.js';
 
-export async function mobileView(id = '', playerName = '') {
+export async function mobileView(id = '', playerName = new URLSearchParams(location.search).get('name') || '') {
   const savedPlayer = id && sessionStorage.getItem(`bingo-player-${id}`);
   if (id && savedPlayer) {
     try {
-      const game = await api(`/api/games/${id}?view=player`);
+      const game = await api(`/api/games/${id}?view=player&playerId=${encodeURIComponent(savedPlayer)}`);
       if (game.status === 'finished') {
         forgetRoom(id);
         // Enllaç explícit (?room=) a una sala tancada: es mostra el missatge. Sala només recordada: es torna a l'entrada.
-        if (room) return renderFinished();
+        if (room) return renderFinished('player', game.finalResults, game.playerOutcome);
         id = ''; // en tornar a l'entrada, el camp de sala ha de quedar en blanc
       } else if (game.players.some(p => p.id === savedPlayer)) {
         const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:savedPlayer, joinToken:sessionStorage.getItem(`bingo-token-${id}`)})});
@@ -45,6 +45,7 @@ export async function mobileView(id = '', playerName = '') {
       await renderJoined(roomCode, joined);
     } catch (error) { if (/finalitzada/i.test(error.message)) return renderFinished(); setButtonFeedback(button, 'error', 'Torna-ho a provar'); document.querySelector('#mobile-error').innerHTML = `<div class="notice notice-error">${esc(error.message)}</div>`; liveMessage('#join-status', 'No s’ha pogut entrar a la sala.'); }
   });
+  if (room && new URLSearchParams(location.search).has('name')) document.querySelector('#join-form').requestSubmit();
 }
 
 // Sala activa d'aquesta pestanya: permet recuperar la partida en refrescar /player sense ?room=.
@@ -66,5 +67,5 @@ async function renderJoined(id, joined) {
 function renderWaiting(id) {
   app.innerHTML = `<main class="mobile-page mobile-waiting" data-game-state="lobby"><div class="waiting-brand"><img src="/imgs/bingo_logo_icon.png" alt="" /><span>Bingo <em>Musical</em></span></div><div class="eyebrow">Sala ${esc(id)} · Entrada confirmada</div><h1 class="mobile-title"><span>${esc(state.player.name)}</span>, ets dins.</h1><p class="waiting-copy">La teva entrada està confirmada. Mantén aquesta pantalla oberta i espera que l’organitzador faci sonar la primera cançó.</p><div class="waiting-state" role="status" aria-live="polite"><span class="player-dot connected"></span>Connectat · Esperant l’inici</div><div class="waiting-loader" aria-hidden="true"><i></i><i></i><i></i></div>${exitButton()}</main>`;
   const joinToken = sessionStorage.getItem(`bingo-token-${id}`);
-  poll.timer = setInterval(async () => { try { const next = await api(`/api/games/${id}?view=player`); state.game = next; if (next.status === 'finished') return renderFinished(); await api(`/api/games/${id}/heartbeat`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); if (next.status === 'playing') { const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); state.player = joined.player; state.card = joined.card; state.game = joined.game; clearInterval(poll.timer); await renderJoined(id, joined); } } catch {} }, 500);
+  poll.timer = setInterval(async () => { try { const next = await api(`/api/games/${id}?view=player&playerId=${encodeURIComponent(state.player.id)}`); state.game = next; if (next.status === 'finished') return renderFinished('player', next.finalResults, next.playerOutcome); await api(`/api/games/${id}/heartbeat`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); if (next.status === 'playing') { const joined = await api(`/api/games/${id}/join`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({playerId:state.player.id, joinToken})}); state.player = joined.player; state.card = joined.card; state.game = joined.game; clearInterval(poll.timer); await renderJoined(id, joined); } } catch {} }, 500);
 }

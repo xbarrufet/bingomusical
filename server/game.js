@@ -43,6 +43,10 @@ function publicGame(game, audience = 'admin', { playerId = null, tv = false } = 
     status: game.status,
     playlistDisplay: game.playlistDisplay || { show: false, onlyDiscovered: false },
     createdAt: game.createdAt,
+    ...(game.status === 'finished' && game.finalResults && (audience !== 'player' || game.gameType === 'carrera') ? { finalResults: game.finalResults } : {}),
+    ...(game.status === 'finished' && audience === 'player' && playerId && players.some(player => player.id === playerId)
+      ? { playerOutcome: game.finalResults?.winners?.includes(playerId) ? 'winner' : 'participant' }
+      : {}),
     ...(audience === 'player' ? {} : { playback: publicPlayback(game) }),
     ...(audience === 'admin' ? { deviceId: game.deviceId || null, playbackWarning: game.playbackWarning || null } : {})
   };

@@ -9,6 +9,7 @@ function initialCarreraState() {
     queue: [],
     excludedPlayerIds: [],
     answeredPlayerIds: [],
+    playerNames: {},
     scores: {},
     version: 0
   };
@@ -33,7 +34,8 @@ function startCarreraRound(previous, song, now = Date.now()) {
     songCover: song.cover || song.image || null,
     playStartedAt: now,
     changedAt: now,
-    scores: { ...(previous?.scores || {}) }
+    scores: { ...(previous?.scores || {}) },
+    playerNames: { ...(previous?.playerNames || {}) }
   };
 }
 
@@ -44,14 +46,15 @@ function enqueueBuzz(state, player, now = Date.now()) {
     return { state, accepted: false, reason: 'already_pressed' };
   const elapsedMs = activeElapsedMs(state, now);
   const item = { playerId: player.id, playerName: player.name, elapsedMs, queuedAt: now };
+  const playerNames = { ...(state.playerNames || {}), [player.id]: player.name };
   if (state.status === 'playing') {
     return {
       accepted: true,
       pause: true,
-      state: { ...state, status: 'answering', elapsedMs, playStartedAt: null, currentPlayerId: player.id, queue: [item] }
+      state: { ...state, playerNames, status: 'answering', elapsedMs, playStartedAt: null, currentPlayerId: player.id, queue: [item] }
     };
   }
-  return { accepted: true, pause: false, state: { ...state, queue: [...state.queue, item] } };
+  return { accepted: true, pause: false, state: { ...state, playerNames, queue: [...state.queue, item] } };
 }
 
 function pointsForWrongAnswers(wrongAnswers) {

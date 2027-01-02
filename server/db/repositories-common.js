@@ -33,6 +33,7 @@ function hydrateGame(gameRow, participantRows, cardRows) {
     paused: Boolean(gameRow.paused),
     playback: gameRow.playback || null,
     hitster: gameRow.game_config?.hitster || null,
+    finalResults: gameRow.game_config?.finalResults || null,
     musicbrainzContact: gameRow.game_config?.musicbrainzContact || null,
     createdAt: new Date(gameRow.created_at).getTime(),
     players: participantRows.map(row => ({
